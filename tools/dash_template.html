@@ -464,8 +464,14 @@ details summary{cursor:pointer;font-weight:600;font-size:13px}
     el.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-v'); renderViewTabs(); renderView(); }); });
   }
   function renderStats(){
-    var scopedRuns=RUNS;
-    document.getElementById('stats').innerHTML='<span><b>'+scopedRuns.length+'</b> run</span><span><b>'+ALL_METHODS.length+'</b> 방법</span><span>TUM <b>'+uniq(RUNS.map(function(r){return r.tum_n;})).sort(asc).join(', ')+'</b>장</span>';
+    var rs=scoped(), fams=uniq(rs.map(function(r){return fam(r.method);})), variants=uniq(rs.map(function(r){return r.method;})).length;
+    var ns=uniq(rs.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc);
+    var owners=uniq(rs.map(function(r){return r.owner;})).length, hasBase=rs.some(function(r){return r.tum_n===1000;});
+    document.getElementById('stats').innerHTML='<span><b>'+rs.length+'</b> run</span>'+
+      '<span>방법 <b>'+fams.length+'</b>종'+(variants>fams.length?' <span class="muted">(설정 변형까지 '+variants+'개)</span>':'')+'</span>'+
+      '<span>TUM <b>'+(ns.length?ns.join(', '):'–')+'</b>장</span>'+
+      (state.owner==='all'?'<span>작성자 <b>'+owners+'</b>명</span>':'')+
+      '<span>1,000장 기준선 <b>'+(hasBase?'있음':'아직 없음')+'</b></span>';
   }
   function renderView(){
     var el=document.getElementById('view');
@@ -475,7 +481,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px}
     var cm=el.querySelector('#cmodeSel'); if(cm) cm.addEventListener('change',function(){ state.cmode=cm.value; renderView(); });
     bindN(el); bindLegend(el); el.querySelectorAll('.chartbox').forEach(bindTips);
   }
-  function renderAll(){ renderOwnerTabs(); renderPeople(); renderViewTabs(); renderView(); }
-  renderStats(); renderAll();
+  function renderAll(){ renderStats(); renderOwnerTabs(); renderPeople(); renderViewTabs(); renderView(); }
+  renderAll();
 })();
 </script>
