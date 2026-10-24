@@ -1,5 +1,6 @@
 """train_path_v5/v6가 만든 결과 CSV를 results/ 에 넣을 수 있는 묶음 파일(*.runs.json)로 바꾼다.
-    python3 tools/import_csv.py results/imported/현아_손실비교.runs.json 파일1.csv 파일2.csv ...
+    python3 tools/import_csv.py results/imported/hyeona_loss.runs.json --owner hyeona 파일1.csv 파일2.csv ...
+작성자(owner): hyeona, cheolmin, bomin 중 하나(대시보드의 사람별 탭).
 같은 설정의 run이 여러 CSV에 중복되면 하나만 남긴다.
 """
 import csv, json, os, re, sys
@@ -20,7 +21,7 @@ def variant(loss, beta, gamma, cfg):
     return "_".join(parts)
 
 
-def rows(path):
+def rows(path, owner):
     for r in csv.DictReader(open(path, encoding="utf-8")):
         if "cond" not in r or not re.search(r"tum_\d+", r["cond"]):
             continue
@@ -32,7 +33,7 @@ def rows(path):
         v = variant(r["loss"], beta, gamma, cfg)
         run_id = f'{r["loss"]}_{r["cond"]}_s{r["seed"]}' + (f"_{v}" if v else "")
         yield dict(
-            schema=1, run_id=run_id, method=r["loss"], cond=r["cond"], seed=int(r["seed"]), config=cfg,
+            schema=1, owner=owner, run_id=run_id, method=r["loss"], cond=r["cond"], seed=int(r["seed"]), config=cfg,
             metrics=dict(acc=float(r["test_acc"]), macro_f1=float(r["test_f1"]),
                          tum_recall=float(r["tum_recall"]), tum_precision=float(r["tum_precision"]),
                          tum_f1=float(r["tum_f1"]), others_recall=float(r["others_recall"]),
@@ -44,10 +45,16 @@ def rows(path):
 
 
 def main():
-    out, csvs = sys.argv[1], sys.argv[2:]
+    args = sys.argv[1:]
+    owner = "unknown"
+    if "--owner" in args:
+        i = args.index("--owner")
+        owner = args[i + 1]
+        del args[i:i + 2]
+    out, csvs = args[0], args[1:]
     seen, recs = set(), []
     for c in csvs:
-        for rec in rows(c):
+        for rec in rows(c, owner):
             if rec["run_id"] in seen:
                 continue
             seen.add(rec["run_id"])

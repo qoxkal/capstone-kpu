@@ -1,15 +1,16 @@
 """팀 공통 결과 저장. 학습이 끝난 뒤(검증 최고 체크포인트 기준 점수로) save_run()을 한 번 부르면 된다.
 
 지표는 이 파일이 점수(logit)에서 직접 계산한다. 그래서 누가 돌려도 같은 정의로 계산된다.
-저장 위치: <root>/<method>/<run_id>/run.json, logits.npz
+저장 위치: <root>/<owner>/<method>/<run_id>/run.json, logits.npz  (owner: hyeona, cheolmin, bomin)
 
 사용 예 (학습 코드 맨 끝):
     from save_run import save_run
-    save_run(root="results", method="ce", cond="tum_0100", seed=11,
+    save_run(root="results", owner="hyeona", method="ce", cond="tum_0100", seed=11,
              config=dict(opt="adamw", lr=3e-4, wd=1e-4, sched="cosine_warmup", aug="flip_rot",
                          batch_size=64, epochs=30, ckpt_rule="best_val_macro_f1",
                          loss_params={}, code="train_path_v6.py"),
-             test_logits=te_logits, test_labels=te_y, val_logits=va_logits, val_labels=va_y)
+             test_logits=te_logits, test_labels=te_y, val_logits=va_logits, val_labels=va_y,
+             variant="")  # 같은 방법을 다른 설정으로 돌릴 때 구분용(예: "b0.999")
 """
 import json, os, subprocess, time
 import numpy as np
@@ -52,15 +53,15 @@ def compute_metrics(logits, labels, tum=TUM, num_classes=NUM_CLASSES):
     )
 
 
-def save_run(root, method, cond, seed, config, test_logits, test_labels,
-             val_logits=None, val_labels=None, extra=None):
+def save_run(root, owner, method, cond, seed, config, test_logits, test_labels,
+             val_logits=None, val_labels=None, extra=None, variant=""):
     missing = [k for k in REQUIRED if k not in config]
     if missing:
         raise ValueError(f"config에 필요한 항목이 없음: {missing}")
-    run_id = f"{method}_{cond}_s{seed}"
-    d = os.path.join(root, method, run_id)
+    run_id = f"{method}_{cond}_s{seed}" + (f"_{variant}" if variant else "")  # 같은 방법의 다른 설정(예: b0.999)은 variant로 구분
+    d = os.path.join(root, owner, method, run_id)
     os.makedirs(d, exist_ok=True)
-    rec = dict(schema=1, run_id=run_id, method=method, cond=cond, seed=int(seed),
+    rec = dict(schema=1, run_id=run_id, owner=owner, method=method, cond=cond, seed=int(seed),
                config=config, metrics=compute_metrics(test_logits, test_labels),
                git_commit=_git_commit(), created=time.strftime("%Y-%m-%d %H:%M:%S"))
     if val_logits is not None and val_labels is not None:

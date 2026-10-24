@@ -4,122 +4,137 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
-/* 레이아웃: 위에 요약과 필터, 가운데 비교표(방법 x TUM 장수), 아래에 설정 차이와 run 목록. 설정이 다른 run은 칩으로 바로 보이게 한다. */
+/* 레이아웃: 사람 탭(전체/현아/철민/보민) → 상태 카드 → 보기 전환(요약/방법 비교/recall-precision/클래스별/run 목록).
+   차트의 색은 방법 이름에 고정된 슬롯 색(방법이 걸러져도 색이 바뀌지 않음). UI는 무채색 잉크로 두고 색은 데이터에만 쓴다. */
 :root{
-  --bg:#f6f7f8; --surface:#ffffff; --fg:#1b2428; --muted:#5d6b72; --line:#dde2e5;
-  --accent:#0d6b73; --accent-soft:#dcedee; --goal:#b4690e; --warn:#a15c07; --warn-bg:#fbefd9;
-  --ok:#1d7a46; --bad:#b3372f;
+  --bg:#f3f3f1; --surface:#fcfcfb; --soft:#ecece8; --fg:#1a1d1e; --muted:#5d6264; --line:#dcdcd7;
+  --ink:#1a1d1e; --ink-fg:#fcfcfb; --warn:#a15c07; --warn-bg:#fbefd9; --goal:#b4690e;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948; --s9:#8a8a84;
+  --seq:#2a78d6; --neg:#e34948;
   --sans:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#101517; --surface:#171e21; --fg:#e4eaec; --muted:#93a2a9; --line:#2a3438;
-  --accent:#4fb8c1; --accent-soft:#17353a; --goal:#e0a04a; --warn:#e3a54c; --warn-bg:#3a2d14;
-  --ok:#59c58a; --bad:#ef7b72; color-scheme:dark}}
+  --bg:#121211; --surface:#1a1a19; --soft:#252523; --fg:#ecebe7; --muted:#9b9a94; --line:#2d2d2b;
+  --ink:#ecebe7; --ink-fg:#1a1a19; --warn:#e3a54c; --warn-bg:#3a2d14; --goal:#e0a04a;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767; --s9:#8a8a84;
+  --seq:#3987e5; --neg:#e66767; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#101517; --surface:#171e21; --fg:#e4eaec; --muted:#93a2a9; --line:#2a3438;
-  --accent:#4fb8c1; --accent-soft:#17353a; --goal:#e0a04a; --warn:#e3a54c; --warn-bg:#3a2d14;
-  --ok:#59c58a; --bad:#ef7b72; color-scheme:dark}
+  --bg:#121211; --surface:#1a1a19; --soft:#252523; --fg:#ecebe7; --muted:#9b9a94; --line:#2d2d2b;
+  --ink:#ecebe7; --ink-fg:#1a1a19; --warn:#e3a54c; --warn-bg:#3a2d14; --goal:#e0a04a;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767; --s9:#8a8a84;
+  --seq:#3987e5; --neg:#e66767; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.55;
-  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
 h2{font-size:15px;font-weight:600;margin:0 0 4px}
+h3{font-size:13px;font-weight:600;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header{display:flex;flex-direction:column;gap:6px}
 .demo{display:inline-block;align-self:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:2px 8px;font-size:12px}
-.stats{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
 .stats b{color:var(--fg);font-family:var(--mono);font-weight:500}
-.controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip-btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:4px 12px;border-radius:999px;cursor:pointer}
-.chip-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.chip-btn:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-label.toggle{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
-section.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip-btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:5px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"],.chip-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+.seg.views button{border-radius:6px}
+.seg .cnt{font-family:var(--mono);font-size:11px;opacity:.7;margin-left:6px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.person{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.person .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.person ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
+.person .lab{font-size:12px;color:var(--muted);letter-spacing:.02em;margin-top:4px}
+.empty{color:var(--muted);padding:24px 4px}
+.controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+.controls label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+select,input[type=number]{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+input[type=number]{width:72px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin:8px 0}
+.legend button{display:flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:3px 10px;border-radius:999px;cursor:pointer}
+.legend button[aria-pressed="false"]{opacity:.45}
+.legend svg{flex:none}
+.chartbox{position:relative;width:100%}
+svg.chart{display:block;width:100%;min-width:560px;height:auto;overflow:visible}
+.chartscroll{overflow-x:auto;padding-bottom:2px}
+svg text{font-family:var(--sans);fill:var(--muted);font-size:11px}
+svg .tick{stroke:var(--line);stroke-width:1}
+svg .axisline{stroke:var(--muted);stroke-width:1}
+svg .xline{stroke:var(--muted);stroke-width:1;opacity:0}
+svg .col:hover .xline{opacity:.8}
+svg .hit{fill:transparent}
+svg .mk{stroke:var(--surface);stroke-width:2}
+svg text.val{fill:var(--fg);font-family:var(--mono)}
+.tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,.14);z-index:5;max-width:260px;display:none}
+.tip b{font-weight:600}
+.tip .row{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
 .tablewrap{overflow-x:auto;margin-top:10px}
-table{border-collapse:collapse;width:100%;min-width:760px}
+table{border-collapse:collapse;width:100%;min-width:720px}
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 th{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em}
 td.r,th.r{text-align:right}
-tr.grp td{background:var(--accent-soft);font-weight:600;font-size:13px;white-space:normal}
+tr.grp td{background:var(--soft);font-weight:600;font-size:13px;white-space:normal}
 tr.base td{color:var(--muted)}
 .cfg{display:inline-block;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:0 6px;font-size:12px;margin-right:4px}
-.cfg.ref{background:var(--accent-soft);color:var(--accent)}
+.cfg.ref{background:var(--soft);color:var(--muted)}
 .bar{position:relative;height:18px;width:200px;min-width:200px}
 .bar .zero,.bar .goal{position:absolute;top:0;bottom:0;width:0}
 .bar .zero{border-left:1px solid var(--muted)}
 .bar .goal{border-left:2px dashed var(--goal)}
-.bar .ci{position:absolute;top:8px;height:2px;background:var(--accent)}
-.bar .pt{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
-.axis{display:flex;justify-content:space-between;width:200px;font-size:11px;color:var(--muted);font-family:var(--mono)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:0;height:12px;border-left:2px dashed var(--goal);vertical-align:middle;margin-right:5px}
+.bar .ci{position:absolute;top:8px;height:2px;background:var(--fg)}
+.bar .pt{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--fg);border:2px solid var(--surface)}
+.hm td.cell{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:62px}
 .cfglist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .cfgrow{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-details summary{cursor:pointer;font-weight:600;font-size:15px}
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
-.how div{border-left:2px solid var(--line);padding-left:12px;min-width:0}
-code{font-family:var(--mono);font-size:12.5px;background:var(--accent-soft);padding:0 4px;border-radius:3px}
-@media (max-width:520px){.bar,.axis{width:150px;min-width:150px}}
+code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:0 4px;border-radius:3px}
+details summary{cursor:pointer;font-weight:600;font-size:13px}
+@media (max-width:520px){.bar{width:150px;min-width:150px}}
+@media (prefers-reduced-motion:no-preference){.seg button,.legend button{transition:opacity .12s}}
 </style>
 
 <div class="wrap">
   <header>
     <span class="demo" id="demo" hidden>예시 데이터: CSV에서 불러온 결과</span>
     <h1>팀 실험 대시보드</h1>
-    <p class="muted">모든 run을 같은 정의로 비교하고, 기준 설정과 다른 run은 칩으로 바로 표시한다. 팀원 결과가 같은 형식으로 들어오면 이 표에 같이 나온다.</p>
+    <p class="muted">TUM 학습 데이터를 줄였을 때 TUM recall이 1,000장 기준선에 얼마나 가까워지는지 방법별로 비교한다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다.</p>
     <div class="stats" id="stats"></div>
   </header>
 
-  <div class="controls">
-    <div class="chips" id="tumChips" role="group" aria-label="TUM 장수"></div>
-    <label class="toggle"><input type="checkbox" id="refOnly"> 기준 설정만 보기</label>
-  </div>
+  <div class="seg" id="ownerTabs" role="group" aria-label="사람별 보기"></div>
+  <div class="people" id="people"></div>
 
-  <section class="card">
-    <h2>방법 비교 (CE 대비)</h2>
-    <p class="muted">같은 TUM 장수와 같은 설정 안에서, 같은 시드끼리 짝지은 차이다. 구간은 95%(t 분포). TUM recall 단위는 %p.</p>
-    <div class="tablewrap"><table id="cmp"></table></div>
-    <div class="legend"><span><i></i>목표 +3%p</span><span>가로 범위는 −4~+6%p. 점은 평균 차이, 선은 95% 구간, 가는 세로선은 0</span><span>짝지은 시드 3개 미만이면 차이는 표시하지 않음</span></div>
-  </section>
+  <div class="seg views" id="viewTabs" role="group" aria-label="보기"></div>
 
-  <section class="card">
-    <h2>기준 설정과 다른 설정</h2>
-    <p class="muted">기준: <span class="num" id="refText"></span></p>
-    <div class="cfglist" id="cfgList"></div>
-  </section>
-
-  <section class="card">
-    <details>
-      <summary>run 목록 <span class="muted" id="runCount" style="font-weight:400"></span></summary>
-      <div class="tablewrap"><table id="runs"></table></div>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2>팀원이 붙이는 방법</h2>
-    <div class="how">
-      <div><b>1. 저장</b><p class="muted">학습 끝에 <code>save_run(...)</code> 한 줄. 지표는 점수에서 공통 코드가 계산한다.</p></div>
-      <div><b>2. 모으기</b><p class="muted"><code>results/</code> 폴더를 공용 위치에 모은다.</p></div>
-      <div><b>3. 합치기</b><p class="muted"><code>python3 collect.py results runs.json</code></p></div>
-      <div><b>4. 보기</b><p class="muted">합친 파일로 이 페이지를 다시 만든다.</p></div>
-    </div>
-  </section>
+  <section class="card" id="view"></section>
 </div>
 
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function(){
   var D = JSON.parse(document.getElementById('data').textContent);
-  var REF = D.reference, RUNS = D.runs;
+  var REF = D.reference, RUNS = D.runs, STATUS = D.status || {};
   if (D.demo) document.getElementById('demo').hidden = false;
-  var T95 = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
-  var tumSel = 'all', refOnly = false;
 
+  var OWN_NAME = {hyeona:'현아', cheolmin:'철민', bomin:'보민'};
+  var OWNERS = ['hyeona','cheolmin','bomin'];
+  RUNS.forEach(function(r){ if (OWNERS.indexOf(r.owner) < 0 && r.owner) OWNERS.push(r.owner); });
+  function ownName(o){ return (STATUS[o] && STATUS[o].name) || OWN_NAME[o] || o; }
+
+  var METRICS = {tum_recall:'TUM recall', macro_f1:'macro-F1', tum_precision:'TUM precision', tum_f1:'TUM F1'};
+  var CLASSES = ['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
+  var T95 = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
+
+  var state = {owner:'all', view:'summary', metric:'tum_recall', n:'all', tol:'', hidden:{}};
+
+  /* ---------- 공통 계산 ---------- */
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function close(a,b){ return typeof a==='number' && typeof b==='number' ? Math.abs(a-b) <= 1e-9*Math.max(1,Math.abs(a),Math.abs(b)) : a===b; }
   function diffs(cfg){
     var out=[];
@@ -133,97 +148,334 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--accent-soft);padd
     return out;
   }
   function sig(r){ return diffs(r.config).join(' | ') || '기준'; }
+  function isRef(r){ return sig(r)==='기준'; }
   function mean(a){ return a.reduce(function(s,x){return s+x;},0)/a.length; }
   function sd(a){ if(a.length<2) return NaN; var m=mean(a); return Math.sqrt(a.reduce(function(s,x){return s+(x-m)*(x-m);},0)/(a.length-1)); }
   function ci(d){ var n=d.length; if(n<3) return null; var m=mean(d), se=sd(d)/Math.sqrt(n), t=n-1<=30?T95[n-2]:1.96; return {m:m,lo:m-t*se,hi:m+t*se,n:n}; }
-  function f1(x){ return (x*100).toFixed(1); }
+  function pct(x,d){ return (x*100).toFixed(d===undefined?1:d); }
   function sgn(x){ return (x>=0?'+':'−')+Math.abs(x).toFixed(2); }
+  function uniq(a){ return Array.from(new Set(a)); }
+  function asc(a,b){ return a-b; }
 
-  var runs = RUNS.filter(function(r){ return (tumSel==='all'||r.tum_n===tumSel) && (!refOnly || sig(r)==='기준'); });
+  function scoped(){ return RUNS.filter(function(r){ return state.owner==='all' || r.owner===state.owner; }); }
 
-  function build(){
-    runs = RUNS.filter(function(r){ return (tumSel==='all'||r.tum_n===tumSel) && (!refOnly || sig(r)==='기준'); });
-    var methods = {}, cfgs = {};
-    RUNS.forEach(function(r){ methods[r.method]=1; cfgs[sig(r)]=1; });
-    document.getElementById('stats').innerHTML =
-      '<span><b>'+RUNS.length+'</b> run</span><span><b>'+Object.keys(methods).length+'</b> 방법</span><span><b>'+Object.keys(cfgs).length+'</b> 설정</span><span>TUM <b>'+
-      Array.from(new Set(RUNS.map(function(r){return r.tum_n;}))).sort(function(a,b){return a-b;}).join(', ')+'</b>장</span>';
-    renderCmp(); renderRuns();
+  /* 방법 이름 → 고정 색 슬롯 (필터가 바뀌어도 색은 그대로) */
+  var FAMILY_ORDER = ['CE','Weighted CE','CB','Focal','CB×Focal','LDAM-DRW','ARCE','PCGrad','Augment'];
+  function fam(label){ return label.split(' (')[0]; }
+  var ALL_METHODS = uniq(RUNS.map(function(r){return r.method;})).sort(function(a,b){
+    var fa=FAMILY_ORDER.indexOf(fam(a)), fb=FAMILY_ORDER.indexOf(fam(b));
+    fa = fa<0?99:fa; fb = fb<0?99:fb;
+    return fa-fb || (a<b?-1:a>b?1:0);
+  });
+  function color(m){ var i=ALL_METHODS.indexOf(m); return i>=0 && i<8 ? 'var(--s'+(i+1)+')' : 'var(--s9)'; }
+  /* 같은 계열의 변형(예: CB β 여러 개)은 run이 가장 많은 것만 기본으로 보인다 */
+  (function(){
+    var best={};
+    ALL_METHODS.forEach(function(m){
+      var c=RUNS.filter(function(r){return r.method===m;}).length, f=fam(m);
+      if(!best[f] || c>best[f].c) best[f]={m:m,c:c};
+    });
+    ALL_METHODS.forEach(function(m){ if(best[fam(m)].m!==m) state.hidden[m]=true; });
+  })();
+  function visibleMethods(rs){ return uniq(rs.map(function(r){return r.method;})).filter(function(m){return !state.hidden[m];})
+    .sort(function(a,b){return ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);}); }
+
+  /* ---------- 눈금 ---------- */
+  function niceTicks(lo,hi){
+    var span=hi-lo, steps=[0.5,1,2,5,10,20], step=steps[steps.length-1];
+    for(var i=0;i<steps.length;i++){ if(span/steps[i]<=6){ step=steps[i]; break; } }
+    var t0=Math.floor(lo/step)*step, out=[]; for(var v=t0; v<=hi+1e-9; v+=step) out.push(v);
+    return out;
+  }
+  var SHAPES=['circle','square','diamond','triangle','circle','square','diamond','triangle'];
+  function shapeOf(m){ var i=ALL_METHODS.indexOf(m); return SHAPES[(i>=0?i:0)%8]; }
+  function mk(m,cx,cy,r,extra){
+    var f=color(m), s=shapeOf(m), e=extra||'';
+    if(s==='square') return '<rect class="mk" x="'+(cx-r)+'" y="'+(cy-r)+'" width="'+2*r+'" height="'+2*r+'" rx="1.5" fill="'+f+'" '+e+'/>';
+    if(s==='diamond') return '<path class="mk" d="M'+cx+' '+(cy-r*1.3)+' L'+(cx+r*1.3)+' '+cy+' L'+cx+' '+(cy+r*1.3)+' L'+(cx-r*1.3)+' '+cy+'Z" fill="'+f+'" '+e+'/>';
+    if(s==='triangle') return '<path class="mk" d="M'+cx+' '+(cy-r*1.25)+' L'+(cx+r*1.2)+' '+(cy+r)+' L'+(cx-r*1.2)+' '+(cy+r)+'Z" fill="'+f+'" '+e+'/>';
+    return '<circle class="mk" cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+f+'" '+e+'/>';
+  }
+  function legIcon(m){ return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">'+mk(m,8,8,4.5)+'</svg>'; }
+  function legendHtml(methods, rs){
+    return '<div class="legend" role="group" aria-label="방법">'+methods.map(function(m){
+      var n=rs.filter(function(r){return r.method===m;}).length;
+      return '<button type="button" data-m="'+esc(m)+'" aria-pressed="'+(!state.hidden[m])+'">'+legIcon(m)+esc(m)+' <span class="muted num">'+n+'</span></button>';
+    }).join('')+'</div>';
   }
 
-  function renderCmp(){
-    var groups = {};
-    runs.forEach(function(r){
-      var k = r.tum_n+'||'+sig(r);
-      (groups[k] = groups[k] || {tum:r.tum_n, sig:sig(r), m:{}});
-      (groups[k].m[r.method] = groups[k].m[r.method] || []).push(r);
+  /* ---------- 툴팁 (data-tip 위임) ---------- */
+  function bindTips(box){
+    var tip = box.querySelector('.tip'); if(!tip) return;
+    function show(e){
+      var t = e.target.closest('[data-tip]'); if(!t){ tip.style.display='none'; return; }
+      tip.innerHTML = t.getAttribute('data-tip'); tip.style.display='block';
+      var b = box.getBoundingClientRect(), x = e.clientX-b.left+14, y = e.clientY-b.top+14;
+      if(x+tip.offsetWidth > b.width) x = e.clientX-b.left-tip.offsetWidth-14;
+      tip.style.left = Math.max(0,x)+'px'; tip.style.top = Math.max(0,y)+'px';
+    }
+    box.addEventListener('pointermove', show);
+    box.addEventListener('pointerleave', function(){ tip.style.display='none'; });
+  }
+  function bindLegend(root){
+    root.querySelectorAll('.legend button').forEach(function(b){
+      b.addEventListener('click', function(){ var m=b.getAttribute('data-m'); state.hidden[m]=!state.hidden[m]; renderView(); });
     });
-    var keys = Object.keys(groups).sort(function(a,b){
-      var A=groups[a],B=groups[b];
-      if(A.tum!==B.tum) return A.tum-B.tum;
-      if((A.sig==='기준')!==(B.sig==='기준')) return A.sig==='기준'?-1:1;
-      return A.sig<B.sig?-1:1;
+  }
+  function tipRows(title, rows){
+    return '<b>'+esc(title)+'</b>'+rows.map(function(r){ return '<div class="row"><i style="background:'+r.c+'"></i>'+esc(r.t)+'</div>'; }).join('');
+  }
+  function emptyMsg(){ return '<p class="empty">아직 결과가 없다. 결과 올리는 방법은 저장소 README의 "결과 올리는 방법"을 참고.</p>'; }
+
+  /* ---------- 요약: TUM 장수 → 지표 선 그래프 + 1,000장 기준선 ---------- */
+  function renderSummary(){
+    var all = scoped(), rs = all.filter(function(r){return isRef(r) && r.tum_n<1000;});
+    var excluded = all.filter(function(r){return !isRef(r) && r.tum_n<1000;}).length;
+    if(!rs.length) return '<h2>요약</h2>'+emptyMsg();
+    var methods = visibleMethods(rs), allMethods = uniq(rs.map(function(r){return r.method;})).sort(function(a,b){return ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);});
+    var ns = uniq(rs.map(function(r){return r.tum_n;})).sort(asc);
+    var mt = state.metric;
+    // 기준선: 1,000장 run (전체에서 CE 우선)
+    var bruns = RUNS.filter(function(r){return r.tum_n===1000 && isRef(r);});
+    var bce = bruns.filter(function(r){return r.method==='CE';}); if(bce.length) bruns = bce;
+    var base = bruns.length ? mean(bruns.map(function(r){return r.metrics[mt];})) : null;
+    var tol = parseFloat(state.tol)/100;
+    // 시리즈
+    var series = methods.map(function(m){
+      return {m:m, pts: ns.map(function(n,i){
+        var v = rs.filter(function(r){return r.method===m && r.tum_n===n;}).map(function(r){return r.metrics[mt];});
+        if(!v.length) return null; var c=ci(v); return {i:i,n:n,k:v.length,m:mean(v),lo:c?c.lo:null,hi:c?c.hi:null};
+      })};
     });
-    var h = '<thead><tr><th>방법</th><th class="r">run</th><th class="r">TUM recall</th><th class="r">macro-F1</th><th>CE 대비 recall 차이</th><th class="r">차이 (95% 구간)</th><th class="r">macro-F1 차이</th></tr></thead><tbody>';
+    var vals=[]; series.forEach(function(s){ s.pts.forEach(function(p){ if(p){ vals.push(p.m); if(p.lo!==null){vals.push(p.lo,p.hi);} } }); });
+    if(base!==null){ vals.push(base); if(!isNaN(tol)) vals.push(base-tol); }
+    if(!vals.length) return '<h2>요약</h2>'+legendHtml(allMethods,rs)+'<p class="empty">보이는 방법이 없다. 위 목록에서 방법을 켜 주세요.</p>';
+    var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals), pad=Math.max(0.004,(hi-lo)*0.08);
+    lo=Math.max(0,lo-pad); hi=Math.min(1,hi+pad);
+    var W=760,H=340,L=52,R=(methods.length<=4?112:20),T=14,B=44, pw=W-L-R, ph=H-T-B;
+    function X(i){ return L + (ns.length===1? pw/2 : pw*(i+0.5)/ns.length); }
+    function Y(v){ return T + ph*(1-(v-lo)/(hi-lo)); }
+    var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="TUM 장수별 '+METRICS[mt]+'">';
+    niceTicks(lo*100,hi*100).forEach(function(t){ var y=Y(t/100); if(y<T-1||y>T+ph+1) return;
+      svg+='<line class="tick" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" class="num">'+t.toFixed(t%1?1:0)+'</text>'; });
+    svg+='<line class="axisline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+ph)+'" y2="'+(T+ph)+'"/>';
+    ns.forEach(function(n,i){ svg+='<text x="'+X(i)+'" y="'+(H-22)+'" text-anchor="middle">TUM '+n+'장</text>'; });
+    svg+='<text x="'+(L+pw/2)+'" y="'+(H-4)+'" text-anchor="middle">TUM 학습 장수</text>';
+    svg+='<text x="12" y="'+(T+ph/2)+'" text-anchor="middle" transform="rotate(-90 12 '+(T+ph/2)+')">'+METRICS[mt]+' (%)</text>';
+    if(base!==null){
+      if(!isNaN(tol) && tol>0){ svg+='<rect x="'+L+'" y="'+Y(base)+'" width="'+pw+'" height="'+Math.max(0,Y(base-tol)-Y(base))+'" fill="var(--goal)" opacity="0.14"/>'; }
+      svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(base)+'" y2="'+Y(base)+'" stroke="var(--goal)" stroke-width="2" stroke-dasharray="6 4"/>'
+        +'<text x="'+(L+6)+'" y="'+(Y(base)-6)+'" text-anchor="start" style="fill:var(--goal)">1,000장 기준선 '+pct(base)+'</text>';
+    }
+    series.forEach(function(s){
+      var pts=s.pts.filter(Boolean);
+      var bandPts=pts.filter(function(p){return p.lo!==null;});
+      if(methods.length<=3 && bandPts.length>1){
+        svg+='<path d="M'+bandPts.map(function(p){return X(p.i)+' '+Y(p.hi);}).join(' L')+' L'+bandPts.slice().reverse().map(function(p){return X(p.i)+' '+Y(p.lo);}).join(' L')+' Z" fill="'+color(s.m)+'" opacity="0.14"/>';
+      }
+      if(pts.length>1) svg+='<path d="M'+pts.map(function(p){return X(p.i)+' '+Y(p.m);}).join(' L')+'" fill="none" stroke="'+color(s.m)+'" stroke-width="2"/>';
+    });
+    var lbls=[];
+    series.forEach(function(s){ s.pts.forEach(function(p){ if(p) svg+=mk(s.m,X(p.i),Y(p.m),5); });
+      if(methods.length<=4){ var lp=s.pts.filter(Boolean).pop(); if(lp) lbls.push({x:X(lp.i)+12,y:Y(lp.m)+4,t:s.m}); } });
+    lbls.sort(function(a,b){return a.y-b.y;}); for(var li=1;li<lbls.length;li++){ if(lbls[li].y-lbls[li-1].y<13) lbls[li].y=lbls[li-1].y+13; }
+    lbls.forEach(function(l){ svg+='<text x="'+l.x+'" y="'+l.y+'" style="fill:var(--fg)">'+esc(l.t)+'</text>'; });
+    ns.forEach(function(n,i){
+      var rows=series.map(function(s){ var p=s.pts[i]; return p?{c:color(s.m),t:s.m+'  '+pct(p.m)+' ('+p.k+'run)'}:null; }).filter(Boolean);
+      if(base!==null) rows.push({c:'var(--goal)',t:'1,000장 기준선  '+pct(base)});
+      var w=pw/ns.length;
+      svg+='<g class="col"><line class="xline" x1="'+X(i)+'" x2="'+X(i)+'" y1="'+T+'" y2="'+(T+ph)+'"/><rect class="hit" x="'+(X(i)-w/2)+'" y="'+T+'" width="'+w+'" height="'+ph+'" data-tip="'+esc(tipRows('TUM '+n+'장 · '+METRICS[mt], rows))+'"/></g>';
+    });
+    svg+='</svg>';
+    var table='<details style="margin-top:10px"><summary>표로 보기</summary><div class="tablewrap"><table><thead><tr><th>방법</th>'+ns.map(function(n){return '<th class="r">TUM '+n+'</th>';}).join('')+'</tr></thead><tbody>'+
+      series.map(function(s){ return '<tr><td>'+esc(s.m)+'</td>'+s.pts.map(function(p){ return '<td class="r num">'+(p?pct(p.m)+' <span class="muted">('+p.k+')</span>':'–')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div></details>';
+    var baseNote = base===null ? '<p class="note">1,000장 기준선 run이 아직 없다. 철민의 기준선 결과가 <code>cond=balanced_1000</code>으로 저장되면 점선이 나타난다.</p>' :
+      '<p class="note">점선은 TUM 1,000장 CE의 평균('+bruns.length+' run). 허용 범위를 넣으면 기준선 아래에 띠로 표시된다.</p>';
+    var bn = methods.length>3 ? '<p class="note">방법이 4개 이상이면 95% 구간 띠는 겹쳐 보이므로 숨긴다. 구간은 "방법 비교"에서 볼 수 있다.</p>' : '';
+    var ex = excluded? '<p class="note">설정이 기준과 다른 '+excluded+'개 run은 이 그래프에서 제외했다. "방법 비교"나 "run 목록"에서 볼 수 있다.</p>' : '';
+    return '<h2>TUM 장수별 '+METRICS[mt]+'</h2>'+
+      '<p class="muted">점은 같은 설정 run의 평균, 띠는 95% 구간(시드 3개 이상일 때). 위로 갈수록, 점선에 가까울수록 좋다.</p>'+
+      '<div class="controls"><label>지표 <select id="metricSel">'+Object.keys(METRICS).map(function(k){return '<option value="'+k+'"'+(k===mt?' selected':'')+'>'+METRICS[k]+'</option>';}).join('')+'</select></label>'+
+      '<label>허용 범위 <input type="number" id="tolIn" min="0" step="0.5" placeholder="예: 3" value="'+esc(state.tol)+'"> %p</label></div>'+
+      legendHtml(allMethods,rs)+'<div class="chartbox"><div class="chartscroll">'+svg+'</div><div class="tip"></div></div>'+baseNote+bn+ex+table;
+  }
+
+  /* ---------- 방법 비교: 시드별 점 + CE 대비 표 ---------- */
+  function nChips(rs, allowAll){
+    var ns=uniq(rs.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc);
+    var cur = state.n;
+    if(cur==='all' ? !allowAll : ns.indexOf(cur)<0) cur = ns[0];
+    return {ns:ns, cur:cur, html:'<div class="seg" id="nSeg" role="group" aria-label="TUM 장수">'+(allowAll?'<button type="button" data-n="all" aria-pressed="'+(cur==='all')+'">전체</button>':'')+ns.map(function(n){return '<button type="button" data-n="'+n+'" aria-pressed="'+(cur===n)+'">TUM '+n+'</button>';}).join('')+'</div>'};
+  }
+  function bindN(root){ root.querySelectorAll('#nSeg button').forEach(function(b){ b.addEventListener('click',function(){ var v=b.getAttribute('data-n'); state.n = v==='all'?'all':parseInt(v,10); renderView(); }); }); }
+
+  function renderCompare(){
+    var all=scoped().filter(function(r){return r.tum_n<1000;});
+    if(!all.length) return '<h2>방법 비교</h2>'+emptyMsg();
+    var ch=nChips(all,false), n=ch.cur, mt=state.metric;
+    var rs=all.filter(function(r){return r.tum_n===n;});
+    var refRs=rs.filter(isRef), methods=visibleMethods(refRs);
+    var allMethods=uniq(refRs.map(function(r){return r.method;})).sort(function(a,b){return ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);});
+    // 시드별 점
+    var vals=refRs.map(function(r){return r.metrics[mt];});
+    var strip='';
+    if(vals.length){
+      var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals), pad=Math.max(0.005,(hi-lo)*0.1); lo=Math.max(0,lo-pad); hi=Math.min(1,hi+pad);
+      var rowH=38, L=150, R=20, T=10, W=760, B=34, H=T+rowH*Math.max(1,methods.length)+B, pw=W-L-R;
+      function X(v){ return L+pw*(v-lo)/(hi-lo); }
+      strip='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="시드별 '+METRICS[mt]+'">';
+      niceTicks(lo*100,hi*100).forEach(function(t){ var x=X(t/100); if(x<L-1||x>W-R+1) return; strip+='<line class="tick" x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(H-B)+'"/><text x="'+x+'" y="'+(H-B+16)+'" text-anchor="middle" class="num">'+t.toFixed(t%1?1:0)+'</text>'; });
+      strip+='<text x="'+(L+pw/2)+'" y="'+(H-4)+'" text-anchor="middle">'+METRICS[mt]+' (%)</text>';
+      methods.forEach(function(m,i){
+        var cy=T+rowH*i+rowH/2, rr=refRs.filter(function(r){return r.method===m;}), mv=rr.map(function(r){return r.metrics[mt];});
+        strip+='<text x="'+(L-10)+'" y="'+(cy+4)+'" text-anchor="end" style="fill:var(--fg)">'+esc(m)+'</text>'+
+          '<line class="tick" x1="'+L+'" x2="'+(W-R)+'" y1="'+cy+'" y2="'+cy+'"/>';
+        rr.forEach(function(r){ strip+=mk(m,X(r.metrics[mt]),cy,5,'opacity="0.75" data-tip="'+esc(tipRows(m+' · 시드 '+r.seed,[{c:color(m),t:METRICS[mt]+' '+pct(r.metrics[mt])}]))+'"'); });
+        strip+='<line x1="'+X(mean(mv))+'" x2="'+X(mean(mv))+'" y1="'+(cy-13)+'" y2="'+(cy+13)+'" stroke="var(--fg)" stroke-width="2"/>'+
+          '<text class="val" x="'+(W-R)+'" y="'+(cy-14)+'" text-anchor="end">평균 '+pct(mean(mv))+'</text>';
+      });
+      strip+='</svg>';
+    } else strip='<p class="empty">이 장수에는 기준 설정 run이 없다.</p>';
+    // CE 대비 표
+    var groups={};
+    rs.forEach(function(r){ var k=sig(r); (groups[k]=groups[k]||{sig:k,m:{}}); (groups[k].m[r.method]=groups[k].m[r.method]||[]).push(r); });
+    var keys=Object.keys(groups).sort(function(a,b){ if((a==='기준')!==(b==='기준')) return a==='기준'?-1:1; return a<b?-1:1; });
+    var h='<thead><tr><th>방법</th><th class="r">run</th><th class="r">TUM recall</th><th class="r">macro-F1</th><th>CE 대비 recall 차이</th><th class="r">차이 (95% 구간)</th><th class="r">macro-F1 차이</th></tr></thead><tbody>';
     keys.forEach(function(k){
-      var g = groups[k];
-      var base = g.m['CE'];
-      var baseBySeed = {}; if(base) base.forEach(function(r){ baseBySeed[r.seed]=r; });
-      h += '<tr class="grp"><td colspan="7">TUM '+g.tum+'장 · '+(g.sig==='기준'?'<span class="cfg ref">기준 설정</span>':g.sig.split(' | ').map(function(x){return '<span class="cfg">'+x+'</span>';}).join(''))+'</td></tr>';
-      Object.keys(g.m).sort(function(a,b){ return a==='CE'?-1:b==='CE'?1:a<b?-1:1; }).forEach(function(m){
-        var rs = g.m[m];
-        var rec = rs.map(function(r){return r.metrics.tum_recall;}), f = rs.map(function(r){return r.metrics.macro_f1;});
-        var dR=[], dF=[];
-        if(m!=='CE' && base){ rs.forEach(function(r){ var b=baseBySeed[r.seed]; if(b){ dR.push((r.metrics.tum_recall-b.metrics.tum_recall)*100); dF.push((r.metrics.macro_f1-b.metrics.macro_f1)*100);} }); }
-        var c = ci(dR), cf = ci(dF);
-        var bar='', val='<span class="muted">–</span>', valf='<span class="muted">–</span>';
-        if(c){
-          var lo=-4, hi=6, p=function(v){ return Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)); };
+      var g=groups[k], base=g.m['CE'], bySeed={}; if(base) base.forEach(function(r){bySeed[r.seed]=r;});
+      h+='<tr class="grp"><td colspan="7">'+(g.sig==='기준'?'<span class="cfg ref">기준 설정</span>':g.sig.split(' | ').map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join(''))+'</td></tr>';
+      Object.keys(g.m).sort(function(a,b){return a==='CE'?-1:b==='CE'?1:ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);}).forEach(function(m){
+        var x=g.m[m], rec=x.map(function(r){return r.metrics.tum_recall;}), f=x.map(function(r){return r.metrics.macro_f1;}), dR=[], dF=[];
+        if(m!=='CE'&&base) x.forEach(function(r){ var b=bySeed[r.seed]; if(b){ dR.push((r.metrics.tum_recall-b.metrics.tum_recall)*100); dF.push((r.metrics.macro_f1-b.metrics.macro_f1)*100);} });
+        var c=ci(dR), cf=ci(dF), bar='', val='<span class="muted">–</span>', valf='<span class="muted">–</span>';
+        if(c){ var lo=-4,hi=6,p=function(v){return Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));};
           bar='<div class="bar" role="img" aria-label="평균 '+sgn(c.m)+', 구간 '+sgn(c.lo)+' ~ '+sgn(c.hi)+'"><span class="zero" style="left:'+p(0)+'%"></span><span class="goal" style="left:'+p(3)+'%"></span><span class="ci" style="left:'+p(c.lo)+'%;width:'+(p(c.hi)-p(c.lo))+'%"></span><span class="pt" style="left:'+p(c.m)+'%"></span></div>';
-          val='<span class="num">'+sgn(c.m)+'</span> <span class="muted num">('+sgn(c.lo)+' ~ '+sgn(c.hi)+')</span>';
-        }
+          val='<span class="num">'+sgn(c.m)+'</span> <span class="muted num">('+sgn(c.lo)+' ~ '+sgn(c.hi)+')</span>'; }
         if(cf) valf='<span class="num">'+sgn(cf.m)+'</span>';
-        h += '<tr class="'+(m==='CE'?'base':'')+'"><td>'+m+'</td><td class="r num">'+rs.length+(c?' ('+c.n+'쌍)':'')+'</td><td class="r num">'+f1(mean(rec))+(rs.length>1?' <span class="muted">±'+(sd(rec)*100).toFixed(1)+'</span>':'')+'</td><td class="r num">'+f1(mean(f))+'</td><td>'+(m==='CE'?'<span class="muted">기준</span>':bar||'<span class="muted">짝지은 시드 부족</span>')+'</td><td class="r">'+(m==='CE'?'':val)+'</td><td class="r">'+(m==='CE'?'':valf)+'</td></tr>';
+        h+='<tr class="'+(m==='CE'?'base':'')+'"><td>'+esc(m)+'</td><td class="r num">'+x.length+(c?' ('+c.n+'쌍)':'')+'</td><td class="r num">'+pct(mean(rec))+(x.length>1?' <span class="muted">±'+(sd(rec)*100).toFixed(1)+'</span>':'')+'</td><td class="r num">'+pct(mean(f))+'</td><td>'+(m==='CE'?'<span class="muted">기준</span>':bar||'<span class="muted">짝지은 시드 부족</span>')+'</td><td class="r">'+(m==='CE'?'':val)+'</td><td class="r">'+(m==='CE'?'':valf)+'</td></tr>';
       });
     });
-    h += '</tbody>';
-    document.getElementById('cmp').innerHTML = h;
+    h+='</tbody>';
+    return '<h2>방법 비교</h2><p class="muted">시드 하나가 점 하나다. 점이 넓게 퍼져 있으면 방법 간 차이가 시드 흔들림 안에 있을 수 있다.</p>'+
+      '<div class="controls">'+ch.html+'<label>지표 <select id="metricSel">'+Object.keys(METRICS).map(function(k){return '<option value="'+k+'"'+(k===mt?' selected':'')+'>'+METRICS[k]+'</option>';}).join('')+'</select></label></div>'+
+      legendHtml(allMethods,refRs)+'<div class="chartbox"><div class="chartscroll">'+strip+'</div><div class="tip"></div></div>'+
+      '<h2 style="margin-top:18px">CE 대비 (같은 설정, 같은 시드끼리 짝지음)</h2><p class="muted">구간은 95%(t 분포), 단위는 %p. 짝지은 시드 3개 미만이면 차이를 표시하지 않는다. 점선은 목표 +3%p.</p><div class="tablewrap"><table>'+h+'</table></div>';
   }
 
-  function renderCfg(){
-    var refParts = Object.keys(REF).map(function(k){ return k+'='+REF[k]; });
-    document.getElementById('refText').textContent = refParts.join(', ');
-    var c = {};
-    RUNS.forEach(function(r){ var s=sig(r); if(s!=='기준'){ c[s]=(c[s]||0)+1; } });
-    var el = document.getElementById('cfgList');
-    var ks = Object.keys(c);
-    el.innerHTML = ks.length ? ks.map(function(s){ return '<div class="cfgrow">'+s.split(' | ').map(function(x){return '<span class="cfg">'+x+'</span>';}).join('')+'<span class="muted">'+c[s]+' run은 같은 설정끼리만 비교된다</span></div>'; }).join('') : '<p class="muted">모든 run이 기준 설정이다.</p>';
+  /* ---------- recall–precision ---------- */
+  function renderPR(){
+    var all=scoped(), rs=all.filter(function(r){return isRef(r) && r.tum_n<1000;});
+    if(!rs.length) return '<h2>recall과 precision</h2>'+emptyMsg();
+    var methods=visibleMethods(rs), allMethods=uniq(rs.map(function(r){return r.method;})).sort(function(a,b){return ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);});
+    var ns=uniq(rs.map(function(r){return r.tum_n;})).sort(asc);
+    var pts=[]; methods.forEach(function(m){ ns.forEach(function(n){ var x=rs.filter(function(r){return r.method===m&&r.tum_n===n;}); if(x.length) pts.push({m:m,n:n,k:x.length,rec:mean(x.map(function(r){return r.metrics.tum_recall;})),pre:mean(x.map(function(r){return r.metrics.tum_precision;})),seeds:x}); }); });
+    var xs=[],ys=[]; rs.filter(function(r){return !state.hidden[r.method];}).forEach(function(r){xs.push(r.metrics.tum_recall); ys.push(r.metrics.tum_precision);});
+    if(!xs.length) return '<h2>recall과 precision</h2>'+legendHtml(allMethods,rs)+'<p class="empty">보이는 방법이 없다.</p>';
+    var xlo=Math.min.apply(null,xs), xhi=Math.max.apply(null,xs), ylo=Math.min.apply(null,ys), yhi=Math.max.apply(null,ys);
+    var px=Math.max(0.005,(xhi-xlo)*0.08), py=Math.max(0.004,(yhi-ylo)*0.12);
+    xlo=Math.max(0,xlo-px); xhi=Math.min(1,xhi+px); ylo=Math.max(0,ylo-py); yhi=Math.min(1,yhi+py);
+    var W=760,H=360,L=56,R=24,T=14,B=44,pw=W-L-R,ph=H-T-B;
+    function X(v){return L+pw*(v-xlo)/(xhi-xlo);} function Y(v){return T+ph*(1-(v-ylo)/(yhi-ylo));}
+    var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="방법별 recall과 precision">';
+    niceTicks(ylo*100,yhi*100).forEach(function(t){var y=Y(t/100); if(y<T-1||y>T+ph+1)return; svg+='<line class="tick" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" class="num">'+t.toFixed(t%1?1:0)+'</text>';});
+    niceTicks(xlo*100,xhi*100).forEach(function(t){var x=X(t/100); if(x<L-1||x>W-R+1)return; svg+='<line class="tick" x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(T+ph)+'"/><text x="'+x+'" y="'+(T+ph+16)+'" text-anchor="middle" class="num">'+t.toFixed(t%1?1:0)+'</text>';});
+    svg+='<text x="'+(L+pw/2)+'" y="'+(H-4)+'" text-anchor="middle">TUM recall (%)</text><text x="12" y="'+(T+ph/2)+'" text-anchor="middle" transform="rotate(-90 12 '+(T+ph/2)+')">TUM precision (%)</text>';
+    methods.forEach(function(m){
+      var mp=pts.filter(function(p){return p.m===m;});
+      mp.forEach(function(p){ p.seeds.forEach(function(r){ svg+='<circle cx="'+X(r.metrics.tum_recall)+'" cy="'+Y(r.metrics.tum_precision)+'" r="2.5" fill="'+color(m)+'" opacity="0.22"/>'; }); });
+      if(mp.length>1) svg+='<path d="M'+mp.map(function(p){return X(p.rec)+' '+Y(p.pre);}).join(' L')+'" fill="none" stroke="'+color(m)+'" stroke-width="1.5" opacity="0.7"/>';
+    });
+    pts.forEach(function(p){
+      var mi=methods.indexOf(p.m), dy=(mi%2?16:-9);
+      svg+=mk(p.m,X(p.rec),Y(p.pre),6,'data-tip="'+esc(tipRows(p.m+' · TUM '+p.n+'장',[{c:color(p.m),t:'recall '+pct(p.rec)+' · precision '+pct(p.pre)+' ('+p.k+'run)'}]))+'"')+
+        '<text x="'+(X(p.rec)+9)+'" y="'+(Y(p.pre)+dy)+'" style="fill:var(--fg);font-size:10px" class="num">'+p.n+'</text>';
+    });
+    svg+='</svg>';
+    return '<h2>recall과 precision</h2><p class="muted">점 옆의 숫자는 TUM 학습 장수다. 같은 방법의 점을 선으로 이었고, 흐린 작은 점은 시드별 값이다. 오른쪽 위일수록 좋다.</p>'+
+      legendHtml(allMethods,rs)+'<div class="chartbox"><div class="chartscroll">'+svg+'</div><div class="tip"></div></div>'+
+      '<p class="note">기준 방법(CE)보다 recall이 오르고 precision이 내려가는 방향의 이동은 판정 경계를 옮긴 효과와 구분하기 어렵다. 경계 이동만으로 만든 곡선은 점수 파일이 있어야 그릴 수 있어 아직 포함하지 않았다.</p>';
   }
 
+  /* ---------- 클래스별 히트맵 ---------- */
+  function renderClass(){
+    var all=scoped().filter(function(r){return r.tum_n<1000 && isRef(r) && r.metrics.per_class_recall;});
+    if(!all.length) return '<h2>클래스별 recall</h2>'+emptyMsg();
+    var ch=nChips(all,false), n=ch.cur, rs=all.filter(function(r){return r.tum_n===n;});
+    var methods=uniq(rs.map(function(r){return r.method;})).sort(function(a,b){return ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);});
+    var avg={}; methods.forEach(function(m){ var x=rs.filter(function(r){return r.method===m;}); avg[m]=CLASSES.map(function(_,i){return mean(x.map(function(r){return r.metrics.per_class_recall[i];}));}); avg[m].n=x.length; });
+    var mode=state.cmode||'val', ceRow=avg['CE'];
+    var vmin=1,vmax=0; methods.forEach(function(m){avg[m].forEach(function(v){vmin=Math.min(vmin,v);vmax=Math.max(vmax,v);});});
+    var h='<table class="hm"><thead><tr><th>방법</th><th class="r">run</th>'+CLASSES.map(function(c){return '<th class="r">'+c+'</th>';}).join('')+'</tr></thead><tbody>';
+    methods.forEach(function(m){
+      h+='<tr><td>'+esc(m)+'</td><td class="r num">'+avg[m].n+'</td>'+avg[m].map(function(v,i){
+        var bg, txt, label;
+        if(mode==='diff'){
+          if(!ceRow){ label='–'; bg='transparent'; txt='var(--muted)'; }
+          else { var d=(v-ceRow[i])*100, a=Math.min(1,Math.abs(d)/5); label=(d>=0?'+':'−')+Math.abs(d).toFixed(1);
+            bg=d===0?'transparent':'color-mix(in srgb, '+(d>0?'var(--seq)':'var(--neg)')+' '+Math.round(12+a*58)+'%, var(--surface))'; txt='var(--fg)'; }
+        } else { var t=vmax>vmin?(v-vmin)/(vmax-vmin):1; label=(v*100).toFixed(1); bg='color-mix(in srgb, var(--seq) '+Math.round(8+t*62)+'%, var(--surface))'; txt='var(--fg)'; }
+        return '<td class="cell" style="background:'+bg+';color:'+txt+'">'+label+'</td>';
+      }).join('')+'</tr>';
+    });
+    h+='</tbody></table>';
+    return '<h2>클래스별 recall</h2><p class="muted">TUM을 올리는 대신 다른 클래스가 떨어지는지 본다. 같은 설정 run의 평균이고 단위는 %다.</p>'+
+      '<div class="controls">'+ch.html+'<label>보기 <select id="cmodeSel"><option value="val"'+(mode==='val'?' selected':'')+'>recall 값</option><option value="diff"'+(mode==='diff'?' selected':'')+'>CE 대비 차이(%p)</option></select></label></div>'+
+      '<div class="tablewrap">'+h+'</div>'+
+      '<p class="note">'+(mode==='diff'?'파란색은 CE보다 높고 붉은색은 낮다. 색이 진할수록 차이가 크다(±5%p에서 최대).':'색이 진할수록 recall이 높다.')+'</p>';
+  }
+
+  /* ---------- run 목록 + 설정 ---------- */
   function renderRuns(){
-    document.getElementById('runCount').textContent = '(' + runs.length + ')';
-    var rows = runs.slice().sort(function(a,b){ return a.tum_n-b.tum_n || (a.method<b.method?-1:a.method>b.method?1:0) || a.seed-b.seed; }).slice(0,300);
-    var h = '<thead><tr><th>방법</th><th class="r">TUM</th><th class="r">시드</th><th class="r">recall</th><th class="r">precision</th><th class="r">macro-F1</th><th>설정</th><th>출처</th></tr></thead><tbody>';
-    rows.forEach(function(r){
-      var d = diffs(r.config);
-      h += '<tr><td>'+r.method+'</td><td class="r num">'+r.tum_n+'</td><td class="r num">'+r.seed+'</td><td class="r num">'+f1(r.metrics.tum_recall)+'</td><td class="r num">'+f1(r.metrics.tum_precision)+'</td><td class="r num">'+f1(r.metrics.macro_f1)+'</td><td>'+(d.length?d.map(function(x){return '<span class="cfg">'+x+'</span>';}).join(''):'<span class="cfg ref">기준</span>')+'</td><td class="muted">'+r.source+'</td></tr>';
-    });
-    h += '</tbody>';
-    document.getElementById('runs').innerHTML = h;
+    var all=scoped(); if(!all.length) return '<h2>run 목록</h2>'+emptyMsg();
+    var ch=nChips(all,true), rs=state.n==='all'?all:all.filter(function(r){return r.tum_n===state.n;});
+    var c={}; all.forEach(function(r){var s=sig(r); if(s!=='기준') c[s]=(c[s]||0)+1;});
+    var cfgs=Object.keys(c).length? Object.keys(c).map(function(s){return '<div class="cfgrow">'+s.split(' | ').map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join('')+'<span class="muted">'+c[s]+' run은 같은 설정끼리만 비교된다</span></div>';}).join('') : '<p class="muted">모든 run이 기준 설정이다.</p>';
+    var rows=rs.slice().sort(function(a,b){return a.tum_n-b.tum_n||(a.method<b.method?-1:a.method>b.method?1:0)||a.seed-b.seed;}).slice(0,300);
+    var h='<thead><tr><th>작성자</th><th>방법</th><th class="r">TUM</th><th class="r">시드</th><th class="r">recall</th><th class="r">precision</th><th class="r">macro-F1</th><th>설정</th><th>출처</th></tr></thead><tbody>';
+    rows.forEach(function(r){ var d=diffs(r.config); h+='<tr><td>'+esc(ownName(r.owner))+'</td><td>'+esc(r.method)+'</td><td class="r num">'+r.tum_n+'</td><td class="r num">'+r.seed+'</td><td class="r num">'+pct(r.metrics.tum_recall)+'</td><td class="r num">'+pct(r.metrics.tum_precision)+'</td><td class="r num">'+pct(r.metrics.macro_f1)+'</td><td>'+(d.length?d.map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join(''):'<span class="cfg ref">기준</span>')+'</td><td class="muted">'+esc(r.source)+'</td></tr>'; });
+    h+='</tbody>';
+    return '<h2>기준 설정과 다른 설정</h2><p class="muted">기준: <span class="num">'+esc(Object.keys(REF).map(function(k){return k+'='+REF[k];}).join(', '))+'</span></p><div class="cfglist">'+cfgs+'</div>'+
+      '<h2 style="margin-top:18px">run 목록 <span class="muted" style="font-weight:400">('+rs.length+(rows.length<rs.length?', 300개까지 표시':'')+')</span></h2><div class="controls">'+ch.html+'</div><div class="tablewrap"><table>'+h+'</table></div>';
   }
 
-  var tums = Array.from(new Set(RUNS.map(function(r){return r.tum_n;}))).sort(function(a,b){return a-b;});
-  var chipBox = document.getElementById('tumChips');
-  function chips(){
-    chipBox.innerHTML='';
-    [['all','전체']].concat(tums.map(function(t){return [t,'TUM '+t];})).forEach(function(x){
-      var b=document.createElement('button'); b.type='button'; b.className='chip-btn'; b.textContent=x[1];
-      b.setAttribute('aria-pressed', String(tumSel===x[0]));
-      b.addEventListener('click',function(){ tumSel=x[0]; chips(); build(); });
-      chipBox.appendChild(b);
-    });
+  /* ---------- 상단: 사람 탭, 상태 카드, 보기 탭 ---------- */
+  function renderOwnerTabs(){
+    var el=document.getElementById('ownerTabs'), cnt={};
+    RUNS.forEach(function(r){cnt[r.owner]=(cnt[r.owner]||0)+1;});
+    el.innerHTML='<button type="button" data-o="all" aria-pressed="'+(state.owner==='all')+'">전체<span class="cnt">'+RUNS.length+'</span></button>'+
+      OWNERS.map(function(o){return '<button type="button" data-o="'+esc(o)+'" aria-pressed="'+(state.owner===o)+'">'+esc(ownName(o))+'<span class="cnt">'+(cnt[o]||0)+'</span></button>';}).join('');
+    el.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ state.owner=b.getAttribute('data-o'); renderAll(); }); });
   }
-  document.getElementById('refOnly').addEventListener('change',function(e){ refOnly=e.target.checked; build(); });
-  chips(); renderCfg(); build();
+  function personCard(o){
+    var s=STATUS[o]||{}, n=RUNS.filter(function(r){return r.owner===o;}).length;
+    function list(lab,a){ return a&&a.length?'<div class="lab">'+lab+'</div><ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':''; }
+    var body=list('돌린 것',s.done)+list('돌리는 중',s.running)+list('다음',s.next);
+    return '<div class="person"><div class="top"><h3>'+esc(ownName(o))+'</h3><span class="muted num">'+n+' run'+(s.updated?' · '+esc(s.updated):'')+'</span></div>'+
+      '<p class="muted">'+esc(s.role||'')+'</p>'+(body||'<p class="muted">상태 메모가 없다. <code>results/status.json</code>에 적는다.</p>')+'</div>';
+  }
+  function renderPeople(){
+    var os=state.owner==='all'?OWNERS:[state.owner];
+    document.getElementById('people').innerHTML=os.map(personCard).join('');
+  }
+  var VIEWS=[['summary','요약'],['compare','방법 비교'],['pr','recall과 precision'],['class','클래스별'],['runs','run 목록']];
+  function renderViewTabs(){
+    var el=document.getElementById('viewTabs');
+    el.innerHTML=VIEWS.map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(state.view===v[0])+'">'+v[1]+'</button>';}).join('');
+    el.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-v'); renderViewTabs(); renderView(); }); });
+  }
+  function renderStats(){
+    var scopedRuns=RUNS;
+    document.getElementById('stats').innerHTML='<span><b>'+scopedRuns.length+'</b> run</span><span><b>'+ALL_METHODS.length+'</b> 방법</span><span>TUM <b>'+uniq(RUNS.map(function(r){return r.tum_n;})).sort(asc).join(', ')+'</b>장</span>';
+  }
+  function renderView(){
+    var el=document.getElementById('view');
+    el.innerHTML = ({summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,runs:renderRuns})[state.view]();
+    var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
+    var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });
+    var cm=el.querySelector('#cmodeSel'); if(cm) cm.addEventListener('change',function(){ state.cmode=cm.value; renderView(); });
+    bindN(el); bindLegend(el); el.querySelectorAll('.chartbox').forEach(bindTips);
+  }
+  function renderAll(){ renderOwnerTabs(); renderPeople(); renderViewTabs(); renderView(); }
+  renderStats(); renderAll();
 })();
 </script>

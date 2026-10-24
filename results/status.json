@@ -1,0 +1,26 @@
+{
+  "hyeona": {
+    "name": "현아",
+    "role": "손실 함수 (CE, Weighted CE, CB, Focal)",
+    "updated": "2026-10-24",
+    "done": ["CE와 CB를 TUM 50·100·200·500장에서 비교 (시드 5~10개)", "증강·스케줄러·lr 하나씩 빼기", "CE에 보정값만 더했을 때의 효과"],
+    "running": ["Weighted CE (TUM 50~500장 x 시드 5개)", "Focal, CB×Focal (TUM 100·200장 x 시드 5개)"],
+    "next": ["검증 데이터로 보정값을 고르는 규칙", "TUM 부분집합 바꿔 비교", "계속 틀리는 TUM 24장 확인"]
+  },
+  "cheolmin": {
+    "name": "철민",
+    "role": "공통 학습·평가 코드, 증강, PCGrad",
+    "updated": "",
+    "done": [],
+    "running": [],
+    "next": []
+  },
+  "bomin": {
+    "name": "보민",
+    "role": "LDAM-DRW, ARCE",
+    "updated": "",
+    "done": [],
+    "running": [],
+    "next": []
+  }
+}

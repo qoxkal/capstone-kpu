@@ -10,7 +10,12 @@ REFERENCE = dict(opt="adamw", lr=0.0003, wd=0.0001, sched="cosine_warmup", aug="
                  batch_size=64, ckpt_rule="best_val_macro_f1")
 
 
+NAMES = {"ldam_drw": "LDAM-DRW", "arce": "ARCE", "pcgrad": "PCGrad", "augment": "Augment"}
+
+
 def method_label(loss, beta, gamma):
+    if loss in NAMES:
+        return NAMES[loss]
     if loss == "ce":
         return "CE"
     if loss == "wce":
@@ -26,7 +31,11 @@ def method_label(loss, beta, gamma):
 
 def tum_n(cond):
     m = re.search(r"tum_(\d+)", cond)
-    return int(m.group(1)) if m else None
+    if m:
+        return int(m.group(1))
+    if cond == "balanced_1000":  # TUM도 1,000장인 기준선 조건
+        return 1000
+    return None
 
 
 def from_csv(path):
@@ -46,23 +55,23 @@ def from_csv(path):
                          tum_recall=float(r["tum_recall"]), tum_precision=float(r["tum_precision"]),
                          tum_f1=float(r["tum_f1"])),
             last=dict(macro_f1=float(r["last_test_f1"]), tum_recall=float(r["last_tum_recall"])),
-            source=os.path.basename(path)))
+            source=os.path.basename(path), owner="csv"))
     return out
 
 
-def from_record(r, source):
+def from_record(r, source, owner=None):
     cfg = r["config"]
     lp = cfg.get("loss_params", {})
-    known = ("ce", "wce", "cb", "focal", "cbfocal")
-    label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0)) if r["method"] in known else r["method"]
+    label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0))
     return dict(run_id=r["run_id"], method=label, loss=r["method"], tum_n=tum_n(r["cond"]),
-                seed=r["seed"], config=cfg,
-                metrics={k: v for k, v in r["metrics"].items() if k != "per_class_recall"},
-                source=source)
+                owner=r.get("owner") or owner or "unknown", seed=r["seed"], config=cfg,
+                metrics=r["metrics"], source=source)
 
 
-def from_json(path):
-    return from_record(json.load(open(path, encoding="utf-8")), os.path.relpath(path))
+def from_json(path, root):
+    rel = os.path.relpath(path, root).split(os.sep)
+    owner = rel[0] if len(rel) > 2 else None  # results/<작성자>/<방법>/<run_id>/run.json
+    return from_record(json.load(open(path, encoding="utf-8")), os.path.relpath(path), owner)
 
 
 def from_bundle(path):
@@ -76,12 +85,15 @@ def main():
     csvs = sys.argv[sys.argv.index("--csv") + 1:] if "--csv" in sys.argv else []
     runs = []
     for p in glob.glob(os.path.join(root, "**", "run.json"), recursive=True):
-        runs.append(from_json(p))
+        runs.append(from_json(p, root))
     for p in glob.glob(os.path.join(root, "**", "*.runs.json"), recursive=True):
         runs.extend(from_bundle(p))
     for c in csvs:
         runs.extend(from_csv(c))
-    json.dump(dict(reference=REFERENCE, demo=bool(csvs), runs=runs), open(out, "w", encoding="utf-8"), ensure_ascii=False)
+    status_path = os.path.join(root, "status.json")
+    status = json.load(open(status_path, encoding="utf-8")) if os.path.exists(status_path) else {}
+    runs = [r for r in runs if r["tum_n"] is not None]
+    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs), open(out, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"{len(runs)} runs -> {out}")
 
 
