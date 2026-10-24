@@ -1,0 +1,14 @@
+# 큰 파일과 개인 정보는 올리지 않는다
+*.npz
+*.npy
+*.pt
+*.pth
+*.ckpt
+data/
+datasets/
+__pycache__/
+.env
+*.pem
+*token*
+runs.json
+site/
