@@ -1,6 +1,7 @@
 """results/ 아래의 run.json을 모두 읽어 runs.json 하나로 합친다.
     python3 collect.py results runs.json
-기존 CSV(내 train_path_v5/v6 결과)도 합칠 수 있다:
+results/ 안의 *.runs.json(여러 run 묶음)도 같이 읽는다.
+기존 CSV(train_path_v5/v6 결과)를 바로 합칠 수도 있다(내 컴퓨터 확인용, 자동 배포에는 안 들어감):
     python3 collect.py results runs.json --csv results_a.csv results_b.csv
 """
 import csv, glob, json, os, re, sys
@@ -49,16 +50,25 @@ def from_csv(path):
     return out
 
 
-def from_json(path):
-    r = json.load(open(path, encoding="utf-8"))
+def from_record(r, source):
     cfg = r["config"]
     lp = cfg.get("loss_params", {})
     known = ("ce", "wce", "cb", "focal", "cbfocal")
     label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0)) if r["method"] in known else r["method"]
-    return dict(run_id=r["run_id"], method=label,
-        loss=r["method"], tum_n=tum_n(r["cond"]), seed=r["seed"], config=cfg,
-        metrics={k: v for k, v in r["metrics"].items() if k != "per_class_recall"},
-        source=os.path.relpath(path))
+    return dict(run_id=r["run_id"], method=label, loss=r["method"], tum_n=tum_n(r["cond"]),
+                seed=r["seed"], config=cfg,
+                metrics={k: v for k, v in r["metrics"].items() if k != "per_class_recall"},
+                source=source)
+
+
+def from_json(path):
+    return from_record(json.load(open(path, encoding="utf-8")), os.path.relpath(path))
+
+
+def from_bundle(path):
+    """여러 run을 한 파일에 담은 묶음(*.runs.json). tools/import_csv.py가 만든다."""
+    recs = json.load(open(path, encoding="utf-8"))
+    return [from_record(r, os.path.basename(path)) for r in recs]
 
 
 def main():
@@ -67,6 +77,8 @@ def main():
     runs = []
     for p in glob.glob(os.path.join(root, "**", "run.json"), recursive=True):
         runs.append(from_json(p))
+    for p in glob.glob(os.path.join(root, "**", "*.runs.json"), recursive=True):
+        runs.extend(from_bundle(p))
     for c in csvs:
         runs.extend(from_csv(c))
     json.dump(dict(reference=REFERENCE, demo=bool(csvs), runs=runs), open(out, "w", encoding="utf-8"), ensure_ascii=False)
