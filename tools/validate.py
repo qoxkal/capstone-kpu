@@ -1,0 +1,88 @@
+"""results/ 아래 파일이 약속한 형식인지 검사한다. 하나라도 어긋나면 종료 코드 1(= Actions 실패).
+    python3 tools/validate.py results
+검사: run.json 필수 항목·owner·지표 범위 / *.runs.json / csv 열 / 큰 파일 / 토큰처럼 보이는 문자열
+"""
+import csv, glob, json, os, re, sys
+
+OWNERS = {"hyeona", "cheolmin", "bomin"}
+REQUIRED_CFG = ["opt", "lr", "wd", "sched", "aug", "batch_size", "ckpt_rule"]  # 그리고 epochs 또는 total_updates
+REQUIRED_METRICS = ["acc", "macro_f1", "tum_recall", "tum_precision", "tum_f1"]
+CSV_COLS = ["loss", "cond", "seed", "beta", "gamma", "test_acc", "test_f1", "tum_recall", "tum_precision",
+            "tum_f1", "others_recall", "best_val_f1", "opt", "lr", "wd", "sched", "aug", "batch_size",
+            "total_updates", "last_test_f1", "last_tum_recall", "last_tum_precision"] + [f"recall_c{i}" for i in range(9)]
+MAX_MB = 20
+SECRET = re.compile(r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
+errors = []
+
+
+def err(path, msg):
+    errors.append(f"{path}: {msg}")
+
+
+def check_record(r, path, folder_owner=None):
+    for k in ["run_id", "owner", "method", "cond", "seed", "config", "metrics"]:
+        if k not in r:
+            err(path, f"'{k}' 항목이 없음")
+    if errors and "config" not in r:
+        return
+    if r.get("owner") not in OWNERS:
+        err(path, f"owner는 {sorted(OWNERS)} 중 하나여야 함 (지금: {r.get('owner')!r})")
+    if folder_owner and r.get("owner") != folder_owner:
+        err(path, f"폴더 작성자({folder_owner})와 owner({r.get('owner')})가 다름")
+    miss = [k for k in REQUIRED_CFG if k not in r.get("config", {})]
+    cfg = r.get("config", {})
+    if "epochs" not in cfg and "total_updates" not in cfg:
+        miss.append("epochs")
+    if miss:
+        err(path, f"config에 없는 항목: {miss}")
+    m = r.get("metrics", {})
+    for k in REQUIRED_METRICS:
+        v = m.get(k)
+        if not isinstance(v, (int, float)) or not 0 <= v <= 1:
+            err(path, f"metrics.{k}가 0~1 사이 숫자가 아님: {v!r} (퍼센트가 아니라 0~1로 저장)")
+
+
+def main(root):
+    for p in glob.glob(os.path.join(root, "**", "*"), recursive=True):
+        if not os.path.isfile(p):
+            continue
+        if os.path.getsize(p) > MAX_MB * 1024 * 1024:
+            err(p, f"{MAX_MB}MB보다 큼 (데이터·체크포인트는 올리지 말 것)")
+        if p.endswith((".pt", ".pth", ".ckpt", ".npy")) or os.path.basename(p) in ("train.npz", "pathmnist_224.npz"):
+            err(p, "데이터/모델 파일은 올리지 않음")
+        if p.endswith((".json", ".csv", ".md", ".txt", ".py", ".sh")):
+            try:
+                t = open(p, encoding="utf-8").read()
+            except UnicodeDecodeError:
+                continue
+            if SECRET.search(t):
+                err(p, "토큰/비밀키처럼 보이는 문자열이 있음. 지우고 토큰을 폐기할 것")
+        rel = os.path.relpath(p, root).split(os.sep)
+        try:
+            if p.endswith("run.json"):
+                check_record(json.load(open(p, encoding="utf-8")), p, rel[0] if len(rel) > 2 else None)
+            elif p.endswith(".runs.json"):
+                for i, r in enumerate(json.load(open(p, encoding="utf-8"))):
+                    check_record(r, f"{p}[{i}]")
+            elif p.endswith(".csv") and len(rel) == 3 and rel[1] == "csv":
+                with open(p, encoding="utf-8") as f:
+                    cols = csv.DictReader(f).fieldnames or []
+                miss = [c for c in CSV_COLS if c not in cols]
+                if miss:
+                    err(p, f"CSV에 없는 열: {miss}")
+                if rel[0] not in OWNERS:
+                    err(p, f"폴더 이름은 {sorted(OWNERS)} 중 하나여야 함")
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            err(p, f"읽을 수 없음: {e}")
+    if errors:
+        print(f"검사 실패 {len(errors)}건")
+        for e in errors[:30]:
+            print(" -", e)
+        if len(errors) > 30:
+            print(f" ... 외 {len(errors) - 30}건")
+        sys.exit(1)
+    print("검사 통과")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "results")

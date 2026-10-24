@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: 결과 형식 검사
+        run: python3 tools/validate.py results
       - name: 결과 합치기
         run: python3 tools/collect.py results runs.json
       - name: 대시보드 만들기

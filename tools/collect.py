@@ -1,10 +1,15 @@
 """results/ 아래의 run.json을 모두 읽어 runs.json 하나로 합친다.
     python3 collect.py results runs.json
 results/ 안의 *.runs.json(여러 run 묶음)도 같이 읽는다.
-기존 CSV(train_path_v5/v6 결과)를 바로 합칠 수도 있다(내 컴퓨터 확인용, 자동 배포에는 안 들어감):
+results/<작성자>/csv/ 안의 CSV(train_path_v5/v6 형식)도 자동으로 읽는다(변환 필요 없음).
+같은 run_id가 여러 곳에 있으면 먼저 읽은 것 하나만 쓴다(run.json > 묶음 > CSV 순).
+기존 CSV를 바로 합칠 수도 있다(내 컴퓨터 확인용, 자동 배포에는 안 들어감):
     python3 collect.py results runs.json --csv results_a.csv results_b.csv
 """
 import csv, glob, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import import_csv  # results/<작성자>/csv/*.csv 를 직접 읽을 때 같은 변환 규칙을 쓴다
 
 REFERENCE = dict(opt="adamw", lr=0.0003, wd=0.0001, sched="cosine_warmup", aug="flip_rot",
                  batch_size=64, ckpt_rule="best_val_macro_f1")
@@ -80,6 +85,18 @@ def from_bundle(path):
     return [from_record(r, os.path.basename(path)) for r in recs]
 
 
+def from_owner_csv(path, root):
+    """results/<작성자>/csv/*.csv. 열이 맞지 않으면 건너뛰고 이유를 출력한다(tools/validate.py가 실패로 알려 줌)."""
+    rel = os.path.relpath(path, root).split(os.sep)
+    owner = rel[0]
+    try:
+        recs = list(import_csv.rows(path, owner))
+    except (KeyError, ValueError) as e:
+        print(f"건너뜀: {path} ({type(e).__name__}: {e})")
+        return []
+    return [from_record(r, os.path.relpath(path)) for r in recs]
+
+
 def main():
     root, out = sys.argv[1], sys.argv[2]
     csvs = sys.argv[sys.argv.index("--csv") + 1:] if "--csv" in sys.argv else []
@@ -88,6 +105,16 @@ def main():
         runs.append(from_json(p, root))
     for p in glob.glob(os.path.join(root, "**", "*.runs.json"), recursive=True):
         runs.extend(from_bundle(p))
+    for p in sorted(glob.glob(os.path.join(root, "*", "csv", "*.csv"))):
+        runs.extend(from_owner_csv(p, root))
+    seen, uniq = set(), []
+    for r in runs:  # 같은 run이 여러 곳에 있으면 하나만
+        key = (r["owner"], r["run_id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(r)
+    runs = uniq
     for c in csvs:
         runs.extend(from_csv(c))
     status_path = os.path.join(root, "status.json")

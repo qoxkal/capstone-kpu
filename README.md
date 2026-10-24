@@ -5,8 +5,9 @@
 ## 구조
 - `code/`    학습·평가 코드, `save_run.py`(결과 저장 공통 함수)
 - `results/` 작성자별 폴더에 run마다 `run.json` (작은 파일만), 팀원 상태 메모 `status.json`
-- `tools/`   `collect.py`(합치기), `build_dashboard.py`와 `dash_template.html`(대시보드), `import_csv.py`(CSV 변환)
-- `.github/workflows/dashboard.yml` push하면 대시보드를 자동으로 만들어 GitHub Pages에 올린다
+- `tools/`   `collect.py`(합치기), `validate.py`(형식 검사), `build_dashboard.py`와 `dash_template.html`(대시보드), `import_csv.py`(CSV 변환)
+- `.github/workflows/` `dashboard.yml` push하면 검사 후 대시보드를 만들어 GitHub Pages에 올림, `validate.yml` 브랜치·PR 검사
+- `AGENTS.md`, `CLAUDE.md` AI 도구와 팀원용 규칙, `.github/pull_request_template.md` PR 체크리스트
 
 ## 결과 올리는 방법
 1. 학습 끝에 `save_run(...)` 호출 (`code/save_run.py` 맨 위 사용 예 참고)
@@ -14,7 +15,13 @@
 3. `git add results && git commit && git push`
 4. 1~2분 뒤 대시보드가 갱신된다
 
-이미 CSV로 가진 결과는 `tools/import_csv.py`로 묶음 파일(`*.runs.json`) 하나로 바꿔서 `results/` 에 올리면 된다.
+이미 CSV(`train_path_v5/v6` 형식)로 가진 결과는 변환 없이 `results/<내 이름>/csv/` 에 그대로 넣고 push하면 된다. Actions가 알아서 읽는다.
+(`tools/import_csv.py`는 CSV를 `*.runs.json` 묶음으로 미리 바꾸고 싶을 때만 쓴다.)
+
+push하면 먼저 `tools/validate.py`가 형식을 검사하고, 어긋나면 Actions가 실패(빨간 X)하면서 이유를 알려 준다. 이때 대시보드는 이전 상태로 남는다.
+
+## AI 도구를 쓸 때
+`AGENTS.md`(Claude Code는 `CLAUDE.md`)에 규칙이 있다. 특히 **Seraph 서버에서 AI 에이전트를 실행하면 안 된다.** 이 파일은 안내일 뿐이고, 강제로 막는 건 `validate.py`와 `.gitignore`다.
 
 ## 이름 규칙 (대시보드가 같은 것끼리 묶는 기준)
 | 항목 | 값 |
