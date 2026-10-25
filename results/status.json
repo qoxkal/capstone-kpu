@@ -2,12 +2,13 @@
   "hyeona": {
     "name": "현아",
     "role": "손실 함수 (CE, Weighted CE, CB, Focal)",
-    "updated": "2026-10-24",
+    "updated": "2026-10-25",
     "done": [
       "CE와 CB를 TUM 50·100·200·500장에서 비교 (시드 5~10개)",
       "증강·스케줄러·lr 하나씩 빼기",
       "CE에 보정값만 더했을 때의 효과",
-      "Weighted CE (TUM 50·100·200·500장 x 시드 5개)"
+      "Weighted CE (TUM 50·100·200·500장 x 시드 5개)",
+      "1,000장 기준선 (CE, balanced_1000, 시드 5개)"
     ],
     "running": [
       "Focal, CB×Focal (TUM 100·200장 x 시드 5개)"
