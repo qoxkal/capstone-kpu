@@ -23,7 +23,7 @@ def variant(loss, beta, gamma, cfg):
 
 def rows(path, owner):
     for r in csv.DictReader(open(path, encoding="utf-8")):
-        if "cond" not in r or not re.search(r"tum_\d+", r["cond"]):
+        if "cond" not in r or not re.search(r"tum_\d+|balanced_1000", r["cond"]):
             continue
         beta, gamma = float(r["beta"]), float(r["gamma"])
         cfg = dict(opt=r["opt"], lr=float(r["lr"]), wd=float(r["wd"]), sched=r["sched"], aug=r["aug"],
