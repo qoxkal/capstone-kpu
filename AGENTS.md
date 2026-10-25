@@ -35,6 +35,8 @@
 - 학습 끝에서 `save_run(...)`을 한 번 호출한다 (사용 예는 `code/save_run.py` 맨 위). 지표는 점수(logit)에서 이 함수가 계산한다. **직접 계산해서 넣지 않는다.**
 - config 필수 항목: `opt, lr, wd, sched, aug, batch_size, epochs(또는 total_updates), ckpt_rule`. 값을 추측해서 채우지 말고 실제로 쓴 값을 넣는다.
 - 지표는 0~1 값이다 (퍼센트 아님).
+- `save_run`은 혼동행렬(`viz.json`)을 항상 같이 저장한다. 대시보드의 t-SNE 그림을 원하면 `features=테스트 이미지의 마지막 층 직전 특징(N x 512)`을 넘긴다. t-SNE 계산은 run당 수십 초~몇 분이 걸리므로 **GPU 노드의 job 안에서 학습 직후 한 번만** 계산하고 master 노드에서는 하지 않는다. `viz.json`은 run당 약 100KB라 올려도 된다.
+- 이미 만든 특징 파일(`test_logit`, `test_feat`, `y_test`가 든 npz)에서 나중에 만들려면 `tools/make_viz.py`.
 - 이미 CSV(`train_path_v5/v6` 형식)가 있으면 `results/<작성자>/csv/` 에 그대로 넣는다. 열이 다르면 `tools/validate.py`가 알려 준다.
 - 기준 설정(`tools/collect.py`의 `REFERENCE`)과 다르게 돌린 run은 대시보드에서 칩으로 표시된다. 의도한 변경이면 그대로 두고, 실수로 다른 것이면 다시 돌린다.
 - **결과 숫자를 지어내거나 어림해서 넣지 않는다.** 없는 값은 비워 두고 사용자에게 알린다.
@@ -43,7 +45,7 @@
 1. `git status`로 올라갈 파일을 확인한다. **`git add .` / `git add -A` 대신 경로를 지정**한다 (`git add results/<내 이름>`).
 2. 올리면 안 되는 것: 데이터셋, 체크포인트(`*.pt`), 점수 파일(`*.npz`), 토큰·비밀번호, 서버 계정 정보.
 3. `python3 tools/validate.py results` 가 "검사 통과"인지 확인한다.
-4. 대시보드 확인(선택): `python3 tools/collect.py results runs.json && python3 tools/build_dashboard.py runs.json site/index.html`
+4. 대시보드 확인(선택): `python3 tools/collect.py results runs.json && python3 tools/build_dashboard.py runs.json site/index.html results`
 5. 커밋 메시지는 한국어로 무엇을 추가했는지 쓴다.
 
 ## 5. 공통 코드를 바꿀 때

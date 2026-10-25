@@ -23,6 +23,11 @@ push하면 먼저 `tools/validate.py`가 형식을 검사하고, 어긋나면 Ac
 ## AI 도구를 쓸 때
 `AGENTS.md`(Claude Code는 `CLAUDE.md`)에 규칙이 있다. 특히 **Seraph 서버에서 AI 에이전트를 실행하면 안 된다.** 이 파일은 안내일 뿐이고, 강제로 막는 건 `validate.py`와 `.gitignore`다.
 
+## 혼동행렬과 t-SNE 그림
+`save_run`이 run마다 혼동행렬을 `viz.json`으로 저장하고, `features=`를 넘기면 t-SNE 좌표도 저장한다. 대시보드의 "혼동행렬·분포" 탭에서 방법·TUM 장수·시드를 골라 본다.
+이미 있는 특징 파일에서는 `python3 tools/make_viz.py --owner <이름> --out results/<이름>/viz feat/*.npz`.
+t-SNE 좌표 파일을 보려면 대시보드를 서버로 열어야 한다(`cd site && python3 -m http.server`). GitHub Pages에서는 그냥 열린다.
+
 ## 이름 규칙 (대시보드가 같은 것끼리 묶는 기준)
 | 항목 | 값 |
 |---|---|
@@ -43,4 +48,4 @@ push하면 먼저 `tools/validate.py`가 형식을 검사하고, 어긋나면 Ac
 
 ## 내 컴퓨터에서 대시보드 확인
     python3 tools/collect.py results runs.json
-    python3 tools/build_dashboard.py runs.json site/index.html
+    python3 tools/build_dashboard.py runs.json site/index.html results

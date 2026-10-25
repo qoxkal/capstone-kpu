@@ -10,7 +10,7 @@ REQUIRED_METRICS = ["acc", "macro_f1", "tum_recall", "tum_precision", "tum_f1"]
 CSV_COLS = ["loss", "cond", "seed", "beta", "gamma", "test_acc", "test_f1", "tum_recall", "tum_precision",
             "tum_f1", "others_recall", "best_val_f1", "opt", "lr", "wd", "sched", "aug", "batch_size",
             "total_updates", "last_test_f1", "last_tum_recall", "last_tum_precision"] + [f"recall_c{i}" for i in range(9)]
-MAX_MB = 20
+MAX_MB = 20  # viz.json은 run당 약 100KB
 SECRET = re.compile(r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
 errors = []
 
@@ -42,6 +42,18 @@ def check_record(r, path, folder_owner=None):
             err(path, f"metrics.{k}가 0~1 사이 숫자가 아님: {v!r} (퍼센트가 아니라 0~1로 저장)")
 
 
+def check_viz(v, path):
+    for k in ["owner", "run_id", "confusion"]:
+        if k not in v:
+            err(path, f"'{k}' 항목이 없음")
+            return
+    c = v["confusion"]
+    if not (isinstance(c, list) and len(c) == 9 and all(isinstance(x, list) and len(x) == 9 and all(isinstance(n, int) and n >= 0 for n in x) for x in c)):
+        err(path, "confusion은 0 이상 정수의 9x9 표여야 함")
+    if "xy" in v and not (len(v["xy"]) == len(v.get("y", [])) == len(v.get("p", []))):
+        err(path, "xy, y, p의 길이가 다름")
+
+
 def main(root):
     for p in glob.glob(os.path.join(root, "**", "*"), recursive=True):
         if not os.path.isfile(p):
@@ -61,6 +73,8 @@ def main(root):
         try:
             if p.endswith("run.json"):
                 check_record(json.load(open(p, encoding="utf-8")), p, rel[0] if len(rel) > 2 else None)
+            elif p.endswith("viz.json"):
+                check_viz(json.load(open(p, encoding="utf-8")), p)
             elif p.endswith(".runs.json"):
                 for i, r in enumerate(json.load(open(p, encoding="utf-8"))):
                     check_record(r, f"{p}[{i}]")

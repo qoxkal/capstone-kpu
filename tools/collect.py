@@ -68,7 +68,7 @@ def from_record(r, source, owner=None):
     cfg = r["config"]
     lp = cfg.get("loss_params", {})
     label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0))
-    return dict(run_id=r["run_id"], method=label, loss=r["method"], tum_n=tum_n(r["cond"]),
+    return dict(confusion=r["metrics"].get("confusion"), run_id=r["run_id"], method=label, loss=r["method"], tum_n=tum_n(r["cond"]),
                 owner=r.get("owner") or owner or "unknown", seed=r["seed"], config=cfg,
                 metrics=r["metrics"], source=source)
 
@@ -117,6 +117,16 @@ def main():
     runs = uniq
     for c in csvs:
         runs.extend(from_csv(c))
+    viz = {}
+    for p in glob.glob(os.path.join(root, "**", "*viz.json"), recursive=True):  # 혼동행렬·t-SNE 파일
+        v = json.load(open(p, encoding="utf-8"))
+        viz[(v["owner"], v["run_id"])] = v
+    for r in runs:
+        v = viz.get((r["owner"], r["run_id"]))
+        if v:
+            r["confusion"] = r.get("confusion") or v.get("confusion")
+            r["tsne"] = "xy" in v
+        r["metrics"] = {k: x for k, x in r["metrics"].items() if k != "confusion"}
     status_path = os.path.join(root, "status.json")
     status = json.load(open(status_path, encoding="utf-8")) if os.path.exists(status_path) else {}
     runs = [r for r in runs if r["tum_n"] is not None]

@@ -28,7 +28,7 @@ jobs:
       - name: 결과 합치기
         run: python3 tools/collect.py results runs.json
       - name: 대시보드 만들기
-        run: python3 tools/build_dashboard.py runs.json site/index.html
+        run: python3 tools/build_dashboard.py runs.json site/index.html results
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

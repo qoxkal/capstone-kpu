@@ -10,11 +10,12 @@
                          batch_size=64, epochs=30, ckpt_rule="best_val_macro_f1",
                          loss_params={}, code="train_path_v6.py"),
              test_logits=te_logits, test_labels=te_y, val_logits=va_logits, val_labels=va_y,
-             variant="")  # 같은 방법을 다른 설정으로 돌릴 때 구분용(예: "b0.999")
+             variant="",  # 같은 방법을 다른 설정으로 돌릴 때 구분용(예: "b0.999")
+             features=te_feat)  # 선택: 테스트 이미지의 마지막 층 직전 특징(N x 512). 주면 대시보드에 t-SNE 그림이 생김
 """
 import json, os, subprocess, time
 import numpy as np
-from sklearn.metrics import (average_precision_score, f1_score,
+from sklearn.metrics import (average_precision_score, confusion_matrix, f1_score,
                              precision_recall_fscore_support)
 
 TUM = 8
@@ -49,12 +50,35 @@ def compute_metrics(logits, labels, tum=TUM, num_classes=NUM_CLASSES):
         tum_recall=float(rec[tum]), tum_precision=float(prec[tum]), tum_f1=float(f1[tum]),
         tum_ap=float(ap),
         per_class_recall=[float(x) for x in rec],
+        confusion=confusion_matrix(labels, pred, labels=list(range(num_classes))).tolist(),  # 행=실제, 열=예측(개수)
         n_test=int(len(labels)), n_tum_test=int((labels == tum).sum()),
     )
 
 
+def tsne_2d(features, seed=0, perplexity=30):
+    """특징(N x 512)을 2차원 좌표로 줄인다. 계산이 무거우니 GPU 노드의 job 안에서 학습 직후 한 번만 부른다.
+    좌표계는 실행마다 달라서 서로 다른 run의 그림끼리 위치를 직접 비교할 수는 없다."""
+    from sklearn.decomposition import PCA
+    from sklearn.manifold import TSNE
+    x = np.asarray(features, dtype=np.float32)
+    x = PCA(n_components=min(50, x.shape[1]), random_state=seed).fit_transform(x)
+    return TSNE(n_components=2, perplexity=perplexity, init="pca", random_state=seed).fit_transform(x)
+
+
+def viz_record(owner, run_id, method, cond, test_logits, test_labels, features=None, seed=0):
+    """대시보드의 혼동행렬 표와 t-SNE 그림에 쓰는 작은 파일 내용(약 100KB). features가 없으면 혼동행렬만."""
+    m = compute_metrics(test_logits, test_labels)
+    rec = dict(schema=1, owner=owner, run_id=run_id, method=method, cond=cond, confusion=m["confusion"])
+    if features is not None:
+        xy = tsne_2d(features, seed=seed)
+        rec.update(xy=[[round(float(a), 1), round(float(b), 1)] for a, b in xy],
+                   y=[int(v) for v in np.asarray(test_labels).ravel()],
+                   p=[int(v) for v in np.asarray(test_logits).argmax(1)])
+    return rec
+
+
 def save_run(root, owner, method, cond, seed, config, test_logits, test_labels,
-             val_logits=None, val_labels=None, extra=None, variant=""):
+             val_logits=None, val_labels=None, extra=None, variant="", features=None):
     missing = [k for k in REQUIRED if k not in config]
     if missing:
         raise ValueError(f"config에 필요한 항목이 없음: {missing}")
@@ -70,6 +94,8 @@ def save_run(root, owner, method, cond, seed, config, test_logits, test_labels,
         rec["extra"] = extra
     with open(os.path.join(d, "run.json"), "w", encoding="utf-8") as f:
         json.dump(rec, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(d, "viz.json"), "w", encoding="utf-8") as f:  # 혼동행렬(+ features를 주면 t-SNE 좌표)
+        json.dump(viz_record(owner, run_id, method, cond, test_logits, test_labels, features, seed), f, separators=(",", ":"))
     arrays = dict(test_logits=np.asarray(test_logits, dtype=np.float32),
                   test_labels=np.asarray(test_labels).astype(np.int16))
     if val_logits is not None and val_labels is not None:
