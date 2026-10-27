@@ -29,9 +29,17 @@
   "bomin": {
     "name": "보민",
     "role": "LDAM-DRW, ARCE",
-    "updated": "",
-    "done": [],
+    "updated": "2026-10-27",
+    "done": [
+      "LDAM-DRW·ARCE를 TUM 50·100·200·500장과 1,000장 기준선에서 CE와 비교 (TUM F1 약 +0.05)",
+      "LDAM-DRW 공식 코드로 CIFAR-10-LT 재현 (논문과 0.11%p 이내)",
+      "두 기법의 한계 검증: 사후 Logit Adjustment·CE+DRW와 비교, DRW 시점·margin 민감도, 확률 보정(ECE)",
+      "ARCE 구성요소 검증: F1 항 끈 버전(only_n)·CDB 비교, β 전환 시점 로그 분석, 학습 붕괴 개입 실험 (CIFAR)"
+    ],
     "running": [],
-    "next": []
+    "next": [
+      "PathMNIST 결과를 save_run 형식으로 정리해 대시보드에 올리기",
+      "CE+DRW, CE+사후 LA를 기준선에 넣을지 교수님 미팅(10/27) 후 결정"
+    ]
   }
 }
