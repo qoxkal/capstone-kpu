@@ -73,11 +73,10 @@ class ARCELoss(nn.Module):
 
     @torch.no_grad()
     def recompute(self, per_class_f1, beta_f1=None):
-        """[개입 실험] e를 늘리지 않고 주어진 F1로 gamma/beta만 다시 계산 (update와 같은 식).
-        beta_f1을 주면 beta는 그 F1(실제 값)으로, gamma 안의 f만 per_class_f1로 계산한다."""
+        """[개입 실험] e를 늘리지 않고 주어진 F1로 gamma/beta만 다시 계산 (update와 같은 식)."""
         f_raw = torch.tensor(per_class_f1, dtype=torch.float32)
-        f_beta = f_raw if beta_f1 is None else torch.tensor(beta_f1, dtype=torch.float32)
         ratio = min(self.e / self.E, 1.0)
+        f_beta = f_raw if beta_f1 is None else torch.tensor(beta_f1, dtype=torch.float32)
         beta = int(math.floor(ratio ** 0.8 + f_beta.mean().item()))
         beta = min(max(beta, 0), 1)
         f = torch.ones_like(f_raw) if self.mode == 'only_n' else f_raw.clamp(min=self.f1_floor)

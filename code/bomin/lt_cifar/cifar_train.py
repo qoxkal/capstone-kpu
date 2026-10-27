@@ -155,7 +155,7 @@ def main_worker(gpu, ngpus_per_node, args):
                                 weight_decay=args.weight_decay)
 
     cudnn.benchmark = True
-    if args.resume_state:                                   # [추가] 갈래끼리 같은 계산이 되도록 결정론 모드
+    if args.resume_state:
         cudnn.benchmark = False
         cudnn.deterministic = True
         torch.use_deterministic_algorithms(True, warn_only=True)
@@ -260,8 +260,7 @@ def main_worker(gpu, ngpus_per_node, args):
             f = list(real)
             intervention['f1_before'] = f[args.inject_class]
             f[args.inject_class] = args.inject_f1
-            feedback_loss.recompute(f, beta_f1=real)       # 충격은 원래(full) 식으로 한 번. beta는 실제 F1로
-            intervention['beta_before'] = int(st['loss']['beta']) if st.get('loss') else None
+            feedback_loss.recompute(f, beta_f1=real)                     # 충격은 원래(full) 식으로 한 번
         if args.after_mode and isinstance(feedback_loss, ARCELoss):
             feedback_loss.mode = args.after_mode           # 그 뒤 갱신 방식
         if feedback_loss is not None and hasattr(feedback_loss, 'gamma'):

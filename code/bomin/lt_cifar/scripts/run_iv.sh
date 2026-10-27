@@ -4,9 +4,8 @@
 # 1단계(부모): ARCE 전체(A1과 같은 설정)를 140 epoch까지 돌리고 전체 상태 저장 (seed 0,1,3)
 # 2단계(갈래): 그 상태에서 이어서 200 epoch까지. 갈래마다 다른 것은 141 epoch 직전 gamma 하나뿐
 #   ctrl       : 그대로
-#   ctrl_rep   : ctrl을 한 번 더 (결정론 재생이 정확한지, 갈래 간 차이가 계산 잡음보다 큰지 확인)
 #   ctrl_off   : 그대로, 이후 F1 피드백 끔(only_n)
-#   f024       : 클래스 9 F1을 0.24로 바꿔 gamma 한 번 재계산 (정상 run이 겪고 회복한 수준). beta는 실제 F1로
+#   f024       : 클래스 9 F1을 0.24로 바꿔 gamma 한 번 재계산 (정상 run이 겪고 회복한 수준)
 #   f004       : 클래스 9 F1을 0.04로 (붕괴 run의 방아쇠 값)
 #   f004_off   : f004 충격 뒤 F1 피드백 끔(only_n)
 #SBATCH --gres=gpu:1
@@ -20,7 +19,7 @@ cd /data/$USER/capstone/lt_cifar || exit 1
 source /data/$USER/anaconda3/etc/profile.d/conda.sh
 conda activate capstone
 export TMPDIR=/tmp
-export CUBLAS_WORKSPACE_CONFIG=:4096:8      # 결정론 모드에 필요
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
 bash scripts/prep_cifar.sh || exit 1
 if [ "$SMOKE" = 1 ]; then SEEDS="0"; E=10; AT=6; OUT=results_iv_smoke; else SEEDS="0 1 3"; E=200; AT=140; OUT=results_iv; fi
 mkdir -p $OUT states logs_cifar
