@@ -1,0 +1,41 @@
+# capstone-kpu: shared dependencies for training, evaluation and analysis.
+# Target: Python 3.11 in a dedicated virtual environment.
+# Proposed baseline from source inspection, NOT a freeze of the team's server.
+# Full installation and GPU training have not been validated with these pins.
+# Direct dependencies are pinned; this is not a complete transitive lockfile.
+#
+# Install PyTorch for your hardware FIRST, then install this file.
+# NVIDIA GPU example (Linux/Windows, driver must support CUDA 11.8):
+# python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu118
+# CPU-only example (Linux/Windows):
+# python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+# Then, using the same Python environment:
+# python -m pip install -r requirements.txt
+# python -m pip check
+# Official matched wheel versions: https://pytorch.org/get-started/previous-versions/
+# On Seraph, run installation/checks in an allocated compute-node job.
+#
+# Training: ResNet-18, torchvision datasets/transforms, AMP.
+torch==2.7.1
+torchvision==0.22.1
+
+# Arrays and image loading (import PIL is supplied by Pillow).
+numpy==1.26.4
+Pillow==11.3.0
+
+# Metrics, PCA/t-SNE and statistical comparisons.
+scikit-learn==1.5.2
+scipy==1.14.1
+
+# Analysis figures, including CIFAR utilities.
+matplotlib==3.9.4
+
+# Optional CIFAR TensorBoard event logging; the code works without it.
+# tensorboardX==2.6.4
+# A TensorBoard viewer is separate and is not needed for training.
+#
+# No medmnist package is needed: current PathMNIST loaders read prepared files.
+# Dashboard validation/collection/build use only the Python standard library.
+# tools/make_viz.py additionally uses NumPy and scikit-learn listed above.
+# After a successful smoke run, save `python -m pip freeze` separately as
+# requirements-lock.txt and record Python, GPU driver and torch.version.cuda.
