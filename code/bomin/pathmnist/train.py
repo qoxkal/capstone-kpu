@@ -23,7 +23,7 @@ from common.metrics import compute_metrics
 from common.model import build_model
 from losses import ARCE_MODES, LOSS_NAMES, build_loss
 
-CONDITIONS = ["balanced_1000", "tum_0500", "tum_0200", "tum_0100", "tum_0050"]
+CONDITIONS = ["balanced_1000", "tum_0500", "tum_0200", "tum_0100", "tum_0050", "tum_0010"]
 
 
 def get_args():
