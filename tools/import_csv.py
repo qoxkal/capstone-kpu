@@ -6,8 +6,15 @@
 import csv, json, os, re, sys
 
 
-def variant(loss, beta, gamma, cfg):
+def variant(loss, beta, gamma, cfg, tum_count=None):
     parts = []
+    rep = cfg.get("repeat_tum", 1)  # v7 이후 CSV: 원본 TUM 반복(B), 생성본 추가(C)
+    if rep > 1:
+        parts.append(f"repeat_m{rep - 1}")
+    if cfg.get("extra_n", 0) > 0 and tum_count:
+        parts.append(f"diffusemix_m{round(cfg['extra_n'] / tum_count)}")
+    if cfg.get("count_mode") == "pool":
+        parts.append("cnt-pool")
     if loss in ("cb", "cbfocal", "wce"):
         parts.append(f"b{beta:g}")
     if loss in ("focal", "cbfocal"):
@@ -29,8 +36,15 @@ def rows(path, owner):
         cfg = dict(opt=r["opt"], lr=float(r["lr"]), wd=float(r["wd"]), sched=r["sched"], aug=r["aug"],
                    batch_size=int(r["batch_size"]), total_updates=int(r["total_updates"]),
                    ckpt_rule="best_val_macro_f1", loss_params=dict(beta=beta, gamma=gamma),
-                   code="train_path_v5/v6 (CSV 가져오기)")
-        v = variant(r["loss"], beta, gamma, cfg)
+                   code="train_path_v5/v6/v7 (CSV 가져오기)")
+        for k in ("repeat_tum", "extra_n"):
+            if r.get(k):
+                cfg[k] = int(r[k])
+        if r.get("count_mode"):
+            cfg["count_mode"] = r["count_mode"]
+        m = re.search(r"tum_(\d+)", r["cond"])
+        tum_count = int(m.group(1)) if m else (1000 if r["cond"] == "balanced_1000" else None)
+        v = variant(r["loss"], beta, gamma, cfg, tum_count)
         run_id = f'{r["loss"]}_{r["cond"]}_s{r["seed"]}' + (f"_{v}" if v else "")
         yield dict(
             schema=1, owner=owner, run_id=run_id, method=r["loss"], cond=r["cond"], seed=int(r["seed"]), config=cfg,

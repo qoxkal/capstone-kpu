@@ -34,6 +34,21 @@ def method_label(loss, beta, gamma):
     return loss
 
 
+def exposure_suffix(cfg, tum_count):
+    """학습 자료 조건(A 기본 / B 원본 반복 / C 생성본 추가)을 이름 뒤에 붙인다. 기본(A)이면 빈 문자열.
+    cfg 에 repeat_tum(원본 TUM 반복 횟수), extra_n(추가한 생성본 장수), count_mode 가 있을 때만 쓴다."""
+    parts = []
+    rep = int(cfg.get("repeat_tum", 1) or 1)
+    if rep > 1:
+        parts.append(f"반복 m={rep - 1}")
+    extra = int(cfg.get("extra_n", 0) or 0)
+    if extra > 0 and tum_count:
+        parts.append(f"DiffuseMix m={round(extra / tum_count)}")
+    if cfg.get("count_mode") == "pool":
+        parts.append("n_c=pool")
+    return (" + " + ", ".join(parts)) if parts else ""
+
+
 def tum_n(cond):
     m = re.search(r"tum_(\d+)", cond)
     if m:
@@ -52,9 +67,14 @@ def from_csv(path):
         cfg = dict(opt=r["opt"], lr=float(r["lr"]), wd=float(r["wd"]), sched=r["sched"], aug=r["aug"],
                    batch_size=int(r["batch_size"]), total_updates=int(r["total_updates"]),
                    ckpt_rule="best_val_macro_f1")
+        for k in ("repeat_tum", "extra_n"):  # v7 이후 CSV 에만 있는 열
+            if r.get(k):
+                cfg[k] = int(r[k])
+        if r.get("count_mode"):
+            cfg["count_mode"] = r["count_mode"]
         out.append(dict(
             run_id=f'{r["loss"]}_{r["cond"]}_s{r["seed"]}_{os.path.basename(path)}',
-            method=method_label(r["loss"], beta, gamma), loss=r["loss"],
+            method=method_label(r["loss"], beta, gamma) + exposure_suffix(cfg, tum_n(r["cond"])), loss=r["loss"],
             tum_n=tum_n(r["cond"]), seed=int(r["seed"]), config=cfg,
             metrics=dict(macro_f1=float(r["test_f1"]), acc=float(r["test_acc"]),
                          tum_recall=float(r["tum_recall"]), tum_precision=float(r["tum_precision"]),
@@ -67,7 +87,7 @@ def from_csv(path):
 def from_record(r, source, owner=None):
     cfg = r["config"]
     lp = cfg.get("loss_params", {})
-    label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0))
+    label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0)) + exposure_suffix(cfg, tum_n(r["cond"]))
     return dict(confusion=r["metrics"].get("confusion"), run_id=r["run_id"], method=label, loss=r["method"], tum_n=tum_n(r["cond"]),
                 owner=r.get("owner") or owner or "unknown", seed=r["seed"], config=cfg,
                 metrics=r["metrics"], source=source)

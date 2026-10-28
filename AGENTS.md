@@ -28,6 +28,7 @@
 | 시드 | 가능하면 11, 22, 33, 44, 55 |
 | `ckpt_rule` | `best_val_macro_f1` |
 | 같은 방법의 다른 설정 | `variant`로 구분하고 값은 `loss_params`에 기록 |
+| 증강 실험(A 기본 / B 원본 반복 / C 생성본) | `method`는 손실(`ce`, `cb`) 그대로, `variant`는 `repeat_m3`, `diffusemix_m3`(m은 원본 1장당 추가 횟수), n_c를 센 장수로 쓰면 `_cnt-pool`. A는 `variant` 없음 |
 
 새 방법 이름이나 값을 만들 때는 임의로 정하지 말고 사용자에게 물어본다(`tools/collect.py`의 `NAMES`, `method_label`도 함께 고쳐야 한다).
 
