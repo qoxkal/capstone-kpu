@@ -1,0 +1,9 @@
+# 프롬프트 시험용 목록 (한 줄에 하나, #은 주석). 틀 "A transformed version of image into {프롬프트}"에 들어간다.
+# 원논문 9개: autumn, snowy, sunset, watercolor art, rainbow, aurora, mosaic, ukiyo-e, a sketch with crayon
+# 팀 결정(색 변경 제외)에 따라 날씨·빛 계열(autumn, snowy, sunset, rainbow, aurora)은 뺐다.
+# 아래는 시험해 볼 후보일 뿐 검증된 목록이 아니다. 생성본을 보고 바꾼다.
+mosaic
+watercolor art
+ukiyo-e
+a sketch with crayon
+slightly out of focus
