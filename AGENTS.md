@@ -24,7 +24,7 @@
 |---|---|
 | 작성자 `owner` | `hyeona`, `cheolmin`, `bomin` (폴더 이름과 같아야 함) |
 | 방법 `method` | `ce`, `wce`, `cb`, `focal`, `cbfocal`, `ldam_drw`, `arce`, `pcgrad`, `augment` |
-| 조건 `cond` | `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선 `balanced_1000` |
+| 조건 `cond` | `tum_0010`, `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선 `balanced_1000` |
 | 시드 | 가능하면 11, 22, 33, 44, 55 |
 | `ckpt_rule` | `best_val_macro_f1` |
 | 같은 방법의 다른 설정 | `variant`로 구분하고 값은 `loss_params`에 기록 |
