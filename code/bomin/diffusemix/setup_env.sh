@@ -41,5 +41,5 @@ bash scripts/prep_data.sh || exit 1
 SRC=/local_datasets/$USER/pathmnist224_TUM_seed11/conditions/tum_0050/train/08_TUM
 OUT=/data/$USER/gen_test/smoke_$(date +%m%d_%H%M)
 python diffusemix/gen_test.py --src $SRC --prompts diffusemix/prompts_test.txt --out $OUT --smoke || exit 1
-ls -la $OUT/grid
+ls -R $OUT/grid
 echo "[setup] 끝"

@@ -15,10 +15,11 @@ DiffuseMix (Islam et al., CVPR 2024) 순서
   python gen_test.py --smoke ...   # 이미지 1장 x 프롬프트 1개만 (설치 확인용)
 
 출력 (--out 아래)
-  raw/       생성본 그대로 (224)
-  mix_nofrac/  원본 반 + 생성본 반
-  mix_frac/    위에 프랙탈을 섞은 것 (--fractal_dir를 줄 때만)
-  grid/      원본 | 생성본 | 반반 | 프랙탈 (눈으로 보는 용도)
+  raw/<프롬프트>/        생성본 그대로 (224)
+  mix_nofrac/<프롬프트>/ 원본 반 + 생성본 반
+  mix_frac/<프롬프트>/   위에 프랙탈을 섞은 것 (--fractal_dir를 줄 때만)
+  grid/<프롬프트>/       원본 | 생성본 | 반반 | 프랙탈 (눈으로 보는 용도)
+  <프롬프트> 폴더 이름은 p00_mosaic처럼 번호_프롬프트 (라벨 검수에서 프롬프트별 보존율을 내기 위함)
   manifest.csv, run_config.json
 test 이미지는 쓰지 않는다. --src에는 train 폴더만 넣는다.
 """
@@ -28,6 +29,7 @@ import glob
 import json
 import os
 import random
+import re
 import time
 
 import numpy as np
@@ -97,6 +99,11 @@ def pick_images(src, n, pick_seed, part):
     return chosen
 
 
+def prompt_dir(pi, prompt):
+    slug = re.sub(r"[^a-z0-9]+", "_", prompt.lower()).strip("_")[:40]
+    return f"p{pi:02d}_{slug}"
+
+
 def save_grid(path, ims, size=224):
     canvas = Image.new("RGB", (size * len(ims), size), (255, 255, 255))
     for i, im in enumerate(ims):
@@ -132,13 +139,14 @@ def main():
 
     if os.path.exists(os.path.join(args.out, "manifest.csv")):
         raise SystemExit(f"이미 결과가 있습니다. 새 폴더를 쓰세요: {args.out}")
-    for d in ("raw", "mix_nofrac", "grid") + (("mix_frac",) if args.fractal_dir else ()):
-        os.makedirs(os.path.join(args.out, d), exist_ok=True)
-
     prompts = read_prompts(args.prompts)
     images = pick_images(args.src, args.n, args.pick_seed, args.part)
     if args.smoke:
         images, prompts, args.m = images[:1], prompts[:1], 1
+    kinds = ("raw", "mix_nofrac", "grid") + (("mix_frac",) if args.fractal_dir else ())
+    for pi, pr in enumerate(prompts):
+        for d in kinds:
+            os.makedirs(os.path.join(args.out, d, prompt_dir(pi, pr)), exist_ok=True)
     fractals = []
     if args.fractal_dir:
         fractals = sorted(f for f in glob.glob(os.path.join(args.fractal_dir, "*"))
@@ -183,21 +191,22 @@ def main():
                 gen = gen.resize((args.out_size, args.out_size), Image.LANCZOS)
                 sec = time.time() - t0
                 name = f"{stem}_p{pi:02d}_k{k}"
-                raw_p = os.path.join(args.out, "raw", name + ".png")
+                pdir = prompt_dir(pi, pr)
+                raw_p = os.path.join(args.out, "raw", pdir, name + ".png")
                 gen.save(raw_p)
                 mask = rng.choice(MASKS)
                 hyb = Image.fromarray(hybrid(np.asarray(orig), np.asarray(gen), mask))
-                nof_p = os.path.join(args.out, "mix_nofrac", name + ".png")
+                nof_p = os.path.join(args.out, "mix_nofrac", pdir, name + ".png")
                 hyb.save(nof_p)
                 frac_p, frac_file, row_ims = "", "", [orig, gen, hyb]
                 if fractals:
                     frac_file = rng.choice(fractals)
                     fr = load_rgb(frac_file, args.out_size)
                     mixed = Image.fromarray(blend_fractal(np.asarray(hyb), np.asarray(fr), args.lam))
-                    frac_p = os.path.join(args.out, "mix_frac", name + ".png")
+                    frac_p = os.path.join(args.out, "mix_frac", pdir, name + ".png")
                     mixed.save(frac_p)
                     row_ims.append(mixed)
-                save_grid(os.path.join(args.out, "grid", name + ".png"), row_ims, args.out_size)
+                save_grid(os.path.join(args.out, "grid", pdir, name + ".png"), row_ims, args.out_size)
                 wr.writerow(dict(raw_path=raw_p, nofrac_path=nof_p, frac_path=frac_p, src_path=src,
                                  src_name=stem, k=k, prompt_id=pi, prompt=pr, mask=mask,
                                  fractal_file=os.path.basename(frac_file), lam=args.lam if fractals else "",

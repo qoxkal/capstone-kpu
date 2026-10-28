@@ -8,7 +8,7 @@
 2. `sbatch diffusemix/run_gen_test.sh v0 --n 10 --part 1` : 원본 10장 중 반(홀수번째) x `prompts_test.txt` 프롬프트
 
 - 원본은 옛 데이터 `tum_0050`의 **train** TUM에서만 고른다.
-- 결과는 `/data/<계정>/gen_test/<이름>/`에 `raw/`, `mix_nofrac/`, `mix_frac/`(프랙탈 폴더를 줄 때만), `grid/`, `manifest.csv`, `run_config.json`으로 저장된다.
+- 결과는 `/data/<계정>/gen_test/<이름>/`에 `raw/`, `mix_nofrac/`, `mix_frac/`(프랙탈 폴더를 줄 때만), `grid/` 아래 프롬프트별 하위 폴더(예: `p00_mosaic/`), `manifest.csv`, `run_config.json`으로 저장된다.
 - 프랙탈 이미지는 `--fractal_dir`로 준다. 원논문 프랙탈 이미지 출처는 논문에 없어서 아직 준비되지 않았다.
 - 논문에 없는 값(step 수, guidance, 해상도 처리, 원본당 장수 m)은 옵션이고 manifest와 run_config.json에 기록된다.
 - `manifest.csv`의 `tum_prob`, `label_kept`는 비워 둔다. 라벨 보존 검수(현아 스크립트)에서 채운다.
