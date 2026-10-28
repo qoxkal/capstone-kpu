@@ -58,7 +58,9 @@ def get_args():
     p.add_argument("--arce_f1_floor", type=float, default=0.01)
     p.add_argument("--out", default="results")
     # 팀원(PCGrad) 프로토콜 맞추기용 옵션
-    p.add_argument("--epochs", type=int, default=0, help=">0이면 epoch 기준 학습: steps=epochs*ceil(n/bs), 매 epoch val")
+    p.add_argument("--epochs", type=int, default=0, help=">0이면 epoch 기준 학습: steps=epochs*(n//bs), 매 epoch val")
+    p.add_argument("--keep_last", action="store_true",
+                   help="epoch 모드에서 마지막 덜 찬 배치도 사용 (예전 동작, steps=epochs*ceil(n/bs)). 기본은 팀 공통처럼 버림")
     p.add_argument("--warmup_steps", type=int, default=0, help="선형 warmup step 수, 이후 cosine")
     p.add_argument("--rot90", action="store_true", help="학습 증강에 0/90/180/270도 무작위 회전 추가")
     p.add_argument("--amp_dtype", choices=["bf16", "fp16"], default="bf16", help="fp16이면 GradScaler 사용")
@@ -141,8 +143,8 @@ def main():
     print(f"[data] cond={args.cond} train={len(Ytr)} val={len(Yva)} test={len(Yte)} "
           f"counts={dict(zip(CLASS_NAMES, cls_num))}  ({time.time() - t0:.0f}s)", flush=True)
 
-    if args.epochs > 0:   # epoch 기준: 마지막 덜 찬 배치도 사용, 매 epoch 끝에 val
-        spe = math.ceil(len(Ytr) / args.bs)
+    if args.epochs > 0:   # epoch 기준: 기본은 마지막 덜 찬 배치를 버림(현아 코드와 같음), 매 epoch 끝에 val
+        spe = math.ceil(len(Ytr) / args.bs) if args.keep_last else len(Ytr) // args.bs
         args.steps = args.epochs * spe
         args.eval_every = spe
         print(f"[epoch mode] {args.epochs} epochs x {spe} steps = {args.steps} updates, val every epoch", flush=True)
@@ -177,7 +179,7 @@ def main():
     model.train()
     while step < args.steps:
         perm = torch.randperm(n, generator=g)
-        last = n if args.epochs > 0 else n - args.bs + 1
+        last = n if (args.epochs > 0 and args.keep_last) else n - args.bs + 1   # 매 epoch 새로 섞은 뒤 끝을 버림
         for i in range(0, last, args.bs):
             idx = perm[i:i + args.bs].to(device)
             xb = prepare_batch(Xtr[idx], args.img_size, device, augment=(args.aug == "basic"), rot90=args.rot90)
