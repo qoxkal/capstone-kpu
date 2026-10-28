@@ -1,0 +1,5 @@
+# Windows에서 받아도 서버용 스크립트의 줄바꿈이 LF로 유지되게 한다 (sbatch는 CRLF를 거부함)
+*.sh text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
