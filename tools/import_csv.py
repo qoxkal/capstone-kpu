@@ -1,7 +1,8 @@
 """train_path_v5/v6가 만든 결과 CSV를 results/ 에 넣을 수 있는 묶음 파일(*.runs.json)로 바꾼다.
     python3 tools/import_csv.py results/imported/hyeona_loss.runs.json --owner hyeona 파일1.csv 파일2.csv ...
 작성자(owner): hyeona, cheolmin, bomin 중 하나(대시보드의 사람별 탭).
-같은 설정의 run이 여러 CSV에 중복되면 하나만 남긴다.
+같은 설정의 run이 여러 CSV에 중복되면 하나만 남긴다 (값이 다르면 경고를 출력).
+schema 1(legacy) 전용이다. CSV에 없는 설정은 추정해서 채우지 않으며, v2 레코드로 승격하지 않는다.
 """
 import csv, json, os, re, sys
 
@@ -66,12 +67,15 @@ def main():
         owner = args[i + 1]
         del args[i:i + 2]
     out, csvs = args[0], args[1:]
-    seen, recs = set(), []
+    seen, recs = {}, []
     for c in csvs:
         for rec in rows(c, owner):
             if rec["run_id"] in seen:
+                first = seen[rec["run_id"]]
+                if first["metrics"] != rec["metrics"]:  # 기존 규칙(먼저 읽은 것 유지)은 그대로, 차이는 알린다
+                    print(f"주의: {rec['run_id']}가 {first['extra']['source_csv']}와 {c}에서 값이 다름 -> 먼저 읽은 것 사용")
                 continue
-            seen.add(rec["run_id"])
+            seen[rec["run_id"]] = rec
             recs.append(rec)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     json.dump(recs, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=0)

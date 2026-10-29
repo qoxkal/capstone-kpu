@@ -1,6 +1,8 @@
 """results/ 아래 파일이 약속한 형식인지 검사한다. 하나라도 어긋나면 종료 코드 1(= Actions 실패).
     python3 tools/validate.py results
 검사: run.json 필수 항목·owner·지표 범위 / *.runs.json / csv 열 / 큰 파일 / 토큰처럼 보이는 문자열
+schema 2(baseline v2) run.json은 code/v2/results.py의 규칙(상태·run_uid·해시·지표별 범위, NLL/Brier>1 허용,
+NaN 금지, trained-only 허용)으로 검사하고, results/analysis/*.json은 analysis/selection_lock 형식을 검사한다.
 """
 import csv, glob, json, os, re, sys
 
@@ -54,7 +56,47 @@ def check_viz(v, path):
         err(path, "xy, y, p의 길이가 다름")
 
 
+def _reject_constant(name):
+    raise ValueError(f"{name}는 JSON에 쓸 수 없음 (NaN/Infinity 금지, 없는 값은 null)")
+
+
+def load_json(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f, parse_constant=_reject_constant)
+
+
+SEEN_UID = {}
+
+
+def check_record_v2(r, path, folder_owner=None):
+    """schema 2 run: 필수 필드·상태·해시·지표 범위는 code/v2/results.py의 validate_run과 같은 규칙."""
+    from v2.results import validate_run
+    for e in validate_run(r):
+        err(path, e)
+    if folder_owner and r.get("owner") != folder_owner:
+        err(path, f"폴더 작성자({folder_owner})와 owner({r.get('owner')})가 다름")
+    uid = r.get("run_uid")
+    if uid:
+        prev = SEEN_UID.get(uid)
+        if prev and prev[1] != json.dumps(r, sort_keys=True):
+            err(path, f"같은 run_uid가 다른 내용으로 {prev[0]}에도 있음")
+        SEEN_UID.setdefault(uid, (path, json.dumps(r, sort_keys=True)))
+
+
+def check_analysis(r, path):
+    kind = r.get("record_kind")
+    if r.get("schema") != 2 or kind not in ("analysis", "selection_lock"):
+        err(path, "results/analysis/*.json은 schema 2의 analysis 또는 selection_lock이어야 함")
+        return
+    need = ["registry_id", "family", "family_status", "created"] if kind == "analysis" else \
+        ["selection_id", "status", "rule", "candidates", "selected", "inputs_hash", "protocol_hashes", "created"]
+    for k in need:
+        if k not in r:
+            err(path, f"'{k}' 항목이 없음")
+
+
 def main(root):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "code"))
     for p in glob.glob(os.path.join(root, "**", "*"), recursive=True):
         if not os.path.isfile(p):
             continue
@@ -72,12 +114,20 @@ def main(root):
         rel = os.path.relpath(p, root).split(os.sep)
         try:
             if p.endswith("run.json"):
-                check_record(json.load(open(p, encoding="utf-8")), p, rel[0] if len(rel) > 2 else None)
+                r = load_json(p)
+                if r.get("schema") == 2:
+                    check_record_v2(r, p, rel[0] if len(rel) > 2 else None)
+                else:
+                    check_record(r, p, rel[0] if len(rel) > 2 else None)
             elif p.endswith("viz.json"):
-                check_viz(json.load(open(p, encoding="utf-8")), p)
+                check_viz(load_json(p), p)
             elif p.endswith(".runs.json"):
-                for i, r in enumerate(json.load(open(p, encoding="utf-8"))):
+                for i, r in enumerate(load_json(p)):
                     check_record(r, f"{p}[{i}]")
+            elif rel[0] == "analysis" and p.endswith(".json"):
+                check_analysis(load_json(p), p)
+            elif p.endswith(".json"):
+                load_json(p)
             elif p.endswith(".csv") and len(rel) == 3 and rel[1] == "csv":
                 with open(p, encoding="utf-8") as f:
                     cols = csv.DictReader(f).fieldnames or []
@@ -86,7 +136,7 @@ def main(root):
                     err(p, f"CSV에 없는 열: {miss}")
                 if rel[0] not in OWNERS:
                     err(p, f"폴더 이름은 {sorted(OWNERS)} 중 하나여야 함")
-        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as e:
             err(p, f"읽을 수 없음: {e}")
     if errors:
         print(f"검사 실패 {len(errors)}건")

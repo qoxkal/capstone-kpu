@@ -1,0 +1,14 @@
+{
+ "data_version": "pm224_v2_p11",
+ "description": "전달본 pathmnist224_TUM_seed11의 고정 풀을 그대로 쓰는 v2 데이터 규칙. 서버 경로·계정은 넣지 않는다 (CLI/환경변수로 받음). 실제 검증 상태는 manifest_dir/metadata.json의 verification이 기준이다.",
+ "manifest_dir": "data_manifests/pm224_v2_p11",
+ "source": {"delivery_name": "pathmnist224_TUM_seed11", "delivery_tar_parts": 7,
+            "official_npz_md5_from_delivery_config": "2c51a510bcdc9cf8ddb2af93af1eadec",
+            "official_npz_sha256": null},
+ "subsets": {"legacy": "r011", "new": ["r101", "r102", "r103", "r104", "r105"], "main": "r101",
+             "new_rule": "sorted(TUM source_index) permuted by numpy Generator(PCG64(SeedSequence([seed, 8])))"},
+ "val_roles": {"seed": 7, "fractions": {"val_select": 0.6, "val_cal": 0.2, "val_feedback": "rest"}},
+ "conditions": ["tum_0010", "tum_0050", "tum_0100", "tum_0200", "tum_0500", "balanced_1000"],
+ "runtime_env": {"pool_root": "PATHMNIST_V2_POOL_ROOT", "cache_root": "PATHMNIST_V2_CACHE_ROOT",
+                 "artifacts_root": "PATHMNIST_V2_ARTIFACTS_ROOT", "gen_root": "PATHMNIST_V2_GEN_ROOT"}
+}

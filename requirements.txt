@@ -24,6 +24,8 @@ numpy==1.26.4
 Pillow==11.3.0
 
 # Metrics, PCA/t-SNE and statistical comparisons.
+# baseline v2: code/v2 uses numpy, Pillow, torch, torchvision; tools/stats_v2.py uses scipy (t, wilcoxon, binomtest).
+# No new package was added for v2. The CPU test combination actually run is in requirements-test.txt.
 scikit-learn==1.5.2
 scipy==1.14.1
 

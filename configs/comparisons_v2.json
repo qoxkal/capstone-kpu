@@ -1,0 +1,72 @@
+{
+ "registry_id": "baseline_v2_confirmatory_v1",
+ "description": "확정 분석 가족 J1-J4와 선택 규칙. 지표는 내부 0~1, 보고서 차이는 %p. 바꾸면 registry_id를 올리고 변경 이력을 docs/BASELINE_V2.md에 남긴다.",
+ "data_version": "pm224_v2_p11",
+ "units": "metrics 0..1; differences reported in percentage points",
+ "stats": {"bootstrap_resamples": 10000, "stats_seed": 20261029, "alpha": 0.05, "ci_level": 0.95,
+           "primary_test": "one_sided_paired_t", "multiplicity": "holm", "family": ["J1", "J2", "J3", "J4"],
+           "sensitivity": ["wilcoxon_signed_rank"], "auxiliary": ["mcnemar_exact_tum"]},
+ "margins": {"tum_recall": 0.03, "tum_f1": 0.02, "macro_f1": 0.01, "non_tum_macro_f1": 0.01},
+ "pair_fields": ["data_version", "pool_manifest_hash", "subset_id", "condition_manifest_hash", "val_roles_hash",
+                 "test_eval_hash", "plan_hash", "protocol_hash", "method", "loss_params_hash", "weight_basis",
+                 "sample_source", "exposure", "mixup", "gen_version", "gen_manifest_hash", "gen_binding_hash",
+                 "checkpoint", "postprocess", "sample_order_hash"],
+ "seeds": {"confirmatory": [11, 22, 33, 44, 55, 66, 77, 88, 99, 110], "selection": [11, 22, 33, 44, 55],
+           "subset_check": [11, 22, 33]},
+ "selections": {
+  "k_star": {
+   "protocol_id": "P2", "subset": "r101", "cond": "tum_0050", "checkpoint": "last", "metric": "tum_f1",
+   "candidates": [
+    {"method": "ce", "sample_source": "gen", "exposure": 2, "mixup": false},
+    {"method": "ce", "sample_source": "gen", "exposure": 4, "mixup": false},
+    {"method": "ce", "sample_source": "gen", "exposure": 10, "mixup": false},
+    {"method": "ce", "sample_source": "gen", "exposure": 20, "mixup": false}],
+   "guard": {"metric": "non_tum_macro_f1", "max_drop": 0.01,
+             "control": {"method": "ce", "sample_source": "orig", "exposure": 1, "mixup": false}},
+   "tie_break": ["exposure_asc", "loss_order"],
+   "loss_order": ["ce", "wce", "cb", "ce_drw", "arce", "ldam_drw"]},
+  "final": {
+   "protocol_id": "P2", "subset": "r101", "cond": "tum_0050", "checkpoint": "last", "metric": "tum_f1",
+   "requires": "k_star",
+   "candidates": [
+    {"method": "ce", "sample_source": "gen", "exposure": "k*", "mixup": false},
+    {"method": "wce", "sample_source": "gen", "exposure": "k*", "mixup": false, "weight_basis": "unique"},
+    {"method": "cb", "sample_source": "gen", "exposure": "k*", "mixup": false, "weight_basis": "unique"},
+    {"method": "ce_drw", "sample_source": "gen", "exposure": "k*", "mixup": false, "weight_basis": "unique"},
+    {"method": "arce", "sample_source": "gen", "exposure": "k*", "mixup": false, "weight_basis": "unique"}],
+   "guard": {"metric": "non_tum_macro_f1", "max_drop": 0.01,
+             "control": {"method": "ce", "sample_source": "orig", "exposure": 1, "mixup": false}},
+   "tie_break": ["exposure_asc", "loss_order"],
+   "loss_order": ["ce", "wce", "cb", "ce_drw", "arce", "ldam_drw"]}
+ },
+ "comparisons": [
+  {"id": "J1", "kind": "noninferiority", "question": "A50 vs CE1000: 네 지표 모두 허용 차이 안인가",
+   "protocol_id": "P2", "checkpoint": "last", "postprocess": "raw", "subset": "r101",
+   "candidate": {"cond": "tum_0050", "method": "ce", "sample_source": "orig", "exposure": 1, "mixup": false},
+   "control": {"cond": "balanced_1000", "method": "ce", "sample_source": "orig", "exposure": 1, "mixup": false},
+   "metrics": ["tum_recall", "tum_f1", "macro_f1", "non_tum_macro_f1"],
+   "allowed_differences": ["subset_id", "condition_manifest_hash", "plan_hash"]},
+  {"id": "J2", "kind": "superiority", "question": "B x k* vs A50: TUM Recall 평균 차이 > 0",
+   "protocol_id": "P2", "checkpoint": "last", "postprocess": "raw", "subset": "r101",
+   "candidate": {"cond": "tum_0050", "method": "ce", "sample_source": "orig", "exposure": "k*", "mixup": false},
+   "control": {"cond": "tum_0050", "method": "ce", "sample_source": "orig", "exposure": 1, "mixup": false},
+   "metrics": ["tum_recall"], "allowed_differences": ["exposure", "plan_hash"]},
+  {"id": "J3", "kind": "superiority", "question": "C x k* vs B x k*: TUM F1 평균 차이 > 0 (H2)",
+   "protocol_id": "P2", "checkpoint": "last", "postprocess": "raw", "subset": "r101",
+   "candidate": {"cond": "tum_0050", "method": "ce", "sample_source": "gen", "exposure": "k*", "mixup": false},
+   "control": {"cond": "tum_0050", "method": "ce", "sample_source": "orig", "exposure": "k*", "mixup": false},
+   "metrics": ["tum_f1"], "allowed_differences": ["sample_source", "gen_version", "gen_manifest_hash", "gen_binding_hash"]},
+  {"id": "J4", "kind": "noninferiority", "question": "선택된 최종 후보 vs CE1000: 네 지표 모두 허용 차이 안인가",
+   "protocol_id": "P2", "checkpoint": "last", "postprocess": "raw", "subset": "r101",
+   "candidate": {"ref": "final"},
+   "control": {"cond": "balanced_1000", "method": "ce", "sample_source": "orig", "exposure": 1, "mixup": false},
+   "metrics": ["tum_recall", "tum_f1", "macro_f1", "non_tum_macro_f1"],
+   "allowed_differences": ["subset_id", "condition_manifest_hash", "plan_hash", "method", "loss_params_hash",
+                           "weight_basis", "sample_source", "exposure", "gen_version", "gen_manifest_hash", "gen_binding_hash"]}
+ ],
+ "secondary": [
+  {"id": "J3_best", "like": "J3", "checkpoint": "best", "note": "같은 최대 예산에서 best-val 사용 성능 (확정 가족 밖)"}
+ ],
+ "subset_check": {"like": "J3", "subsets": ["r101", "r102", "r103", "r104", "r105"], "seeds": "subset_check",
+                  "report": "subset별 평균 차이, 방향, 범위. 15개를 iid로 묶은 CI는 계산하지 않음"}
+}

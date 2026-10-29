@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "source_md5_verified": true,
+  "official_label_counts_verified": true,
+  "all_26184_png_pixels_verified_against_source": true,
+  "all_condition_counts_verified": true,
+  "all_links_resolve_inside_dataset": true,
+  "nested_TUM_subsets_verified": true,
+  "split_identity": "Original split name plus original index retained; no movement between splits.",
+  "note": "Distinct source IDs are preserved. This does not claim patient-level disjointness between the official training and validation sets."
+}

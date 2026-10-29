@@ -1,0 +1,69 @@
+"""대시보드: legacy 유지, v2 묶음 표시, checkpoint별 viz 이름, 공개 payload에 비공개 정보 금지, 기존 snapshot build."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import v2_fixtures as F
+import v2_records as R
+
+
+def run_tool(name, *args):
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    return subprocess.run([sys.executable, os.path.join(F.ROOT, "tools", f"{name}.py"), *args],
+                          capture_output=True, text=True, env=env, encoding="utf-8")
+
+
+class Dashboard(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def build(self, results):
+        runs = os.path.join(self.tmp, "runs.json")
+        site = os.path.join(self.tmp, "site", "index.html")
+        c = run_tool("collect", results, runs)
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        b = run_tool("build_dashboard", runs, site, results)
+        return b, site, runs
+
+    def test_existing_snapshot_builds(self):
+        b, site, _ = self.build(os.path.join(F.ROOT, "results"))
+        self.assertEqual(b.returncode, 0, b.stdout + b.stderr)
+        html = open(site, encoding="utf-8").read()
+        self.assertIn("baseline v2", html)
+        self.assertIn('"era":"legacy"', html.replace(" ", ""))
+
+    def test_mixed_build_and_viz_names(self):
+        res = os.path.join(self.tmp, "results")
+        shutil.copytree(os.path.join(F.ROOT, "results"), res)
+        path, rec = R.write_evaluated(res, R.base_record(), 0.8, 1)
+        from v2.results import write_viz
+        v = write_viz(path, rec, rec["assessments"][0])
+        vj = json.load(open(v))
+        vj.update(xy=[[0, 0]] * len(vj["confusion"]), y=[0] * 9, p=[0] * 9)
+        vj["xy"] = [[0, 0]] * 9
+        json.dump(vj, open(v, "w"))
+        b, site, runs = self.build(res)
+        self.assertEqual(b.returncode, 0, b.stdout + b.stderr)
+        names = os.listdir(os.path.join(os.path.dirname(site), "viz"))
+        self.assertIn(f"hyeona__{rec['run_id']}__last_raw.json", names)
+        d = json.load(open(runs, encoding="utf-8"))
+        self.assertEqual(len(d["runs"]), 250)
+        self.assertEqual(len(d["v2"]["runs"]), 1)
+
+    def test_private_payload_rejected(self):
+        runs = os.path.join(self.tmp, "runs.json")
+        json.dump(dict(reference={}, runs=[], v2=dict(runs=[dict(private_artifact=dict(name="x"))])), open(runs, "w"))
+        b = run_tool("build_dashboard", runs, os.path.join(self.tmp, "s", "index.html"))
+        self.assertNotEqual(b.returncode, 0)
+        json.dump(dict(reference={}, runs=[dict(result_source="/local_datasets/u/x")], v2={}), open(runs, "w"))
+        b = run_tool("build_dashboard", runs, os.path.join(self.tmp, "s", "index.html"))
+        self.assertNotEqual(b.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

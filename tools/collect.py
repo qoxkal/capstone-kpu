@@ -5,6 +5,10 @@ results/<작성자>/csv/ 안의 CSV(train_path_v5/v6 형식)도 자동으로 읽
 같은 run_id가 여러 곳에 있으면 먼저 읽은 것 하나만 쓴다(run.json > 묶음 > CSV 순).
 기존 CSV를 바로 합칠 수도 있다(내 컴퓨터 확인용, 자동 배포에는 안 들어감):
     python3 collect.py results runs.json --csv results_a.csv results_b.csv
+
+baseline v2(schema 2) run.json은 legacy 표에 섞지 않고 출력의 "v2" 묶음에 따로 담는다(run_uid 기준).
+같은 run_uid의 같은 내용은 하나로 합치고, 내용이 다르면 두 경로를 알려 주고 실패한다.
+results/analysis/*.json(통계 분석·선택 잠금)도 v2 묶음에 담는다. 파일 출처 필드는 result_source다.
 """
 import csv, glob, json, os, re, sys
 
@@ -15,7 +19,7 @@ REFERENCE = dict(opt="adamw", lr=0.0003, wd=0.0001, sched="cosine_warmup", aug="
                  batch_size=64, ckpt_rule="best_val_macro_f1")
 
 
-NAMES = {"ldam_drw": "LDAM-DRW", "arce": "ARCE", "pcgrad": "PCGrad", "augment": "Augment"}
+NAMES = {"ldam_drw": "LDAM-DRW", "arce": "ARCE", "pcgrad": "PCGrad", "augment": "Augment", "ce_drw": "CE+DRW"}
 
 
 def method_label(loss, beta, gamma):
@@ -80,7 +84,7 @@ def from_csv(path):
                          tum_recall=float(r["tum_recall"]), tum_precision=float(r["tum_precision"]),
                          tum_f1=float(r["tum_f1"])),
             last=dict(macro_f1=float(r["last_test_f1"]), tum_recall=float(r["last_tum_recall"])),
-            source=os.path.basename(path), owner="csv"))
+            result_source=os.path.basename(path), owner="csv", era="legacy"))
     return out
 
 
@@ -90,7 +94,7 @@ def from_record(r, source, owner=None):
     label = method_label(r["method"], lp.get("beta", 0.0), lp.get("gamma", 0.0)) + exposure_suffix(cfg, tum_n(r["cond"]))
     return dict(confusion=r["metrics"].get("confusion"), run_id=r["run_id"], method=label, loss=r["method"], tum_n=tum_n(r["cond"]),
                 owner=r.get("owner") or owner or "unknown", seed=r["seed"], config=cfg,
-                metrics=r["metrics"], source=source)
+                metrics=r["metrics"], result_source=source, era="legacy")
 
 
 def from_json(path, root):
@@ -117,18 +121,86 @@ def from_owner_csv(path, root):
     return [from_record(r, os.path.relpath(path)) for r in recs]
 
 
+V2_PUBLIC_METRICS = ("acc", "macro_f1", "non_tum_macro_f1", "balanced_acc", "tum_recall", "tum_precision", "tum_f1",
+                     "tum_ap", "nll", "brier", "ece15", "per_class_recall", "per_class_f1", "errors", "undefined")
+
+
+def from_v2(rec, path):
+    """schema 2 run -> 대시보드용 공개 행. 서버 경로·비공개 artifact·provenance 상세는 넣지 않는다."""
+    t, d, p = rec["treatment"], rec["data"], rec["protocol"]
+    hist = rec["validation"].get("history") or []
+    best_u = rec["validation"].get("best_update")
+    val = dict(last=hist[-1]["val_select"] if hist else None,
+               best=next((h["val_select"] for h in hist if h["update"] == best_u), None))
+    for k in ("last", "best"):
+        if val[k]:
+            val[k] = {m: val[k][m] for m in V2_PUBLIC_METRICS if m in val[k]}
+    assessments = [dict(checkpoint=a["checkpoint"], postprocess=a["postprocess"], split=a["split"],
+                        checkpoint_update=a.get("checkpoint_update"),
+                        metrics={m: a["metrics"][m] for m in V2_PUBLIC_METRICS if m in a["metrics"]},
+                        confusion=a["metrics"].get("confusion"), sample_order_hash=a["sample_order_hash"],
+                        calibration={k: v for k, v in (a.get("calibration") or {}).items() if k != "grid"} or None,
+                        lock_scope=(a.get("lock") or {}).get("scope"))
+                   for a in rec["assessments"]]
+    return dict(era="v2", run_uid=rec["run_uid"], run_id=rec["run_id"], experiment_key=rec["experiment_key"],
+                owner=rec["owner"], method=rec["method"], method_label=NAMES.get(rec["method"], rec["method"].upper()),
+                cond=rec["cond"], scientific_condition=rec["scientific_condition"], tum_n=tum_n(rec["cond"]),
+                seed=rec["seed"], status=rec["status"], data_version=d["data_version"], subset_id=d["subset_id"],
+                protocol_id=p["protocol_id"], protocol_hash=p["protocol_hash"], treatment=t["label"],
+                sample_source=t["sample_source"], exposure=t["exposure"], mixup=bool(t["mixup"].get("enabled")),
+                weight_basis=t.get("weight_basis"), gen_version=t.get("gen_version"),
+                successful_updates=p["successful_updates"], best_update=best_u, val=val,
+                assessments=assessments, failure=rec.get("failure"), result_source=os.path.relpath(path))
+
+
+def collect_v2(root):
+    """schema 2 run과 분석 레코드. 같은 run_uid: 내용이 같으면 하나만, 다르면 문제로 보고(호출자가 실패 처리)."""
+    runs, by_uid, problems = [], {}, []
+    for p in sorted(glob.glob(os.path.join(root, "**", "run.json"), recursive=True)):
+        rec = json.load(open(p, encoding="utf-8"))
+        if rec.get("schema") != 2:
+            continue
+        key = json.dumps(rec, sort_keys=True)
+        if rec["run_uid"] in by_uid:
+            prev_path, prev_key = by_uid[rec["run_uid"]]
+            if prev_key != key:
+                problems.append(f"같은 run_uid {rec['run_uid'][:12]}가 다른 내용으로 두 곳에 있음: {prev_path} / {p}")
+            continue
+        by_uid[rec["run_uid"]] = (p, key)
+        runs.append(from_v2(rec, p))
+    groups = {}
+    for r in runs:
+        groups.setdefault(r["experiment_key"], []).append(r)
+    for g in groups.values():  # 코드 상태만 다른 재실행은 독립 반복이 아니라 audit replicate
+        g.sort(key=lambda r: r["run_id"])
+        for i, r in enumerate(g):
+            r["audit_replicate"] = len(g) > 1
+            r["counted"] = len(g) == 1 and r["status"] == "evaluated"
+    analyses, locks = [], []
+    for p in sorted(glob.glob(os.path.join(root, "analysis", "*.json"))):
+        a = json.load(open(p, encoding="utf-8"))
+        if a.get("record_kind") == "analysis":
+            analyses.append(dict(a, result_source=os.path.relpath(p)))
+        elif a.get("record_kind") == "selection_lock":
+            locks.append(dict(selection_id=a["selection_id"], status=a["status"], selected=a["selected"],
+                              k_star=a.get("k_star"), created=a.get("created"), result_source=os.path.relpath(p)))
+    return dict(runs=runs, analyses=analyses, locks=locks), problems
+
+
 def main():
     root, out = sys.argv[1], sys.argv[2]
     csvs = sys.argv[sys.argv.index("--csv") + 1:] if "--csv" in sys.argv else []
     runs = []
     for p in glob.glob(os.path.join(root, "**", "run.json"), recursive=True):
+        if json.load(open(p, encoding="utf-8")).get("schema") == 2:
+            continue  # v2는 collect_v2가 따로 읽는다
         runs.append(from_json(p, root))
     for p in glob.glob(os.path.join(root, "**", "*.runs.json"), recursive=True):
         runs.extend(from_bundle(p))
     for p in sorted(glob.glob(os.path.join(root, "*", "csv", "*.csv"))):
         runs.extend(from_owner_csv(p, root))
     seen, uniq = set(), []
-    for r in runs:  # 같은 run이 여러 곳에 있으면 하나만
+    for r in runs:  # legacy: 같은 run이 여러 곳에 있으면 하나만 (run.json > 묶음 > CSV, 기존 규칙 유지)
         key = (r["owner"], r["run_id"])
         if key in seen:
             continue
@@ -140,6 +212,8 @@ def main():
     viz = {}
     for p in glob.glob(os.path.join(root, "**", "*viz.json"), recursive=True):  # 혼동행렬·t-SNE 파일
         v = json.load(open(p, encoding="utf-8"))
+        if v.get("schema") == 2:
+            continue  # v2 혼동행렬은 assessment에 들어 있다
         viz[(v["owner"], v["run_id"])] = v
     for r in runs:
         v = viz.get((r["owner"], r["run_id"]))
@@ -150,8 +224,14 @@ def main():
     status_path = os.path.join(root, "status.json")
     status = json.load(open(status_path, encoding="utf-8")) if os.path.exists(status_path) else {}
     runs = [r for r in runs if r["tum_n"] is not None]
-    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs), open(out, "w", encoding="utf-8"), ensure_ascii=False)
-    print(f"{len(runs)} runs -> {out}")
+    v2, problems = collect_v2(root)
+    if problems:
+        for x in problems:
+            print("충돌:", x)
+        sys.exit(1)
+    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2),
+              open(out, "w", encoding="utf-8"), ensure_ascii=False, allow_nan=False)
+    print(f"{len(runs)} legacy runs + {len(v2['runs'])} v2 runs -> {out}")
 
 
 if __name__ == "__main__":

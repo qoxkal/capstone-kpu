@@ -12,8 +12,11 @@
              test_logits=te_logits, test_labels=te_y, val_logits=va_logits, val_labels=va_y,
              variant="",  # 같은 방법을 다른 설정으로 돌릴 때 구분용(예: "b0.999")
              features=te_feat)  # 선택: 테스트 이미지의 마지막 층 직전 특징(N x 512). 주면 대시보드에 t-SNE 그림이 생김
+
+baseline v2 (schema 2): code/v2/train.py가 학습 레코드를 저장하고(status=trained), test 지표는 code/v2/evaluate.py만
+추가한다. 직접 부를 때는 save_run(root, schema=2, record=rec). 형식은 docs/RESULT_SCHEMA_V2.md.
 """
-import json, os, subprocess, time
+import json, os, subprocess, sys, time
 import numpy as np
 from sklearn.metrics import (average_precision_score, confusion_matrix, f1_score,
                              precision_recall_fscore_support)
@@ -77,8 +80,27 @@ def viz_record(owner, run_id, method, cond, test_logits, test_labels, features=N
     return rec
 
 
-def save_run(root, owner, method, cond, seed, config, test_logits, test_labels,
-             val_logits=None, val_labels=None, extra=None, variant="", features=None):
+def save_run(root, owner=None, method=None, cond=None, seed=None, config=None, test_logits=None, test_labels=None,
+             val_logits=None, val_labels=None, extra=None, variant="", features=None, *, schema=1, record=None,
+             resume=False):
+    """schema=1(기본): 기존 동작 그대로. schema=2: v2 학습 레코드(record, status=trained)를 v2.results로 저장한다.
+    schema 2에서는 epochs가 필요 없고(update 예산), test 지표를 여기서 넣을 수 없다 (test는 code/v2/evaluate.py만)."""
+    if schema == 2:
+        if record is None:
+            raise ValueError("schema=2 needs record= (code/v2/train.py가 만드는 레코드)")
+        if any(x is not None for x in (test_logits, test_labels, val_logits, val_labels, features)):
+            raise ValueError("schema=2 does not accept logits here; test metrics come only from code/v2/evaluate.py")
+        if record.get("assessments"):
+            raise ValueError("schema=2 records are saved as 'trained' without assessments")
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from v2.results import write_run  # 지연 import: schema 1 사용자는 v2가 필요 없다
+        return os.path.dirname(write_run(root, record, resume=resume))
+    if schema != 1:
+        raise ValueError(f"unknown schema {schema!r}")
+    if any(x is None for x in (owner, method, cond, seed, config, test_logits, test_labels)):
+        raise TypeError("schema 1 save_run needs owner, method, cond, seed, config, test_logits, test_labels")
     missing = [k for k in REQUIRED if k not in config]
     if missing:
         raise ValueError(f"config에 필요한 항목이 없음: {missing}")

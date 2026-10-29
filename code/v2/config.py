@@ -1,0 +1,170 @@
+"""설정 파일 검증, 의미 해시, 학습 일정 함수. (표준 라이브러리만 사용)
+
+protocol/data/experiment/comparison 설정의 필드 이름과 고정값은 이 파일이 유일한 기준이다.
+"""
+import hashlib
+import math
+
+from v2.ids import read_json, sha256_json
+
+DOC_KEYS = ("description", "notes", "_comment")
+
+# 제안서·요청서의 P2 고정값. protocol_id가 P2/P2-cos이면 이 값과 하나라도 다르면 거부한다.
+P2_FIXED = {
+    "model.arch": "resnet18",
+    "model.pretrained": "IMAGENET1K_V1",
+    "input.size": 224,
+    "input.mean": [0.485, 0.456, 0.406],
+    "input.std": [0.229, 0.224, 0.225],
+    "augment.hflip": 0.5,
+    "augment.vflip": 0.5,
+    "augment.rot90": [0, 1, 2, 3],
+    "optimizer.name": "adamw",
+    "optimizer.lr": 0.0003,
+    "optimizer.weight_decay": 0.0001,
+    "optimizer.betas": [0.9, 0.999],
+    "batch_size": 64,
+    "drop_last": True,
+    "budget.type": "updates",
+    "budget.total_updates": 4200,
+    "schedule.name": "linear_warmup_cosine",
+    "schedule.warmup_updates": 200,
+    "amp.cuda": "fp16_gradscaler",
+    "amp.on_skip": "invalid_amp_skip",
+    "validation.every_updates": 140,
+    "validation.role": "val_select",
+    "validation.metric": "macro_f1",
+    "checkpoint.rule": "best_strict_first",
+    "drw.start_update": 3360,
+    "drw.beta": 0.999,
+    "losses.cb.beta": 0.999,
+    "losses.wce.p": 1.0,
+    "losses.ldam.max_m": 0.5,
+    "losses.ldam.s": 30.0,
+    "losses.arce.E": 30,
+    "losses.arce.f1_floor": 0.01,
+    "losses.arce.mode": "full",
+    "mixup.alpha": 0.2,
+}
+P2_HEADS = {"P2": ("linear", None), "P2-cos": ("cosine", 30.0)}
+REQUIRED_PROTOCOL = ["protocol_id", "model", "input", "augment", "optimizer", "batch_size", "drop_last",
+                     "budget", "schedule", "amp", "validation", "checkpoint", "drw", "losses", "mixup",
+                     "seed_policy", "eval_batch_size"]
+SEED_STREAMS = ("init", "shuffle", "augment", "mixup")
+
+
+def get_path(d, dotted):
+    cur = d
+    for k in dotted.split("."):
+        if not isinstance(cur, dict) or k not in cur:
+            raise KeyError(dotted)
+        cur = cur[k]
+    return cur
+
+
+def strip_doc(obj):
+    if isinstance(obj, dict):
+        return {k: strip_doc(v) for k, v in obj.items() if k not in DOC_KEYS}
+    if isinstance(obj, list):
+        return [strip_doc(v) for v in obj]
+    return obj
+
+
+def semantic_hash(cfg):
+    """설명용 키(description/notes)를 뺀 정규 JSON의 SHA256."""
+    return sha256_json(strip_doc(cfg))
+
+
+def _same(a, b):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+        return math.isclose(float(a), float(b), rel_tol=0, abs_tol=1e-12)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def validate_protocol(p):
+    miss = [k for k in REQUIRED_PROTOCOL if k not in p]
+    if miss:
+        raise ValueError(f"protocol missing keys: {miss}")
+    pid = p["protocol_id"]
+    T = int(p["budget"]["total_updates"])
+    W = int(p["schedule"]["warmup_updates"])
+    every = int(p["validation"]["every_updates"])
+    if p["budget"]["type"] != "updates" or T <= 0:
+        raise ValueError("budget must be a positive number of optimizer updates")
+    if not 0 < W < T - 1:
+        raise ValueError("warmup must be inside the budget")
+    if T % every:
+        raise ValueError("total_updates must be a multiple of validation.every_updates")
+    if not 0 < int(p["drw"]["start_update"]) < T:
+        raise ValueError("drw.start_update must be inside the budget")
+    if p["model"]["head"] not in ("linear", "cosine"):
+        raise ValueError("model.head must be linear or cosine")
+    if p["model"]["head"] == "cosine" and not p["model"].get("logit_scale"):
+        raise ValueError("cosine head needs model.logit_scale")
+    if p["model"]["head"] == "linear" and p["model"].get("logit_scale") is not None:
+        raise ValueError("linear head must have logit_scale null")
+    if pid in P2_HEADS:
+        bad = []
+        for k, v in P2_FIXED.items():
+            try:
+                if not _same(get_path(p, k), v):
+                    bad.append(k)
+            except KeyError:
+                bad.append(k)
+        head, s = P2_HEADS[pid]
+        if p["model"]["head"] != head or (s is not None and not _same(p["model"]["logit_scale"], s)):
+            bad.append("model.head/logit_scale")
+        if bad:
+            raise ValueError(f"{pid} must keep the frozen values; differs at {bad}")
+    elif not str(pid).startswith("FIXTURE"):
+        raise ValueError("protocol_id must be P2, P2-cos or start with FIXTURE (tests only)")
+    if set(p["seed_policy"].get("streams", [])) != set(SEED_STREAMS):
+        raise ValueError(f"seed_policy.streams must be {SEED_STREAMS}")
+    return p
+
+
+def load_protocol(path):
+    p = validate_protocol(read_json(path))
+    return p, semantic_hash(p)
+
+
+def is_fixture(p):
+    return str(p["protocol_id"]).startswith("FIXTURE")
+
+
+def lr_factor(u, total, warmup):
+    """0부터 세는 update 번호 u의 lr 배율. u<W: (u+1)/W, 이후 p=(u-W)/(T-W-1), 0.5(1+cos(pi p))."""
+    if not 0 <= u < total:
+        raise ValueError("update index out of range")
+    if u < warmup:
+        return (u + 1) / warmup
+    p = (u - warmup) / (total - warmup - 1)
+    return 0.5 * (1.0 + math.cos(math.pi * p))
+
+
+def drw_active(u, start_update):
+    """0부터 세는 update u에서 DRW 가중치를 쓰는가 (u >= start, P2: 3360..4199)."""
+    return u >= start_update
+
+
+def validation_points(total, every):
+    """검증을 하는 성공 update 수 (1부터 셈): every, 2*every, ..., total."""
+    return list(range(every, total + 1, every))
+
+
+def derive_seed(seed, stream):
+    """학습 시드에서 스트림별 시드를 만든다. Python hash()는 실행마다 달라서 쓰지 않는다."""
+    if stream not in SEED_STREAMS and not stream.startswith("aux:"):
+        raise ValueError(f"unknown seed stream {stream!r}")
+    h = hashlib.sha256(f"pathmnist-v2:{int(seed)}:{stream}".encode()).digest()
+    return int.from_bytes(h[:8], "big") & ((1 << 63) - 1)
+
+
+def load_json_config(path, required):
+    cfg = read_json(path)
+    miss = [k for k in required if k not in cfg]
+    if miss:
+        raise ValueError(f"{path}: missing keys {miss}")
+    return cfg, semantic_hash(cfg)

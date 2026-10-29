@@ -2,16 +2,46 @@ name: validate
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]   # main은 dashboard.yml이 검사한다
+  push:            # main 포함 모든 브랜치. GPU·실데이터·온라인 가중치 없이 돈다.
 
 jobs:
-  validate:
+  fast:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: python3 tools/validate.py results
-      - run: python3 tools/collect.py results /tmp/runs.json
+          python-version: "3.13"
+      - name: 테스트 의존성
+        run: python -m pip install -r requirements-test.txt
+      - name: 결과 형식 검사
+        run: python tools/validate.py results
+      - name: 결과 합치기·대시보드 빌드
+        run: |
+          python tools/collect.py results /tmp/runs.json
+          python tools/build_dashboard.py /tmp/runs.json /tmp/site/index.html results
+      - name: v2 manifest 논리 검사
+        run: python tools/check_data_v2.py --manifests data_manifests/pm224_v2_p11
+      - name: 데이터·지표·스키마·수집기 테스트 (torch 없음)
+        working-directory: tests
+        run: >
+          python -m unittest -v test_splits test_data_v2 test_generated_manifest_v2 test_exposure_plan
+          test_metrics_v2 test_calibrate_v2 test_results_v2 test_collect_v2 test_selection_v2 test_stats_v2
+          test_dashboard_v2 test_training_v2.Schedule
+
+  torch-smoke:
+    runs-on: ubuntu-latest
+    env:
+      REQUIRE_TORCH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: CPU torch + 테스트 의존성
+        run: |
+          python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-test.txt
+      - name: 학습 계약·null test (작은 CPU 모델, 합성 이미지)
+        working-directory: tests
+        run: python -m unittest -v test_training_v2 test_null_v2

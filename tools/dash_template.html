@@ -351,11 +351,14 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
     var keys=Object.keys(groups).sort(function(a,b){ if((a==='기준')!==(b==='기준')) return a==='기준'?-1:1; return a<b?-1:1; });
     var h='<thead><tr><th>방법</th><th class="r">run</th><th class="r">TUM recall</th><th class="r">macro-F1</th><th>CE 대비 recall 차이</th><th class="r">차이 (95% 구간)</th><th class="r">macro-F1 차이</th></tr></thead><tbody>';
     keys.forEach(function(k){
-      var g=groups[k], base=g.m['CE'], bySeed={}; if(base) base.forEach(function(r){bySeed[r.seed]=r;});
+      // 같은 시드의 CE가 둘 이상(작성자·출처가 다름)이면 어느 쪽과 짝지을지 모호하므로 그 시드는 짝짓지 않는다
+      var g=groups[k], base=g.m['CE'], bySeed={}, dupSeed={}; if(base) base.forEach(function(r){ if(bySeed[r.seed]) dupSeed[r.seed]=true; bySeed[r.seed]=r; });
+      Object.keys(dupSeed).forEach(function(s){ delete bySeed[s]; });
       h+='<tr class="grp"><td colspan="7">'+(g.sig==='기준'?'<span class="cfg ref">기준 설정</span>':g.sig.split(' | ').map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join(''))+'</td></tr>';
       Object.keys(g.m).sort(function(a,b){return a==='CE'?-1:b==='CE'?1:ALL_METHODS.indexOf(a)-ALL_METHODS.indexOf(b);}).forEach(function(m){
         var x=g.m[m], rec=x.map(function(r){return r.metrics.tum_recall;}), f=x.map(function(r){return r.metrics.macro_f1;}), dR=[], dF=[];
-        if(m!=='CE'&&base) x.forEach(function(r){ var b=bySeed[r.seed]; if(b){ dR.push((r.metrics.tum_recall-b.metrics.tum_recall)*100); dF.push((r.metrics.macro_f1-b.metrics.macro_f1)*100);} });
+        var seenSeed={}; x.forEach(function(r){ seenSeed[r.seed]=(seenSeed[r.seed]||0)+1; });
+        if(m!=='CE'&&base) x.forEach(function(r){ var b=bySeed[r.seed]; if(b && seenSeed[r.seed]===1){ dR.push((r.metrics.tum_recall-b.metrics.tum_recall)*100); dF.push((r.metrics.macro_f1-b.metrics.macro_f1)*100);} });
         var c=ci(dR), cf=ci(dF), bar='', val='<span class="muted">–</span>', valf='<span class="muted">–</span>';
         if(c){ var lo=-4,hi=6,p=function(v){return Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));};
           bar='<div class="bar" role="img" aria-label="평균 '+sgn(c.m)+', 구간 '+sgn(c.lo)+' ~ '+sgn(c.hi)+'"><span class="zero" style="left:'+p(0)+'%"></span><span class="goal" style="left:'+p(3)+'%"></span><span class="ci" style="left:'+p(c.lo)+'%;width:'+(p(c.hi)-p(c.lo))+'%"></span><span class="pt" style="left:'+p(c.m)+'%"></span></div>';
@@ -576,7 +579,7 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
     var cfgs=Object.keys(c).length? Object.keys(c).map(function(s){return '<div class="cfgrow">'+s.split(' | ').map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join('')+'<span class="muted">'+c[s]+' run은 같은 설정끼리만 비교된다</span></div>';}).join('') : '<p class="muted">모든 run이 기준 설정이다.</p>';
     var rows=rs.slice().sort(function(a,b){return a.tum_n-b.tum_n||(a.method<b.method?-1:a.method>b.method?1:0)||a.seed-b.seed;}).slice(0,300);
     var h='<thead><tr><th>작성자</th><th>방법</th><th class="r">TUM</th><th class="r">시드</th><th class="r">recall</th><th class="r">precision</th><th class="r">macro-F1</th><th>설정</th><th>출처</th></tr></thead><tbody>';
-    rows.forEach(function(r){ var d=diffs(r.config); h+='<tr><td>'+esc(ownName(r.owner))+'</td><td>'+esc(r.method)+'</td><td class="r num">'+r.tum_n+'</td><td class="r num">'+r.seed+'</td><td class="r num">'+pct(r.metrics.tum_recall)+'</td><td class="r num">'+pct(r.metrics.tum_precision)+'</td><td class="r num">'+pct(r.metrics.macro_f1)+'</td><td>'+(d.length?d.map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join(''):'<span class="cfg ref">기준</span>')+'</td><td class="muted">'+esc(r.source)+'</td></tr>'; });
+    rows.forEach(function(r){ var d=diffs(r.config); h+='<tr><td>'+esc(ownName(r.owner))+'</td><td>'+esc(r.method)+'</td><td class="r num">'+r.tum_n+'</td><td class="r num">'+r.seed+'</td><td class="r num">'+pct(r.metrics.tum_recall)+'</td><td class="r num">'+pct(r.metrics.tum_precision)+'</td><td class="r num">'+pct(r.metrics.macro_f1)+'</td><td>'+(d.length?d.map(function(x){return '<span class="cfg">'+esc(x)+'</span>';}).join(''):'<span class="cfg ref">기준</span>')+'</td><td class="muted">'+esc(r.result_source)+'</td></tr>'; });
     h+='</tbody>';
     return '<h2>기준 설정과 다른 설정</h2><p class="muted">기준: <span class="num">'+esc(Object.keys(REF).map(function(k){return k+'='+REF[k];}).join(', '))+'</span></p><div class="cfglist">'+cfgs+'</div>'+
       '<h2 style="margin-top:18px">run 목록 <span class="muted" style="font-weight:400">('+rs.length+(rows.length<rs.length?', 300개까지 표시':'')+')</span></h2><div class="controls">'+ch.html+'</div><div class="tablewrap"><table>'+h+'</table></div>';
@@ -601,7 +604,63 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
     var os=state.owner==='all'?OWNERS:[state.owner];
     document.getElementById('people').innerHTML=os.map(personCard).join('');
   }
-  var VIEWS=[['summary','요약'],['compare','방법 비교'],['pr','recall과 precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록']];
+  /* ---------- baseline v2 (schema 2): legacy와 섞지 않는다. 짝짓기는 tools/stats_v2.py가 검증한 결과만 표시 ---------- */
+  var V2 = D.v2 || {runs:[], analyses:[], locks:[]};
+  state.v2f = {data_version:'all', subset_id:'all', protocol_id:'all', cond:'all', treatment:'all', method:'all', ckpt:'last', pp:'raw'};
+  function v2opts(k){ return uniq(V2.runs.map(function(r){return String(r[k]);})).sort(); }
+  function v2sel(k, label, vals, allowAll){
+    var cur=state.v2f[k];
+    return '<label>'+label+' <select class="v2f" data-k="'+k+'">'+(allowAll?'<option value="all"'+(cur==='all'?' selected':'')+'>전체</option>':'')+
+      vals.map(function(v){return '<option value="'+esc(v)+'"'+(String(cur)===v?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';
+  }
+  function v2filtered(){
+    var f=state.v2f;
+    return V2.runs.filter(function(r){
+      return (state.owner==='all'||r.owner===state.owner) && ['data_version','subset_id','protocol_id','cond','treatment','method'].every(function(k){ return f[k]==='all' || String(r[k])===f[k]; });
+    });
+  }
+  function v2assess(r){ var f=state.v2f; return (r.assessments||[]).filter(function(a){return a.checkpoint===f.ckpt && a.postprocess===f.pp && a.split==='test';})[0]; }
+  function fmtp(p){ return p===null||p===undefined?'–':p.toFixed(4); }
+  function renderV2(){
+    if(!V2.runs.length && !V2.analyses.length) return '<h2>baseline v2</h2><p class="empty">아직 v2 결과가 없다. 실행 순서는 docs/RUNBOOK_V2.md.</p>';
+    var rs=v2filtered();
+    var ctl='<div class="controls">'+v2sel('data_version','데이터',v2opts('data_version'),true)+v2sel('subset_id','부분집합',v2opts('subset_id'),true)+
+      v2sel('protocol_id','프로토콜',v2opts('protocol_id'),true)+v2sel('cond','조건',v2opts('cond'),true)+v2sel('treatment','처리',v2opts('treatment'),true)+
+      v2sel('method','손실',v2opts('method'),true)+v2sel('ckpt','checkpoint',['last','best'],false)+v2sel('pp','후처리',['raw','la','ts'],false)+'</div>';
+    var pending=rs.filter(function(r){return r.status==='trained';}), bad=rs.filter(function(r){return r.status==='invalid_amp_skip'||r.status==='failed';});
+    var groups={};
+    rs.forEach(function(r){
+      var a=v2assess(r); if(r.status!=='evaluated' || !a) return;
+      var k=[r.protocol_id,r.data_version,r.subset_id,r.cond,r.treatment,r.method].join(' · ');
+      (groups[k]=groups[k]||{k:k,rows:[],audit:0});
+      if(r.audit_replicate) groups[k].audit++; else groups[k].rows.push(a.metrics);
+    });
+    var h='<thead><tr><th>프로토콜 · 데이터 · subset · 조건 · 처리 · 손실</th><th class="r">시드</th><th class="r">TUM recall</th><th class="r">TUM F1</th><th class="r">macro-F1</th><th class="r">비TUM macro-F1</th><th class="r">ECE</th><th>비고</th></tr></thead><tbody>';
+    Object.keys(groups).sort().forEach(function(k){
+      var g=groups[k], m=function(x){ return g.rows.length? pct(mean(g.rows.map(function(r){return r[x];}))) : '–'; };
+      h+='<tr><td>'+esc(k)+'</td><td class="r num">'+g.rows.length+'</td><td class="r num">'+m('tum_recall')+'</td><td class="r num">'+m('tum_f1')+'</td><td class="r num">'+m('macro_f1')+'</td><td class="r num">'+m('non_tum_macro_f1')+'</td><td class="r num">'+m('ece15')+'</td><td class="muted">'+(g.audit?'audit replicate '+g.audit+'개 제외':'')+'</td></tr>';
+    });
+    h+='</tbody>';
+    var an='';
+    V2.analyses.forEach(function(A){
+      an+='<h3>'+esc(A.registry_id)+' <span class="muted">('+esc(A.created||'')+', 가족 '+esc(A.family_status)+')</span></h3><div class="tablewrap"><table><thead><tr><th>ID</th><th>종류</th><th>상태</th><th class="r">쌍</th><th>평균 Δ %p (95% CI)</th><th class="r">Holm p</th><th>판정</th></tr></thead><tbody>';
+      (A.family||[]).forEach(function(c){
+        var cells=Object.keys(c.metrics||{}).map(function(k){ var s=c.metrics[k]; return esc(k)+' '+(s.ci_low===null?'n<2':sgn(s.mean*100)+' ('+sgn(s.ci_low*100)+' ~ '+sgn(s.ci_high*100)+')'); }).join('<br>')||'–';
+        an+='<tr><td>'+esc(c.id)+'</td><td>'+esc(c.kind)+'</td><td>'+esc(c.status)+'</td><td class="r num">'+c.n_pairs+'</td><td>'+cells+'</td><td class="r num">'+fmtp(c.holm_p)+'</td><td>'+esc(c.decision)+'</td></tr>';
+      });
+      an+='</tbody></table></div>';
+      if(A.subset_check && A.subset_check.length){
+        an+='<p class="muted">부분집합 검증 (고정 subset 10시드 표와 별도, 묶어서 CI를 내지 않음)</p><div class="tablewrap"><table><thead><tr><th>subset</th><th class="r">쌍</th><th class="r">평균 Δ %p</th><th class="r">범위</th><th>방향</th></tr></thead><tbody>'+
+          A.subset_check.map(function(s){ return '<tr><td>'+esc(s.subset)+'</td><td class="r num">'+s.n_pairs+'</td><td class="r num">'+(s.status==='complete'?sgn(s.mean*100):'pending')+'</td><td class="r num">'+(s.status==='complete'?sgn(s.min*100)+' ~ '+sgn(s.max*100):'–')+'</td><td>'+esc(s.direction||'')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+      }
+    });
+    var locks=V2.locks.map(function(l){ return '<span class="cfg">'+esc(l.selection_id)+': '+esc(l.status)+(l.selected?' → '+esc(l.selected.method+' '+l.selected.sample_source+' x'+l.selected.exposure):'')+'</span>'; }).join('');
+    return '<h2>baseline v2</h2><p class="muted">legacy 결과와 섞지 않는다. 시드 번호만으로 짝짓지 않으며, 차이·판정은 tools/stats_v2.py가 비교 명세대로 짝지은 결과만 보여 준다. 주 분석은 raw last@4200.</p>'+
+      ctl+(locks?'<div class="cfgrow">선택 잠금 '+locks+'</div>':'')+
+      '<p class="muted">평가 대기(trained) '+pending.length+'개 · 제외(invalid/failed) '+bad.length+'개 — 평균에 넣지 않음</p>'+
+      '<div class="tablewrap"><table>'+h+'</table></div>'+(an||'<p class="muted">아직 통계 분석(results/analysis)이 없다.</p>');
+  }
+  var VIEWS=[['summary','요약'],['compare','방법 비교'],['pr','recall과 precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록'],['v2','baseline v2']];
   function renderViewTabs(){
     var el=document.getElementById('viewTabs');
     el.innerHTML=VIEWS.map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(state.view===v[0])+'">'+v[1]+'</button>';}).join('');
@@ -619,7 +678,8 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
   }
   function renderView(){
     var el=document.getElementById('view');
-    el.innerHTML = ({summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns})[state.view]();
+    el.innerHTML = ({summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
     var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });
     var cm=el.querySelector('#cmodeSel'); if(cm) cm.addEventListener('change',function(){ state.cmode=cm.value; renderView(); });
