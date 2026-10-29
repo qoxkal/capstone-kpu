@@ -20,10 +20,11 @@
   {"id": "P2cos-controls", "protocol_id": "P2-cos", "cond": "tum_0050", "subset": "r101", "method": ["ce", "ce_drw", "ldam_drw"], "sample_source": "orig", "exposure": [1], "mixup": false, "seeds": ["initial", "final_extra"]},
   {"id": "P2cos-ref1000", "protocol_id": "P2-cos", "cond": "balanced_1000", "subset": "pool1000", "method": "ce", "sample_source": "orig", "exposure": [1], "mixup": false, "seeds": ["initial", "final_extra"], "status": "only_if_a_P2-cos_candidate_is_selected_as_final"},
   {"id": "subset-check", "protocol_id": "P2", "cond": "tum_0050", "subset": ["r102", "r103", "r104", "r105"], "treatments": ["A", "B_xk*", "C_xk*", "final"], "seeds": ["subset_check"]},
+  {"id": "A-200", "protocol_id": "P2", "cond": "tum_0200", "subset": "r101", "method": "ce", "sample_source": "orig", "exposure": [1], "mixup": false, "seeds": ["initial"], "note": "TUM 200장 CE 기준선(10/29 팀 합의). 다른 방법은 4주차에 유망 방법만 추가. comparisons_v2.json의 J1-J4에는 넣지 않은 확인용"},
   {"id": "tum_0010", "protocol_id": "P2", "cond": "tum_0010", "subset": "r101", "treatments": ["A", "B_xk*", "C_xk*"], "seeds": ["initial"], "note": "극단적 희소성 확인용. 이 조건에만 맞춘 튜닝은 주 연구와 분리"}
  ],
  "planned_training_runs": {"ref1000": 10, "A_family_r101": 50, "B_C_selection": 40, "B_C_kstar_extension": 10,
-                           "D": 10, "final_combos": 20, "P2cos_controls": 30, "subset_check": 48, "tum_0010": 15,
+                           "D": 10, "final_combos": 20, "P2cos_controls": 30, "subset_check": 48, "tum_0010": 15, "A_200_CE": 5,
                            "conditional_P2cos_ref1000": 10,
                            "note": "B/C 확장은 k*만 시드 66-110 추가(각 5). final 확장은 선택 뒤 결정. C는 생성본이 없어 아직 실행 불가."}
 }

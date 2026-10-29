@@ -85,8 +85,9 @@ class LossAdapter:
                                                beta=self.drw_beta, use_drw=True).to(device)
         elif method == "arce":
             a = L["arce"]
+            # formula_verified: 보민이 원문 식 13·14와 정정문을 직접 대조했다(10/29). 원문과 다른 점은 F1 하한 0.01뿐이다.
             self.params = dict(E=int(a["E"]), f1_floor=float(a["f1_floor"]), mode=a["mode"],
-                               implementation_origin="team_adaptation", formula_verified=False)
+                               implementation_origin="team_adaptation", formula_verified=True)
             self.impl = _bomin("arce").ARCELoss(counts, total_evals=self.params["E"], mode=a["mode"],
                                                f1_floor=self.params["f1_floor"]).to(device)
         if self.mixup:
