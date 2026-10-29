@@ -50,6 +50,27 @@ def pix_hash(a):
     return hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()
 
 
+def copy_legacy_results(dst):
+    """저장소 results/에서 legacy(schema 1) 결과만 복사한다. 실제 v2 run·분석 파일은 빼서
+    테스트가 저장소에 쌓이는 실제 결과 수에 영향을 받지 않게 한다."""
+    src = os.path.join(ROOT, "results")
+
+    def ignore(d, names):
+        skip = set()
+        if os.path.abspath(d) == os.path.abspath(src) and "analysis" in names:
+            skip.add("analysis")
+        for n in names:
+            p = os.path.join(d, n, "run.json")
+            if os.path.isfile(p):
+                with open(p, encoding="utf-8") as f:
+                    if json.load(f).get("schema") == 2:
+                        skip.add(n)
+        return skip
+
+    shutil.copytree(src, dst, ignore=ignore)
+    return dst
+
+
 def make_delivery(root, write_images=True, seed=5):
     """합성 전달본을 root/에 만든다. 반환: selection dict."""
     from PIL import Image
