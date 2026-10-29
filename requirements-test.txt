@@ -1,0 +1,10 @@
+# CPU 테스트 전용 의존성 (GitHub Actions와 로컬 검사). 서버 학습 환경 기록(lock)이 아니다.
+# 아래 조합은 Python 3.13 / Windows 11에서 전체 테스트가 통과한 버전이다 (2026-10-29).
+# 서버 학습 환경(Python 3.11 + requirements.txt)은 이 조합으로 검증하지 않았다.
+#
+# torch는 CPU wheel을 따로 설치한다 (CI의 torch-smoke job이 아래 명령을 그대로 쓴다):
+#   python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+numpy==2.3.5
+scipy==1.16.3
+scikit-learn==1.7.2
+Pillow==11.3.0

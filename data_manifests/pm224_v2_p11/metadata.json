@@ -1,0 +1,132 @@
+{
+ "schema": "pm224_v2_metadata",
+ "data_version": "pm224_v2_p11",
+ "image_shape": [
+  224,
+  224,
+  3
+ ],
+ "delivery": {
+  "name": "pathmnist224_TUM_seed11",
+  "evidence_files": [
+   "README_ko.txt",
+   "SHA256SUMS.txt",
+   "dataset_config.json",
+   "manifests/test_pool.csv",
+   "manifests/train_pool.csv",
+   "manifests/val_pool.csv",
+   "rebuild_from_official_npz.py",
+   "selection_indices.json",
+   "validation_report.json",
+   "verify_dataset.py"
+  ],
+  "selection_rule_from_delivery": "NumPy PCG64 with SeedSequence([11, class_id]); first 1000 of a per-class permutation"
+ },
+ "subsets": [
+  "r011",
+  "r101",
+  "r102",
+  "r103",
+  "r104",
+  "r105"
+ ],
+ "main_subset": "r101",
+ "pool_manifest_hash": "ceab5b9462a556f63346a2b1fd452a0e22309ba99a76fc4395b380163e78a315",
+ "val_roles_hash": "9a9d2a3dcf152d631213c86bb8fedf5dbc38791d68345402bc7344f9412c35ad",
+ "tum_order_hashes": {
+  "r011": "b7ff31f1dfd2b93bc28d13777dcaa0be76dee0b2759b67150770d953cb116156",
+  "r101": "821babffa67a75cf47d48283bfd372161d38b915b04421f5144b6d8d5385a8bf",
+  "r102": "0840ad2d248b2fbf1c58bdc799b269817a080938487af68c5ad260a5a0e03fb0",
+  "r103": "3be49f07ac4a32bccd2581d7bc038229837e8a3bc822fd987044ad9d7004642f",
+  "r104": "fe99ce80f49cb9c2feb3f66f08949d7f38d779237aaeec73a2835fcfbfaee1d4",
+  "r105": "aa953c0800de07c921436865dbb29edc25672cddb241cdc11426a2404ca2eb2b"
+ },
+ "class_counts": {
+  "train": [
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000,
+   1000
+  ],
+  "val": [
+   1041,
+   1057,
+   1152,
+   1156,
+   890,
+   1354,
+   877,
+   1045,
+   1432
+  ],
+  "test": [
+   1338,
+   847,
+   339,
+   634,
+   1035,
+   592,
+   741,
+   421,
+   1233
+  ]
+ },
+ "conditions": [
+  "tum_0010",
+  "tum_0050",
+  "tum_0100",
+  "tum_0200",
+  "tum_0500",
+  "balanced_1000"
+ ],
+ "canonical_files": [
+  "legacy/manifests/{train,val,test}_pool.csv",
+  "legacy/selection_indices.json",
+  "subsets/*/tum_order.json",
+  "val_roles.json"
+ ],
+ "derived_not_committed": [
+  "condition member lists",
+  "exposure plans",
+  "link folders",
+  "image caches"
+ ],
+ "patient_independence_verified": false,
+ "verification": {
+  "manifest_internal_consistency": "passed (tools/build_data_v2.py read_legacy, tools/check_data_v2.py logic)",
+  "delivery_tar_sha256": "passed on one team member's PC, 2026-10-29: 7/7 tar SHA256 OK and all tar members stay inside pathmnist224_TUM_seed11/ (verification/check_2026-10-29_local_pc.json). Each server copy needs its own check.",
+  "pixels_vs_manifest": "passed on the same PC, 2026-10-29: 26,184/26,184 PNG decoded RGB SHA256 equal the manifest (verification/check_2026-10-29_local_pc.json)",
+  "official_npz": "not_run (needs pathmnist_224.npz; tools/check_data_v2.py --npz)",
+  "patient_independence": "not verified (no patient/slide mapping)"
+ },
+ "generator": {
+  "tool": "tools/build_data_v2.py",
+  "git_commit": "e38487719e12de481fe699b003710fc35a96a794",
+  "numpy_version": "2.3.5"
+ },
+ "files": {
+  "overlap_report.csv": "7c4de1669c245a8d7dd9f79911425aa24d2a9bafda66067e4f7d8a36b654af76",
+  "val_roles.json": "572744eed16789c6ee129f11bb3a797f88f008e4c56ef04e0dbeb27fa80ca819",
+  "legacy/dataset_config.json": "d966bbff614f885e879c8f16da48f92c3e4f27d1a51eb6e63fc65178b59dc7ad",
+  "legacy/README_ko.txt": "e951ef56c15a0c6a203ca44b75826aa96d941c01fcbf1903d6b8279898d40a47",
+  "legacy/rebuild_from_official_npz.py": "37d128369f2f3ddd18561ab91affea73256a414f219ecd21cd965d98ae8d528a",
+  "legacy/selection_indices.json": "ee7f9f703b45bb602769400d62a95880af5ca03f7c58979f062733dd967f4214",
+  "legacy/SHA256SUMS.txt": "b33bdb282dece72cca72c1fbb8d60f2fbf4451c8af70fc8c2947bb9f09a38755",
+  "legacy/validation_report.json": "205d5b6e8ffb9c1f67028ad84ee355c0b10598342aa5caac2534da6a3b6fda9b",
+  "legacy/verify_dataset.py": "aafadb5fd127dcf1cc763c3b45d5b2970cf8a021954cd42cea383e85e627afa5",
+  "legacy/manifests/test_pool.csv": "83d77a0622d45ff99ad763dd66dd49569e27bc49567975e389326fcbe9ddd45c",
+  "legacy/manifests/train_pool.csv": "6aa339b704800b371c9814a0c5f1168dee962885236f5ecc4139668feaccc2aa",
+  "legacy/manifests/val_pool.csv": "15614318afae344fff78e738b33e58b0421efb0dc5565d529e90a7fdb3cc4513",
+  "subsets/r011/tum_order.json": "8d8c1a4bcf0fb02ca86efe31069857216aa627740b8b88ffc4ed954775a61f92",
+  "subsets/r101/tum_order.json": "5113315e8c18e0cc4d17356471564d1ab1625b83c3b825c93e0cf94374cdd080",
+  "subsets/r102/tum_order.json": "c7836965d48943c6737a33c1dbbf8307f2262e632a08be46e07a4de5aebf0560",
+  "subsets/r103/tum_order.json": "325cec654894904dadf935ff422cdc3483a7596d8464acfddfcc7862ed2eae88",
+  "subsets/r104/tum_order.json": "c7467b4aaaeb020fae4b5bbe11c0c5300bc33354e97da43530124936797e6cb0",
+  "subsets/r105/tum_order.json": "ecf4add6baea34cf3a0595d6f7fbd3edf5f617e949d183e284e7cccfa0daaa2f"
+ }
+}

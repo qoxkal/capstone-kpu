@@ -1,0 +1,188 @@
+{
+  "dataset": "PathMNIST-224",
+  "source_url": "https://zenodo.org/records/10519652/files/pathmnist_224.npz?download=1",
+  "source_md5": "2c51a510bcdc9cf8ddb2af93af1eadec",
+  "license": "CC BY 4.0",
+  "size": [
+    224,
+    224
+  ],
+  "channels": 3,
+  "seed": 11,
+  "rng": "NumPy PCG64 with SeedSequence([seed, class_id])",
+  "numpy_version": "2.3.5",
+  "protected_class_id": 8,
+  "protected_class": "TUM",
+  "sampling": "Uniform random permutation per class without replacement; use first 1000. TUM budgets are prefixes of that same permutation.",
+  "splits": "Official train/val/test membership preserved. All official validation and test images retained.",
+  "classes": [
+    {
+      "id": 0,
+      "folder": "00_ADI",
+      "name": "adipose"
+    },
+    {
+      "id": 1,
+      "folder": "01_BACK",
+      "name": "background"
+    },
+    {
+      "id": 2,
+      "folder": "02_DEB",
+      "name": "debris"
+    },
+    {
+      "id": 3,
+      "folder": "03_LYM",
+      "name": "lymphocytes"
+    },
+    {
+      "id": 4,
+      "folder": "04_MUC",
+      "name": "mucus"
+    },
+    {
+      "id": 5,
+      "folder": "05_MUS",
+      "name": "smooth muscle"
+    },
+    {
+      "id": 6,
+      "folder": "06_NORM",
+      "name": "normal colon mucosa"
+    },
+    {
+      "id": 7,
+      "folder": "07_STR",
+      "name": "cancer-associated stroma"
+    },
+    {
+      "id": 8,
+      "folder": "08_TUM",
+      "name": "colorectal adenocarcinoma epithelium"
+    }
+  ],
+  "official_class_counts": {
+    "train": [
+      9366,
+      9509,
+      10360,
+      10401,
+      8006,
+      12182,
+      7886,
+      9401,
+      12885
+    ],
+    "val": [
+      1041,
+      1057,
+      1152,
+      1156,
+      890,
+      1354,
+      877,
+      1045,
+      1432
+    ],
+    "test": [
+      1338,
+      847,
+      339,
+      634,
+      1035,
+      592,
+      741,
+      421,
+      1233
+    ]
+  },
+  "unique_image_count": 26184,
+  "conditions": [
+    {
+      "name": "balanced_1000",
+      "train_count": 9000,
+      "class_counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+      ],
+      "val_count": 10004,
+      "test_count": 7180
+    },
+    {
+      "name": "tum_0500",
+      "train_count": 8500,
+      "class_counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        500
+      ],
+      "val_count": 10004,
+      "test_count": 7180
+    },
+    {
+      "name": "tum_0200",
+      "train_count": 8200,
+      "class_counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        200
+      ],
+      "val_count": 10004,
+      "test_count": 7180
+    },
+    {
+      "name": "tum_0100",
+      "train_count": 8100,
+      "class_counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        100
+      ],
+      "val_count": 10004,
+      "test_count": 7180
+    },
+    {
+      "name": "tum_0050",
+      "train_count": 8050,
+      "class_counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        50
+      ],
+      "val_count": 10004,
+      "test_count": 7180
+    }
+  ]
+}
