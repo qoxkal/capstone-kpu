@@ -29,6 +29,7 @@
 | 15 | LA 보정 | A 모델 | LA는 A(raw CE, k=1)에만, val_cal에서 τ∈{0,…,2} Macro-F1 최대·동점 작은 τ. TS는 val_cal NLL, T grid 201개(1 포함) | `code/v2/calibrate.py` |
 | 16 | 데이터 풀 | 새로 뽑기 → 전달본 | 전달본 `pathmnist224_TUM_seed11` 풀을 그대로 사용 (§4.0) | tar 7개 SHA256·내부 경로와 PNG 26,184장 픽셀 해시를 한 PC에서 확인. 서버 사본은 각자 확인 |
 | 17 | TUM 200장 CE 기준선 | tum_0050 중심 | 실험 계획에 `A-200`(CE, tum_0200, r101, 시드 5개) 추가. 다른 방법은 4주차에 유망 방법만. 통계 비교 명세(J1-J4)에는 넣지 않음 | 10/29 팀 합의 (`configs/experiments_v2.json`) |
+| 18 | ImageNet 가중치 해시 위치 | PR #5에서 `configs/protocol_p2*.json`의 `model.weights_sha256`에 기록 | 프로토콜에는 `null`로 두고 `configs/verified_weights.json`으로 옮김. `code/v2/train.py`가 학습 전에, `tools/validate.py`가 결과 검사 때 `provenance.weights_sha256`과 대조해 다르면 중단·실패 | `weights_sha256`이 의미 해시에 들어가 P2 해시가 `eda76245…` → `184c6532…`로 바뀌면서, 같은 가중치로 학습한 기존 run 10개(철민, pool1000·A 시드 11–55)를 평가·선택에 쓸 수 없게 되는 문제를 막음. P2 해시는 `eda76245…`, P2-cos는 `3fdb9ef8…`로 유지(테스트로 고정). 10/29 팀 결정 A |
 
 팀 담당자 배정(§6)은 원 제안이며, 실제 담당과 검토자는 사람이 확정한다. 이 문서는 특정 팀원이 승인·검수했다고 기록하지 않는다.
 

@@ -47,6 +47,20 @@ class Schedule(unittest.TestCase):
         from v2.config import semantic_hash
         self.assertEqual(semantic_hash(bad), h)
 
+    def test_protocol_hash_frozen_and_weights_outside(self):
+        """이미 학습한 P2 run의 protocol_hash와 같아야 한다. 가중치 해시는 configs/verified_weights.json에서만 관리."""
+        from v2.config import verified_weight_sha256
+        p, h = load_protocol(os.path.join(F.ROOT, "configs", "protocol_p2.json"))
+        pc, hc = load_protocol(os.path.join(F.ROOT, "configs", "protocol_p2_cos.json"))
+        self.assertEqual(h, "eda76245beca8818dbb7c34e29451292ae7b822d0222cc17cf60838994e57f09")
+        self.assertEqual(hc, "3fdb9ef84d366712f23be0d0f8b17041d1f6c5ef53f996d0a25d14ed86a71a6b")
+        self.assertIsNone(p["model"]["weights_sha256"])
+        self.assertEqual(verified_weight_sha256(p["model"]),
+                         "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec")
+        self.assertIsNone(verified_weight_sha256(dict(arch="tiny_cnn", pretrained=None)))
+        with self.assertRaises(KeyError):
+            verified_weight_sha256(dict(arch="resnet50", pretrained="IMAGENET1K_V2"))
+
 
 @needs_torch
 class LossesAndModel(unittest.TestCase):

@@ -22,7 +22,11 @@ class CollectV2(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.res = os.path.join(self.tmp, "results")
-        shutil.copytree(os.path.join(F.ROOT, "results"), self.res)  # 기존 legacy 결과 그대로
+        F.copy_legacy_results(self.res)  # 저장소의 legacy 결과만 (실제 v2 run은 빼고)
+        r, d = self.collect()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.n_legacy = len(d["runs"])
+        self.assertEqual(d["v2"]["runs"], [])
         R.write_evaluated(self.res, R.base_record(), 0.8, 1)
         R.write_evaluated(self.res, R.base_record(k=4), 0.9, 2)
         R.write_evaluated(self.res, R.base_record(protocol="P2-cos"), 0.7, 3)
@@ -36,7 +40,8 @@ class CollectV2(unittest.TestCase):
     def test_mixed_schema(self):
         r, d = self.collect()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(len(d["runs"]), 250)  # legacy 수 그대로
+        self.assertGreater(self.n_legacy, 0)
+        self.assertEqual(len(d["runs"]), self.n_legacy)  # v2를 더해도 legacy 수 그대로
         self.assertTrue(all(x["era"] == "legacy" and "result_source" in x for x in d["runs"]))
         v2 = d["v2"]["runs"]
         self.assertEqual(len(v2), 4)
