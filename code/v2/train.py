@@ -29,7 +29,8 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from v2.augment import apply_fliprot, apply_mixup, sample_fliprot, sample_mixup  # noqa: E402
-from v2.config import derive_seed, is_fixture, load_protocol, lr_factor, validation_points  # noqa: E402
+from v2.config import (derive_seed, is_fixture, load_protocol, lr_factor, validation_points,  # noqa: E402
+                       verified_weight_sha256)
 from v2.data import EvalImages, ImageStore, PlanImages, build_cache  # noqa: E402
 from v2.ids import (CONDITIONS, METHODS, NUM_CLASSES, TUM, check_subset_id, scientific_condition,  # noqa: E402
                     sha256_bytes, sha256_file, treatment_label, write_json)
@@ -135,6 +136,12 @@ def main(argv=None):
         raise SystemExit("sample_source=gen needs exposure >= 2 (slot 0 is the original)")
     if a.method in WEIGHTED and k > 1 and a.weight_basis is None:
         raise SystemExit(f"{a.method} with exposure x{k} needs --weight-basis unique|items (not combined by default)")
+    if not fixture and protocol["model"].get("pretrained"):  # 팀이 확인한 가중치인지 학습 전에 대조 (프로토콜 해시와 별개)
+        expected = verified_weight_sha256(protocol["model"])
+        if not a.weights or not os.path.isfile(a.weights):
+            raise SystemExit(f"--weights file not found: {a.weights!r}")
+        if sha256_file(a.weights) != expected:
+            raise SystemExit(f"{a.weights} SHA256 differs from configs/verified_weights.json ({expected[:12]}...)")
 
     m = V2Manifests(a.manifests)
     shape = m.meta["image_shape"]

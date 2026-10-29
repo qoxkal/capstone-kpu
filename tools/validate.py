@@ -75,12 +75,28 @@ def check_record_v2(r, path, folder_owner=None):
         err(path, e)
     if folder_owner and r.get("owner") != folder_owner:
         err(path, f"폴더 작성자({folder_owner})와 owner({r.get('owner')})가 다름")
+    check_weights_v2(r, path)
     uid = r.get("run_uid")
     if uid:
         prev = SEEN_UID.get(uid)
         if prev and prev[1] != json.dumps(r, sort_keys=True):
             err(path, f"같은 run_uid가 다른 내용으로 {prev[0]}에도 있음")
         SEEN_UID.setdefault(uid, (path, json.dumps(r, sort_keys=True)))
+
+
+def check_weights_v2(r, path):
+    """사전학습 가중치를 쓴 v2 run은 provenance.weights_sha256이 configs/verified_weights.json과 같아야 한다."""
+    from v2.config import verified_weight_sha256
+    if not r.get("config", {}).get("pretrained"):
+        return
+    try:
+        expected = verified_weight_sha256(dict(arch="resnet18", pretrained="IMAGENET1K_V1"))  # P2·P2-cos 공통 고정값
+    except (KeyError, OSError) as e:
+        err(path, f"확인된 가중치 목록을 읽을 수 없음: {e}")
+        return
+    got = r.get("provenance", {}).get("weights_sha256")
+    if got != expected:
+        err(path, f"사전학습 가중치 SHA256이 configs/verified_weights.json과 다름 ({str(got)[:12]}... != {expected[:12]}...)")
 
 
 def check_analysis(r, path):

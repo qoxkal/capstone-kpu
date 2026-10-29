@@ -4,10 +4,25 @@ protocol/data/experiment/comparison 설정의 필드 이름과 고정값은 이 
 """
 import hashlib
 import math
+import os
 
 from v2.ids import read_json, sha256_json
 
 DOC_KEYS = ("description", "notes", "_comment")
+VERIFIED_WEIGHTS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                "configs", "verified_weights.json")
+
+
+def verified_weight_sha256(model_cfg, path=VERIFIED_WEIGHTS):
+    """팀이 확인한 사전학습 가중치 SHA256 (configs/verified_weights.json). 프로토콜 해시에는 들어가지 않는다.
+    pretrained가 없으면 None. 목록에 없는 가중치면 KeyError."""
+    if not model_cfg.get("pretrained"):
+        return None
+    key = f"{model_cfg['arch']}:{model_cfg['pretrained']}"
+    entry = read_json(path)["weights"].get(key)
+    if entry is None:
+        raise KeyError(f"{key} is not in {os.path.basename(path)}; verify the file hash and add it by PR")
+    return entry["sha256"]
 
 # 제안서·요청서의 P2 고정값. protocol_id가 P2/P2-cos이면 이 값과 하나라도 다르면 거부한다.
 P2_FIXED = {

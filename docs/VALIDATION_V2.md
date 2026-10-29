@@ -75,7 +75,7 @@ A(x1, 8,050 항목)와 B(x4, 8,200 항목)가 4 update·검증 2회를 마쳤다
 | 공식 NPZ 대조 (`--npz`) | 공식 `pathmnist_224.npz` 없음 | NPZ를 받아 `tools/check_data_v2.py --npz` (계산 노드) |
 | 각 서버 사본 확인 | 서버 접근 없음 (AI 실행 금지 규칙) | 각자 `scripts/seraph/prep_data_v2.sh` |
 | GPU smoke | GPU 없음 | `docs/RUNBOOK_V2.md` §2. 아래 표를 채운다 |
-| ImageNet 가중치 해시 | 가중치 파일을 받지 않음 | 팀원끼리 SHA256 비교 후 `configs/protocol_p2*.json`의 `weights_sha256` |
+| ImageNet 가중치 해시 | (해결) 현아·보민·철민이 각자 확인 (10/29) | `configs/verified_weights.json`. 학습 전·결과 검사 때 대조 |
 | 생성본(C) 실데이터 | 생성본 없음 (생성 엔진은 범위 밖) | `generated_manifests/<ver>/<subset>/generated.csv` + `binding_<cond>.json` |
 | Linux에서 링크 relocation 테스트 | 이 PC는 symlink 권한이 없어 skip | CI(Ubuntu)의 `test_data_v2.test_links_relocation_and_outside_rejected` |
 | 서버 Python 3.11 + `requirements.txt` 조합 | 이 조합으로 테스트하지 않음 | 서버 환경에서 `cd tests && python -m unittest discover -v` |

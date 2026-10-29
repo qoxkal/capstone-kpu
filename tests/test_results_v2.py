@@ -101,6 +101,25 @@ class ResultsV2(unittest.TestCase):
         with self.assertRaises(SystemExit):
             vt.main(root)
 
+    def test_validate_tool_checks_pretrained_weights(self):
+        vt = F.load_tool("validate")
+        good = R.base_record(seed=31)
+        good["config"]["pretrained"] = True
+        good["provenance"]["weights_sha256"] = "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+        root = os.path.join(self.tmp, "w_ok")
+        write_run(root, good)
+        vt.errors.clear()
+        vt.main(root)
+        bad = R.base_record(seed=32)
+        bad["config"]["pretrained"] = True
+        bad["provenance"]["weights_sha256"] = "0" * 64
+        root = os.path.join(self.tmp, "w_bad")
+        write_run(root, bad)
+        vt.errors.clear()
+        with self.assertRaises(SystemExit):
+            vt.main(root)
+        self.assertTrue(any("verified_weights" in e for e in vt.errors))
+
 
 if __name__ == "__main__":
     unittest.main()
