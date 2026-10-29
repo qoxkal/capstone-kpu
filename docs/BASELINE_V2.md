@@ -28,6 +28,7 @@
 | 14 | 가중 손실 + 반복 | WCE만 basis 명시 | WCE·CB·CE+DRW·LDAM·ARCE 모두 exposure>1이면 `--weight-basis unique|items` 필수 (요청서보다 엄격) | 주 비교에 자동 결합하지 않기 위함 |
 | 15 | LA 보정 | A 모델 | LA는 A(raw CE, k=1)에만, val_cal에서 τ∈{0,…,2} Macro-F1 최대·동점 작은 τ. TS는 val_cal NLL, T grid 201개(1 포함) | `code/v2/calibrate.py` |
 | 16 | 데이터 풀 | 새로 뽑기 → 전달본 | 전달본 `pathmnist224_TUM_seed11` 풀을 그대로 사용 (§4.0) | tar 7개 SHA256·내부 경로와 PNG 26,184장 픽셀 해시를 한 PC에서 확인. 서버 사본은 각자 확인 |
+| 17 | TUM 200장 CE 기준선 | tum_0050 중심 | 실험 계획에 `A-200`(CE, tum_0200, r101, 시드 5개) 추가. 다른 방법은 4주차에 유망 방법만. 통계 비교 명세(J1-J4)에는 넣지 않음 | 10/29 팀 합의 (`configs/experiments_v2.json`) |
 
 팀 담당자 배정(§6)은 원 제안이며, 실제 담당과 검토자는 사람이 확정한다. 이 문서는 특정 팀원이 승인·검수했다고 기록하지 않는다.
 
@@ -299,7 +300,7 @@ LDAM 계열을 위한 보조 프로토콜 `P2-cos`: P2와 동일하되 head만 `
 | `cb` | effective number, \(w_c = C\tilde w_c/\sum_j \tilde w_j\) | β=0.999 (`b0.999`) |
 | `ce_drw` | update 0–3,359은 CE, 3,360–4,199은 CB 가중치 | β=0.999, 전환 80% |
 | `ldam_drw` | LDAM margin + 위와 같은 DRW | max_m 0.5, s 30, β 0.999, 전환 80% |
-| `arce` | 보민 구현, 피드백은 **`val_feedback`만** | 보민 기본값, `arce_mode=full` |
+| `arce` | 보민 구현, 피드백은 **`val_feedback`만**. 식은 보민이 원문 식 13·14와 정정문으로 대조(10/29), 원문과 다른 점은 F1 하한 0.01뿐 (`formula_verified=true`) | 보민 기본값, `arce_mode=full` |
 | `ce_la` (A-보정) | A 모델의 logit에 \(\tau\log\pi\) 보정 또는 TUM 상수 b, **`val_cal`에서만 적합** | τ 또는 b 하나 |
 | `ce_ts` | temperature scaling, `val_cal`에서 적합 | 확률 지표용, 판정 경계와 구분 |
 
