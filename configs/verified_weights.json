@@ -1,0 +1,11 @@
+{
+ "description": "팀이 직접 확인한 사전학습 가중치 파일. 프로토콜 해시(run_uid)에 들어가지 않으며, code/v2/train.py가 학습 시작 전에, tools/validate.py가 결과 검사 때 run.json의 provenance.weights_sha256과 대조한다. 값을 바꾸려면 팀원이 각자 파일 해시를 확인한 뒤 PR로 고친다.",
+ "weights": {
+  "resnet18:IMAGENET1K_V1": {
+   "file": "resnet18-f37072fd.pth",
+   "bytes": 46830571,
+   "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+   "verified": "현아·보민·철민이 각자 SHA256을 확인해 같았다 (2026-10-29, PR #5)"
+  }
+ }
+}

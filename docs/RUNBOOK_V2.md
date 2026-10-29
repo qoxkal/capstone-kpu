@@ -9,7 +9,8 @@
 2. Python 환경: `requirements.txt` + 하드웨어에 맞는 torch (파일 안내 참고). 설치 후 `pip freeze`를 따로 보관.
 3. ImageNet ResNet-18 가중치: 인터넷 되는 내 컴퓨터에서 torchvision 공식 파일(`resnet18-f37072fd.pth`, `ResNet18_Weights.IMAGENET1K_V1`)을
    받아 `/data/$USER/torch_home/`에 둔다. 학습기는 다운로드하지 않고 `--weights`로 받은 파일의 SHA256을 run.json에 기록한다.
-   팀 전원이 같은 파일인지 SHA256을 비교한 뒤에만 `configs/protocol_p2*.json`의 `model.weights_sha256`을 채운다(새 커밋).
+   팀이 확인한 해시는 `configs/verified_weights.json`에 있다(현아·보민·철민 확인, 10/29). 학습기는 `--weights` 파일의 SHA256이
+   이 값과 다르면 시작하지 않는다. 프로토콜 파일의 `model.weights_sha256`은 해시 안정성을 위해 `null`로 둔다(변경 이력 18번).
 4. 전달본: `/data/$USER/pathmnist_tar/`에 tar 7개 + `SHA256SUMS.txt` (기존 보민 `prep_data.sh`와 같은 위치).
 
 ## 1. 데이터 준비·검사 (job 안에서)

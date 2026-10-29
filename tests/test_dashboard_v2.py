@@ -39,7 +39,9 @@ class Dashboard(unittest.TestCase):
 
     def test_mixed_build_and_viz_names(self):
         res = os.path.join(self.tmp, "results")
-        shutil.copytree(os.path.join(F.ROOT, "results"), res)
+        F.copy_legacy_results(res)  # 저장소의 legacy 결과만 (실제 v2 run은 빼고)
+        _, _, runs0 = self.build(res)
+        n_legacy = len(json.load(open(runs0, encoding="utf-8"))["runs"])
         path, rec = R.write_evaluated(res, R.base_record(), 0.8, 1)
         from v2.results import write_viz
         v = write_viz(path, rec, rec["assessments"][0])
@@ -52,7 +54,8 @@ class Dashboard(unittest.TestCase):
         names = os.listdir(os.path.join(os.path.dirname(site), "viz"))
         self.assertIn(f"hyeona__{rec['run_id']}__last_raw.json", names)
         d = json.load(open(runs, encoding="utf-8"))
-        self.assertEqual(len(d["runs"]), 250)
+        self.assertGreater(n_legacy, 0)
+        self.assertEqual(len(d["runs"]), n_legacy)
         self.assertEqual(len(d["v2"]["runs"]), 1)
 
     def test_private_payload_rejected(self):
