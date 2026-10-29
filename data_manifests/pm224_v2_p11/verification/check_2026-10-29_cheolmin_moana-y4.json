@@ -1,0 +1,58 @@
+{
+ "schema": "pm224_v2_check_report",
+ "data_version": "pm224_v2_p11",
+ "created": "2026-10-29 19:02:41",
+ "host_os": "Linux",
+ "python": "3.11.18",
+ "levels": {
+  "load": {
+   "status": "passed"
+  },
+  "logic": {
+   "status": "passed",
+   "detail": {
+    "subsets": [
+     "r011",
+     "r101",
+     "r102",
+     "r103",
+     "r104",
+     "r105"
+    ],
+    "nontum_train": 8000,
+    "test": 7180,
+    "val_roles": {
+     "val_select": 6000,
+     "val_cal": 1998,
+     "val_feedback": 2006
+    },
+    "pixel_hashes_unique": true,
+    "patient_independence_verified": false
+   }
+  },
+  "pixels": {
+   "status": "passed",
+   "detail": {
+    "checked": 26184,
+    "of": 26184,
+    "pixels": true,
+    "sampled": false
+   }
+  },
+  "tar": {
+   "status": "not_run"
+  },
+  "files": {
+   "status": "not_run"
+  },
+  "npz": {
+   "status": "not_run"
+  },
+  "links": {
+   "status": "not_run"
+  },
+  "generated": {
+   "status": "not_run"
+  }
+ }
+}
