@@ -1,7 +1,9 @@
 #!/usr/bin/bash
-# DiffuseMix용 conda 환경(ip2p) 설치 + 모델 다운로드 + 1장 생성 점검. GPU 노드에서만 돈다 (master 금지).
+# DiffuseMix용 환경(ip2p) 설치 + 모델 다운로드 + 1장 생성 점검. GPU 노드에서만 돈다 (master 금지).
 # 사용 (서버, capstone 폴더에서): sbatch diffusemix/setup_env.sh
-# - 기존 capstone 환경을 복제해서 torch/CUDA 버전을 그대로 쓰고, diffusers 등만 더 설치한다 (capstone 환경은 건드리지 않음).
+# - conda 복제 대신 venv를 쓴다 (conda 채널 약관 동의 없이 설치하기 위함).
+#   capstone 환경의 torch/CUDA는 --system-site-packages로 그대로 빌려 쓰고, diffusers 등만 venv에 설치한다.
+#   capstone 환경 자체는 건드리지 않는다.
 # - 모델(timbrooks/instruct-pix2pix, 약 5GB)과 pip 캐시는 /data/$USER 아래에 둔다 (/home 사용 안 함).
 #SBATCH -J ip2p-setup
 #SBATCH --gres=gpu:1
@@ -20,11 +22,14 @@ export TMPDIR=/data/$USER/tmp
 mkdir -p $HF_HOME $PIP_CACHE_DIR $TMPDIR
 hostname; nvidia-smi --query-gpu=name,memory.total --format=csv
 
-if ! conda env list | grep -q "^ip2p "; then
-  echo "[setup] capstone 환경 복제 -> ip2p"
-  conda create -y -n ip2p --clone capstone || exit 1
+conda activate capstone || exit 1
+VENV=/data/$USER/venvs/ip2p
+if [ ! -x $VENV/bin/python ]; then
+  echo "[setup] venv 만들기 -> $VENV (capstone 환경의 패키지를 읽기 전용으로 사용)"
+  python -m venv --system-site-packages $VENV || exit 1
 fi
-conda activate ip2p
+source $VENV/bin/activate
+which python
 pip install "diffusers==0.30.3" "transformers==4.44.2" "accelerate==0.34.2" safetensors || exit 1
 python -c "import torch, diffusers, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'diffusers', diffusers.__version__)"
 

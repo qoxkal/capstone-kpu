@@ -4,7 +4,7 @@
 
 서버에서는 이 폴더를 `/data/<계정>/capstone/diffusemix/`에 두고 `capstone` 폴더에서 실행한다 (`scripts/prep_data.sh`를 같이 씀).
 
-1. `sbatch diffusemix/setup_env.sh` : `capstone` 환경을 복제한 `ip2p` 환경 설치, 모델 다운로드, 1장 생성 점검
+1. `sbatch diffusemix/setup_env.sh` : `capstone` 환경 위에 venv(`/data/<계정>/venvs/ip2p`)를 만들어 diffusers 등 설치, 모델 다운로드, 1장 생성 점검
 2. `sbatch diffusemix/run_gen_test.sh v0 --n 10 --part 1` : 원본 10장 중 반(홀수번째) x `prompts_test.txt` 프롬프트
 
 - 원본은 옛 데이터 `tum_0050`의 **train** TUM에서만 고른다.

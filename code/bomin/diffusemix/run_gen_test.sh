@@ -18,7 +18,8 @@ NAME=$1; shift
 [ -z "$NAME" ] && { echo "출력 이름을 주세요"; exit 1; }
 cd /data/$USER/capstone || exit 1
 source /data/$USER/anaconda3/etc/profile.d/conda.sh
-conda activate ip2p
+conda activate capstone || exit 1
+source /data/$USER/venvs/ip2p/bin/activate || { echo "setup_env.sh를 먼저 돌리세요"; exit 1; }
 export HF_HOME=/data/$USER/hf_home
 export TMPDIR=/data/$USER/tmp
 
