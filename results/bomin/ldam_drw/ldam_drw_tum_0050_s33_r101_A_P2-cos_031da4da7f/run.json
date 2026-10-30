@@ -1,0 +1,178 @@
+{
+ "schema": 2,
+ "record_kind": "run",
+ "status": "invalid_amp_skip",
+ "run_uid": "031da4da7fdcf3822994cf6f23c811c8bc7f7361fd0bdbc6ea7dff351c69b631",
+ "run_id": "ldam_drw_tum_0050_s33_r101_A_P2-cos_031da4da7f",
+ "experiment_key": "3bfe65515362db2bee5ade9298e72d7f1ece6ac96a4df6840fabf14d7e8e6078",
+ "owner": "bomin",
+ "method": "ldam_drw",
+ "cond": "tum_0050",
+ "scientific_condition": "tum_0050",
+ "seed": 33,
+ "data": {
+  "data_version": "pm224_v2_p11",
+  "pool_manifest_hash": "ceab5b9462a556f63346a2b1fd452a0e22309ba99a76fc4395b380163e78a315",
+  "subset_id": "r101",
+  "condition_manifest_hash": "898e550bf62538d96b33257b8e6fced01b594fbcccb334abfad8853b88fa1ea4",
+  "val_roles_hash": "9a9d2a3dcf152d631213c86bb8fedf5dbc38791d68345402bc7344f9412c35ad",
+  "eval_manifest_hashes": {
+   "val_select": "850cff26ee77e84c3159121b3ed13086aa9ff0025364c2ecc87ef6736d166eae",
+   "val_cal": "c3019e36cf3634c3caba7a47da336ab57d4dd58ae6ff8ba407ba5cc6677939dc",
+   "val_feedback": "22007ec7766999dc4a56bbadf02ef5c1a68f042a046494cca2369752e327babe",
+   "test": "486c9f7529959b9fd0a4c007ce62c682f374b089829b6c76aa439563f4e72938"
+  }
+ },
+ "treatment": {
+  "label": "A",
+  "sample_source": "orig",
+  "exposure": 1,
+  "plan_hash": "038135acb71a9617b6f8dd02408fe07d6401f5239c6367a29c85784287551153",
+  "mixup": {
+   "enabled": false
+  },
+  "loss_params": {
+   "max_m": 0.5,
+   "s": 30.0,
+   "drw_start_update": 3360,
+   "beta": 0.999
+  },
+  "weight_basis": "unique",
+  "gen_version": null,
+  "gen_manifest_hash": null,
+  "gen_binding_hash": null
+ },
+ "protocol": {
+  "protocol_id": "P2-cos",
+  "protocol_hash": "3fdb9ef84d366712f23be0d0f8b17041d1f6c5ef53f996d0a25d14ed86a71a6b",
+  "budget_type": "updates",
+  "total_updates": 4200,
+  "successful_updates": 198,
+  "attempted_steps": 199,
+  "skipped_steps": 1,
+  "checkpoints": {},
+  "seed_policy": {
+   "seed": 33,
+   "derivation": "sha256('pathmnist-v2:<seed>:<stream>')[:8] & (2^63-1)",
+   "streams": {
+    "init": 8304261274230987623,
+    "shuffle": 4036628262260082016,
+    "augment": 1623580703837276339,
+    "mixup": 7889059721023727684
+   }
+  }
+ },
+ "provenance": {
+  "code_revision": "20310e0c5019e3260bdf1baf8ccf60aac0295382",
+  "code_dirty": false,
+  "dirty_diff_hash": null,
+  "python": "3.11.18",
+  "torch": "2.7.1+cu118",
+  "numpy": "1.26.4",
+  "cuda": "11.8",
+  "cudnn": 90100,
+  "device": "NVIDIA RTX A2000 12GB",
+  "amp": "fp16_gradscaler",
+  "deterministic": {
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false
+  },
+  "bitwise_reproducibility": "not guaranteed across GPUs/library versions",
+  "weights_sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+  "initial_state_hash": "d9064de9f06c5dcdb4074c35ad529c6dcb2e06ea110d5c190e11fc356214adba",
+  "train_cache_fingerprint": "0849599a9b54542577bb553973f3c27bed514748e65f0f30f13267a1184e8877"
+ },
+ "validation": {
+  "role": "val_select",
+  "metric": "macro_f1",
+  "every_updates": 140,
+  "history": [
+   {
+    "update": 140,
+    "val_select": {
+     "acc": 0.849,
+     "macro_f1": 0.8522788371485651,
+     "non_tum_macro_f1": 0.8882794680859588,
+     "balanced_acc": 0.8741870421544151,
+     "tum_recall": 0.39348079161816063,
+     "tum_precision": 0.9970501474926253,
+     "tum_f1": 0.5642737896494157,
+     "tum_ap": 0.9497573023873704,
+     "nll": 0.8057223198332828,
+     "brier": 0.2606921532313244,
+     "ece15": 0.1141032071943561,
+     "per_class_f1": [
+      0.9896743447180302,
+      0.9753846153846154,
+      0.8959032907991941,
+      0.9723991507430998,
+      0.9002557544757033,
+      0.780952380952381,
+      0.8893058161350844,
+      0.7023603914795624,
+      0.5642737896494157
+     ],
+     "errors": {
+      "nontum_to_tum": 1,
+      "norm_to_tum": 1,
+      "tum_to_norm": 65
+     },
+     "n": 6000,
+     "sample_order_hash": "850cff26ee77e84c3159121b3ed13086aa9ff0025364c2ecc87ef6736d166eae"
+    },
+    "lr": 0.00020999999999999998,
+    "train_loss": 1.3470290899276733
+   }
+  ],
+  "best_update": 140,
+  "lr_checks": [
+   [
+    0,
+    1.4999999999999998e-06
+   ],
+   [
+    139,
+    0.00020999999999999998
+   ]
+  ]
+ },
+ "exposure": {
+  "item_trace_digest": "326c242f73370c4ca4ea3b1a7144a0f8bead10d56f26514f39e96a1a122b9674",
+  "augment_trace_digest": "84f3c3f82ac772f6464b1f0961d00d47a56b355fa943283d05862f708dee1ef5",
+  "mixup_trace_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tum_exposure": {
+   "n": 50,
+   "total": 82,
+   "min": 1,
+   "max": 2
+  },
+  "total_exposure": 12736,
+  "discarded": {
+   "per_pass": [
+    50
+   ],
+   "total": 50,
+   "digest": "1a2582079716a96beb524ac6dd217c24dfb7a2ce61cd9b4df17e175747f31152"
+  }
+ },
+ "artifacts": {},
+ "assessments": [],
+ "config": {
+  "opt": "adamw",
+  "lr": 0.0003,
+  "wd": 0.0001,
+  "sched": "cosine_warmup",
+  "aug": "flip_rot",
+  "batch_size": 64,
+  "total_updates": 4200,
+  "ckpt_rule": "best_val_select_macro_f1",
+  "protocol_id": "P2-cos",
+  "head": "cosine",
+  "pretrained": true
+ },
+ "failure": {
+  "reason": "amp_overflow_skip",
+  "update": 198,
+  "scale_before": 65536.0
+ }
+}
