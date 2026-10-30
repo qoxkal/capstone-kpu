@@ -1,9 +1,9 @@
 name: mixintra offline tests
 on:
   pull_request:
-    paths: ['tools/gen_mixup_intra.py', 'tools/smoke_mixintra.py', 'tests/test_gen_mixup_intra.py', 'code/v2/**', '.github/workflows/mixintra-tests.yml']
+    paths: ['tools/gen_mixup_intra.py', 'tools/smoke_mixintra.py', 'tools/train_mixintra.py', 'tests/test_gen_mixup_intra.py', 'tests/test_train_mixintra.py', 'scripts/seraph/*mixintra*', 'code/v2/**', '.github/workflows/mixintra-tests.yml']
   push:
-    paths: ['tools/gen_mixup_intra.py', 'tools/smoke_mixintra.py', 'tests/test_gen_mixup_intra.py', 'code/v2/**', '.github/workflows/mixintra-tests.yml']
+    paths: ['tools/gen_mixup_intra.py', 'tools/smoke_mixintra.py', 'tools/train_mixintra.py', 'tests/test_gen_mixup_intra.py', 'tests/test_train_mixintra.py', 'scripts/seraph/*mixintra*', 'code/v2/**', '.github/workflows/mixintra-tests.yml']
 jobs:
   synthetic:
     runs-on: ubuntu-latest
@@ -15,5 +15,7 @@ jobs:
       - run: python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -p test_gen_mixup_intra.py -v
+      - run: python -m unittest discover -s tests -p test_train_mixintra.py -v
       - run: bash -n scripts/seraph/mixintra_env.sh && bash -n scripts/seraph/gen_mixintra.sbatch && bash -n scripts/seraph/smoke_mixintra.sbatch
+      - run: bash -n scripts/seraph/run_mixintra.sbatch
       - run: python tools/validate.py results
