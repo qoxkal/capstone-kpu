@@ -1,0 +1,132 @@
+{
+ "schema": 2,
+ "record_kind": "run",
+ "status": "invalid_amp_skip",
+ "run_uid": "9ac0fbf89ff814c918fe3227e32a59fcdf07775681c8853c164151d49f0353fe",
+ "run_id": "wce_tum_0050_s11_r101_A_P2_9ac0fbf89f",
+ "experiment_key": "5bffa7500474f56ec311953361d5abba9329d72b3035ae369290bbb177697aad",
+ "owner": "hyeona",
+ "method": "wce",
+ "cond": "tum_0050",
+ "scientific_condition": "tum_0050",
+ "seed": 11,
+ "data": {
+  "data_version": "pm224_v2_p11",
+  "pool_manifest_hash": "ceab5b9462a556f63346a2b1fd452a0e22309ba99a76fc4395b380163e78a315",
+  "subset_id": "r101",
+  "condition_manifest_hash": "898e550bf62538d96b33257b8e6fced01b594fbcccb334abfad8853b88fa1ea4",
+  "val_roles_hash": "9a9d2a3dcf152d631213c86bb8fedf5dbc38791d68345402bc7344f9412c35ad",
+  "eval_manifest_hashes": {
+   "val_select": "850cff26ee77e84c3159121b3ed13086aa9ff0025364c2ecc87ef6736d166eae",
+   "val_cal": "c3019e36cf3634c3caba7a47da336ab57d4dd58ae6ff8ba407ba5cc6677939dc",
+   "val_feedback": "22007ec7766999dc4a56bbadf02ef5c1a68f042a046494cca2369752e327babe",
+   "test": "486c9f7529959b9fd0a4c007ce62c682f374b089829b6c76aa439563f4e72938"
+  }
+ },
+ "treatment": {
+  "label": "A",
+  "sample_source": "orig",
+  "exposure": 1,
+  "plan_hash": "038135acb71a9617b6f8dd02408fe07d6401f5239c6367a29c85784287551153",
+  "mixup": {
+   "enabled": false
+  },
+  "loss_params": {
+   "p": 1.0
+  },
+  "weight_basis": "unique",
+  "gen_version": null,
+  "gen_manifest_hash": null,
+  "gen_binding_hash": null
+ },
+ "protocol": {
+  "protocol_id": "P2",
+  "protocol_hash": "eda76245beca8818dbb7c34e29451292ae7b822d0222cc17cf60838994e57f09",
+  "budget_type": "updates",
+  "total_updates": 4200,
+  "successful_updates": 2,
+  "attempted_steps": 3,
+  "skipped_steps": 1,
+  "checkpoints": {},
+  "seed_policy": {
+   "seed": 11,
+   "derivation": "sha256('pathmnist-v2:<seed>:<stream>')[:8] & (2^63-1)",
+   "streams": {
+    "init": 3630303019261854395,
+    "shuffle": 779274210043648992,
+    "augment": 3622985180388670318,
+    "mixup": 7372794267734496206
+   }
+  }
+ },
+ "provenance": {
+  "code_revision": "aa13462e16202ca48cb0d4e64e74f3bf96927925",
+  "code_dirty": false,
+  "dirty_diff_hash": null,
+  "python": "3.11.18",
+  "torch": "2.7.1+cu118",
+  "numpy": "1.26.4",
+  "cuda": "11.8",
+  "cudnn": 90100,
+  "device": "NVIDIA RTX A2000",
+  "amp": "fp16_gradscaler",
+  "deterministic": {
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false
+  },
+  "bitwise_reproducibility": "not guaranteed across GPUs/library versions",
+  "weights_sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+  "initial_state_hash": "1c855709d9b5e812ff91fc103e41ded5125e0abcc9be9e5595052410fe92ec58",
+  "train_cache_fingerprint": "0849599a9b54542577bb553973f3c27bed514748e65f0f30f13267a1184e8877"
+ },
+ "validation": {
+  "role": "val_select",
+  "metric": "macro_f1",
+  "every_updates": 140,
+  "history": [],
+  "best_update": null,
+  "lr_checks": [
+   [
+    0,
+    1.4999999999999998e-06
+   ]
+  ]
+ },
+ "exposure": {
+  "item_trace_digest": "4f6959eafbe022caf0997a0fc154b958741fd4760f9efe300e666b90bdc381b3",
+  "augment_trace_digest": "7cb1a9233b1dffb17a114760fb1714d6aa0e965e0bbe192c0d8721962bd3b6c5",
+  "mixup_trace_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tum_exposure": {
+   "n": 50,
+   "total": 2,
+   "min": 0,
+   "max": 1
+  },
+  "total_exposure": 192,
+  "discarded": {
+   "per_pass": [],
+   "total": 0,
+   "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ },
+ "artifacts": {},
+ "assessments": [],
+ "config": {
+  "opt": "adamw",
+  "lr": 0.0003,
+  "wd": 0.0001,
+  "sched": "cosine_warmup",
+  "aug": "flip_rot",
+  "batch_size": 64,
+  "total_updates": 4200,
+  "ckpt_rule": "best_val_select_macro_f1",
+  "protocol_id": "P2",
+  "head": "linear",
+  "pretrained": true
+ },
+ "failure": {
+  "reason": "amp_overflow_skip",
+  "update": 2,
+  "scale_before": 65536.0
+ }
+}
