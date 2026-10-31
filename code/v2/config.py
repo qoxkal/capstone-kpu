@@ -13,6 +13,29 @@ VERIFIED_WEIGHTS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
                                 "configs", "verified_weights.json")
 
 
+AMP_SKIP_POLICY = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                               "configs", "amp_skip_policy.json")
+
+
+def amp_skip_cap(path=AMP_SKIP_POLICY):
+    """허용하는 AMP skip 상한 (configs/amp_skip_policy.json). 프로토콜 해시에는 들어가지 않는다.
+    파일이 없으면 0(첫 skip에서 invalid_amp_skip, 기존 strict 동작)."""
+    if not os.path.exists(path):
+        return 0
+    return check_amp_skip_cap(read_json(path)["max_skips"])
+
+
+def check_amp_skip_cap(value):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"max_skips must be an integer >= 0, got {value!r}")
+    return value
+
+
+def amp_skip_allowed(skipped, cap):
+    """skipped번째 skip까지 학습을 이어도 되는가. cap=0이면 첫 skip부터 허용하지 않는다."""
+    return int(skipped) <= check_amp_skip_cap(cap)
+
+
 def verified_weight_sha256(model_cfg, path=VERIFIED_WEIGHTS):
     """팀이 확인한 사전학습 가중치 SHA256 (configs/verified_weights.json). 프로토콜 해시에는 들어가지 않는다.
     pretrained가 없으면 None. 목록에 없는 가중치면 KeyError."""

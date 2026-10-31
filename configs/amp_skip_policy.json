@@ -1,0 +1,12 @@
+{
+ "description": "fp16 GradScaler가 inf/NaN gradient 때문에 update를 건너뛴(AMP skip) 횟수의 허용 상한. 프로토콜 해시(run_uid)에 들어가지 않는다 (verified_weights.json과 같은 방식). 건너뛴 step은 total_updates(4200)에 세지 않고, 성공한 update가 4200회가 될 때까지 학습한다. 상한을 넘으면 기존처럼 status=invalid_amp_skip으로 끝낸다. 상한 0이면 첫 skip에서 끝나는 기존(strict) 동작이다. train.py는 이 값을 run.json의 provenance.amp_skips에 기록하고, --max-amp-skips로 실행마다 덮어쓸 수 있다. 값을 바꾸려면 PR로 고치고 아래 history에 남긴다.",
+ "max_skips": 10,
+ "status": "proposed",
+ "history": [
+  {
+   "date": "2026-10-31",
+   "max_skips": 10,
+   "note": "제안값(임시). 지금까지의 invalid run은 첫 skip에서 학습이 멈췄기 때문에 run당 skip 횟수를 1번만 관찰했다. 패치 후 WCE/CB를 큰 상한(예: 50)으로 돌려 실제 횟수를 확인한 뒤 확정한다. 팀 합의 전."
+  }
+ ]
+}

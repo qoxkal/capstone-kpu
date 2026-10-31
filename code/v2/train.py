@@ -29,7 +29,8 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from v2.augment import apply_fliprot, apply_mixup, sample_fliprot, sample_mixup  # noqa: E402
-from v2.config import (derive_seed, is_fixture, load_protocol, lr_factor, validation_points,  # noqa: E402
+from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap,  # noqa: E402
+                       derive_seed, is_fixture, load_protocol, lr_factor, validation_points,
                        verified_weight_sha256)
 from v2.data import EvalImages, ImageStore, PlanImages, build_cache  # noqa: E402
 from v2.ids import (CONDITIONS, METHODS, NUM_CLASSES, TUM, check_subset_id, scientific_condition,  # noqa: E402
@@ -76,6 +77,8 @@ def get_args(argv=None):
     p.add_argument("--smoke-updates", type=int, default=0,
                    help=">0이면 이 수만큼만 돌리고 결과 레코드를 쓰지 않는다 (GPU smoke 확인용)")
     p.add_argument("--no-git", action="store_true", help="git 정보를 읽지 않음 (테스트용)")
+    p.add_argument("--max-amp-skips", type=int, default=None,
+                   help="허용할 AMP skip 횟수 상한. 없으면 configs/amp_skip_policy.json 값. 0이면 첫 skip에서 invalid_amp_skip")
     return p.parse_args(argv)
 
 
@@ -176,6 +179,10 @@ def main(argv=None):
     if a.mixup:
         mix_cfg.update(alpha=float(protocol["mixup"]["alpha"]), lam="batch_scalar_beta", pairing="full_permutation")
     gi = git_info(a.no_git)
+    if a.max_amp_skips is None:
+        skip_cap, skip_src = amp_skip_cap(), os.path.relpath(AMP_SKIP_POLICY, _REPO).replace(os.sep, "/")
+    else:
+        skip_cap, skip_src = check_amp_skip_cap(a.max_amp_skips), "cli"
     loss_preview = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], a.mixup, "cpu")
     rec = dict(
         schema=2, record_kind="run", status="trained", run_uid=None, run_id=None, experiment_key=None,
@@ -197,6 +204,7 @@ def main(argv=None):
                         cudnn=torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None,
                         device=torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
                         amp="fp16_gradscaler" if amp else "off",
+                        amp_skips=dict(max_skips=skip_cap, source=skip_src, updates=[]),
                         deterministic=dict(cudnn_deterministic=True, cudnn_benchmark=False),
                         bitwise_reproducibility="not guaranteed across GPUs/library versions"),
         validation={}, exposure={}, artifacts={}, assessments=[],
@@ -247,7 +255,8 @@ def main(argv=None):
     sampler = PlanSampler(len(rows), bs, derive_seed(a.seed, "shuffle"))
     aug_gen, mix_gen = numpy_stream(a.seed, "augment"), numpy_stream(a.seed, "mixup")
     trace = ExposureTrace()
-    st = dict(u=0, attempted=0, skipped=0, best_update=None, best_f1=-1.0, history=[], feedback_log=[], lrs=[])
+    st = dict(u=0, attempted=0, skipped=0, skip_updates=[], best_update=None, best_f1=-1.0, history=[],
+              feedback_log=[], lrs=[])
     best_state = None
 
     if a.resume and os.path.exists(state_path):
@@ -263,6 +272,7 @@ def main(argv=None):
         trace.load_state_dict(ck["trace"])
         loss.load_state_dict(ck["loss"])
         st = ck["st"]
+        st.setdefault("skip_updates", [])  # 이 필드가 생기기 전에 만든 state.pt도 이어 학습할 수 있게
         best_state = ck["best_state"]
         print(f"[v2] resumed at update {st['u']}", flush=True)
 
@@ -302,8 +312,16 @@ def main(argv=None):
             # GradScaler는 inf/NaN gradient가 있어 step을 건너뛸 때만 scale을 줄인다 (그 외에는 유지 또는 증가).
             if scaler.get_scale() < scale_before:
                 st["skipped"] += 1
-                failure = dict(reason="amp_overflow_skip", update=u, scale_before=scale_before)
-                break
+                st["skip_updates"].append(u)
+                if not amp_skip_allowed(st["skipped"], skip_cap):
+                    failure = dict(reason="amp_overflow_skip", update=u, scale_before=scale_before,
+                                   skipped=st["skipped"], max_skips=skip_cap)
+                    break
+                # 허용 범위 안의 skip: 가중치는 바뀌지 않았고 u도 늘리지 않는다. 학습률은 u로 정하므로 일정이 밀리지 않고,
+                # 성공한 update가 total_updates가 될 때까지 계속한다. 이 배치의 노출은 trace에 이미 들어 있다.
+                print(f"[v2] amp skip {st['skipped']}/{skip_cap} at update {u} (scale {scale_before} -> {scaler.get_scale()})",
+                      flush=True)
+                continue
         else:
             lval.backward()
             opt.step()
@@ -341,6 +359,7 @@ def main(argv=None):
 
     tum_ids = sorted({r["original_id"] for r in rows if r["class_id"] == TUM})
     rec["protocol"].update(successful_updates=st["u"], attempted_steps=st["attempted"], skipped_steps=st["skipped"])
+    rec["provenance"]["amp_skips"]["updates"] = list(st["skip_updates"])
     rec["exposure"] = dict(trace.summary(tum_ids), discarded=dict(per_pass=sampler.discarded,
                                                                    total=int(sum(sampler.discarded)),
                                                                    digest=sampler.discarded_digest))
