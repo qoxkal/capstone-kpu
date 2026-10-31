@@ -1,0 +1,132 @@
+{
+ "schema": 2,
+ "record_kind": "run",
+ "status": "invalid_amp_skip",
+ "run_uid": "2a6c977679db0572eeec0362d367a3d5cca47aa19017baac03bae389b7f424ef",
+ "run_id": "wce_tum_0050_s22_r101_A_P2_2a6c977679",
+ "experiment_key": "b1c50142d786e9e9b49ce1d8f3cb92ec2df8b05a78c37b5c3ac2d8ad2c2e97d0",
+ "owner": "hyeona",
+ "method": "wce",
+ "cond": "tum_0050",
+ "scientific_condition": "tum_0050",
+ "seed": 22,
+ "data": {
+  "data_version": "pm224_v2_p11",
+  "pool_manifest_hash": "ceab5b9462a556f63346a2b1fd452a0e22309ba99a76fc4395b380163e78a315",
+  "subset_id": "r101",
+  "condition_manifest_hash": "898e550bf62538d96b33257b8e6fced01b594fbcccb334abfad8853b88fa1ea4",
+  "val_roles_hash": "9a9d2a3dcf152d631213c86bb8fedf5dbc38791d68345402bc7344f9412c35ad",
+  "eval_manifest_hashes": {
+   "val_select": "850cff26ee77e84c3159121b3ed13086aa9ff0025364c2ecc87ef6736d166eae",
+   "val_cal": "c3019e36cf3634c3caba7a47da336ab57d4dd58ae6ff8ba407ba5cc6677939dc",
+   "val_feedback": "22007ec7766999dc4a56bbadf02ef5c1a68f042a046494cca2369752e327babe",
+   "test": "486c9f7529959b9fd0a4c007ce62c682f374b089829b6c76aa439563f4e72938"
+  }
+ },
+ "treatment": {
+  "label": "A",
+  "sample_source": "orig",
+  "exposure": 1,
+  "plan_hash": "038135acb71a9617b6f8dd02408fe07d6401f5239c6367a29c85784287551153",
+  "mixup": {
+   "enabled": false
+  },
+  "loss_params": {
+   "p": 1.0
+  },
+  "weight_basis": "unique",
+  "gen_version": null,
+  "gen_manifest_hash": null,
+  "gen_binding_hash": null
+ },
+ "protocol": {
+  "protocol_id": "P2",
+  "protocol_hash": "eda76245beca8818dbb7c34e29451292ae7b822d0222cc17cf60838994e57f09",
+  "budget_type": "updates",
+  "total_updates": 4200,
+  "successful_updates": 9,
+  "attempted_steps": 10,
+  "skipped_steps": 1,
+  "checkpoints": {},
+  "seed_policy": {
+   "seed": 22,
+   "derivation": "sha256('pathmnist-v2:<seed>:<stream>')[:8] & (2^63-1)",
+   "streams": {
+    "init": 2720530555097627637,
+    "shuffle": 1119019726637455462,
+    "augment": 8073261207465594547,
+    "mixup": 9164986666238044940
+   }
+  }
+ },
+ "provenance": {
+  "code_revision": "aa13462e16202ca48cb0d4e64e74f3bf96927925",
+  "code_dirty": false,
+  "dirty_diff_hash": null,
+  "python": "3.11.18",
+  "torch": "2.7.1+cu118",
+  "numpy": "1.26.4",
+  "cuda": "11.8",
+  "cudnn": 90100,
+  "device": "NVIDIA GeForce RTX 3090",
+  "amp": "fp16_gradscaler",
+  "deterministic": {
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false
+  },
+  "bitwise_reproducibility": "not guaranteed across GPUs/library versions",
+  "weights_sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+  "initial_state_hash": "284f094ef2a7f8a8a4c5fa96d674306d1f00589835a9371f28338f1eb0c1af6e",
+  "train_cache_fingerprint": "0849599a9b54542577bb553973f3c27bed514748e65f0f30f13267a1184e8877"
+ },
+ "validation": {
+  "role": "val_select",
+  "metric": "macro_f1",
+  "every_updates": 140,
+  "history": [],
+  "best_update": null,
+  "lr_checks": [
+   [
+    0,
+    1.4999999999999998e-06
+   ]
+  ]
+ },
+ "exposure": {
+  "item_trace_digest": "083df87947bdf12804e7cf34767b029e1f60c4b9aae60d5342f9046489135114",
+  "augment_trace_digest": "dfede7656245fe59c1c9a5b8040359e13397ff5c3ffe3ed1982bf352b65debce",
+  "mixup_trace_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tum_exposure": {
+   "n": 50,
+   "total": 3,
+   "min": 0,
+   "max": 1
+  },
+  "total_exposure": 640,
+  "discarded": {
+   "per_pass": [],
+   "total": 0,
+   "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ },
+ "artifacts": {},
+ "assessments": [],
+ "config": {
+  "opt": "adamw",
+  "lr": 0.0003,
+  "wd": 0.0001,
+  "sched": "cosine_warmup",
+  "aug": "flip_rot",
+  "batch_size": 64,
+  "total_updates": 4200,
+  "ckpt_rule": "best_val_select_macro_f1",
+  "protocol_id": "P2",
+  "head": "linear",
+  "pretrained": true
+ },
+ "failure": {
+  "reason": "amp_overflow_skip",
+  "update": 9,
+  "scale_before": 65536.0
+ }
+}

@@ -1,0 +1,184 @@
+{
+ "schema": 2,
+ "record_kind": "run",
+ "status": "invalid_amp_skip",
+ "run_uid": "2514bd662f3387a0ace71f3c5b166ef9cf912bc75e62fc77f696bd9d58e12c42",
+ "run_id": "cb_tum_0050_s11_r101_A_P2_2514bd662f",
+ "experiment_key": "f6529e71321f0a8c78cd0ce7280ecfe6382bb2d2d967872370faa3791e509ce8",
+ "owner": "hyeona",
+ "method": "cb",
+ "cond": "tum_0050",
+ "scientific_condition": "tum_0050",
+ "seed": 11,
+ "data": {
+  "data_version": "pm224_v2_p11",
+  "pool_manifest_hash": "ceab5b9462a556f63346a2b1fd452a0e22309ba99a76fc4395b380163e78a315",
+  "subset_id": "r101",
+  "condition_manifest_hash": "898e550bf62538d96b33257b8e6fced01b594fbcccb334abfad8853b88fa1ea4",
+  "val_roles_hash": "9a9d2a3dcf152d631213c86bb8fedf5dbc38791d68345402bc7344f9412c35ad",
+  "eval_manifest_hashes": {
+   "val_select": "850cff26ee77e84c3159121b3ed13086aa9ff0025364c2ecc87ef6736d166eae",
+   "val_cal": "c3019e36cf3634c3caba7a47da336ab57d4dd58ae6ff8ba407ba5cc6677939dc",
+   "val_feedback": "22007ec7766999dc4a56bbadf02ef5c1a68f042a046494cca2369752e327babe",
+   "test": "486c9f7529959b9fd0a4c007ce62c682f374b089829b6c76aa439563f4e72938"
+  }
+ },
+ "treatment": {
+  "label": "A",
+  "sample_source": "orig",
+  "exposure": 1,
+  "plan_hash": "038135acb71a9617b6f8dd02408fe07d6401f5239c6367a29c85784287551153",
+  "mixup": {
+   "enabled": false
+  },
+  "loss_params": {
+   "beta": 0.999
+  },
+  "weight_basis": "unique",
+  "gen_version": null,
+  "gen_manifest_hash": null,
+  "gen_binding_hash": null
+ },
+ "protocol": {
+  "protocol_id": "P2",
+  "protocol_hash": "eda76245beca8818dbb7c34e29451292ae7b822d0222cc17cf60838994e57f09",
+  "budget_type": "updates",
+  "total_updates": 4200,
+  "successful_updates": 260,
+  "attempted_steps": 261,
+  "skipped_steps": 1,
+  "checkpoints": {},
+  "seed_policy": {
+   "seed": 11,
+   "derivation": "sha256('pathmnist-v2:<seed>:<stream>')[:8] & (2^63-1)",
+   "streams": {
+    "init": 3630303019261854395,
+    "shuffle": 779274210043648992,
+    "augment": 3622985180388670318,
+    "mixup": 7372794267734496206
+   }
+  }
+ },
+ "provenance": {
+  "code_revision": "aa13462e16202ca48cb0d4e64e74f3bf96927925",
+  "code_dirty": false,
+  "dirty_diff_hash": null,
+  "python": "3.11.18",
+  "torch": "2.7.1+cu118",
+  "numpy": "1.26.4",
+  "cuda": "11.8",
+  "cudnn": 90100,
+  "device": "NVIDIA RTX A2000",
+  "amp": "fp16_gradscaler",
+  "deterministic": {
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false
+  },
+  "bitwise_reproducibility": "not guaranteed across GPUs/library versions",
+  "weights_sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+  "initial_state_hash": "1c855709d9b5e812ff91fc103e41ded5125e0abcc9be9e5595052410fe92ec58",
+  "train_cache_fingerprint": "0849599a9b54542577bb553973f3c27bed514748e65f0f30f13267a1184e8877"
+ },
+ "validation": {
+  "role": "val_select",
+  "metric": "macro_f1",
+  "every_updates": 140,
+  "history": [
+   {
+    "update": 140,
+    "val_select": {
+     "acc": 0.9546666666666667,
+     "macro_f1": 0.9542664457992751,
+     "non_tum_macro_f1": 0.9547112246120033,
+     "balanced_acc": 0.9541075413486806,
+     "tum_recall": 0.9767171129220024,
+     "tum_precision": 0.9260485651214128,
+     "tum_f1": 0.9507082152974504,
+     "tum_ap": 0.9918352039699609,
+     "nll": 0.1426977667372618,
+     "brier": 0.06850978028985864,
+     "ece15": 0.004023343660085055,
+     "per_class_f1": [
+      0.9865399841646872,
+      0.9937007874015747,
+      0.9623059866962306,
+      0.9752999294283698,
+      0.9538171536286523,
+      0.9441624365482234,
+      0.9342230695900858,
+      0.8876404494382022,
+      0.9507082152974504
+     ],
+     "errors": {
+      "nontum_to_tum": 67,
+      "norm_to_tum": 25,
+      "tum_to_norm": 8
+     },
+     "n": 6000,
+     "sample_order_hash": "850cff26ee77e84c3159121b3ed13086aa9ff0025364c2ecc87ef6736d166eae"
+    },
+    "lr": 0.00020999999999999998,
+    "train_loss": 0.14376159012317657
+   }
+  ],
+  "best_update": 140,
+  "lr_checks": [
+   [
+    0,
+    1.4999999999999998e-06
+   ],
+   [
+    139,
+    0.00020999999999999998
+   ],
+   [
+    199,
+    0.0003
+   ],
+   [
+    200,
+    0.0003
+   ]
+  ]
+ },
+ "exposure": {
+  "item_trace_digest": "ae9adfcdc55ea162829ef1ce99b22c99af7b7022837fe3832b4cdf9fa675250c",
+  "augment_trace_digest": "28f58e67c6d318eada490c239f8da8629d6b053ad85dc51c09c5f810241222da",
+  "mixup_trace_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tum_exposure": {
+   "n": 50,
+   "total": 106,
+   "min": 2,
+   "max": 3
+  },
+  "total_exposure": 16704,
+  "discarded": {
+   "per_pass": [
+    50,
+    50
+   ],
+   "total": 100,
+   "digest": "6466d99b6c3bd639e4bdfcad4a33f4bba336bf5d8248b4af45ebadaf93218988"
+  }
+ },
+ "artifacts": {},
+ "assessments": [],
+ "config": {
+  "opt": "adamw",
+  "lr": 0.0003,
+  "wd": 0.0001,
+  "sched": "cosine_warmup",
+  "aug": "flip_rot",
+  "batch_size": 64,
+  "total_updates": 4200,
+  "ckpt_rule": "best_val_select_macro_f1",
+  "protocol_id": "P2",
+  "head": "linear",
+  "pretrained": true
+ },
+ "failure": {
+  "reason": "amp_overflow_skip",
+  "update": 260,
+  "scale_before": 65536.0
+ }
+}
