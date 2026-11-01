@@ -25,6 +25,17 @@ def amp_skip_cap(path=AMP_SKIP_POLICY):
     return check_amp_skip_cap(read_json(path)["max_skips"])
 
 
+def amp_skip_policy_caps(path=AMP_SKIP_POLICY):
+    """본 결과로 인정하는 상한 값들: 정책 파일의 현재 값과 history에 기록된 값. 파일이 없으면 {0}.
+    --max-amp-skips로 실측한 다른 값(예: 50)의 run은 여기에 없어서 validate에서 걸린다."""
+    if not os.path.exists(path):
+        return {0}
+    pol = read_json(path)
+    caps = {check_amp_skip_cap(pol["max_skips"])}
+    caps.update(check_amp_skip_cap(h["max_skips"]) for h in pol.get("history", []))
+    return caps
+
+
 def check_amp_skip_cap(value):
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ValueError(f"max_skips must be an integer >= 0, got {value!r}")

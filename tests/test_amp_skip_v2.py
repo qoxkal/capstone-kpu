@@ -11,7 +11,7 @@ import unittest
 import v2_fixtures as F
 import v2_records as R
 
-from v2.config import AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap, load_protocol
+from v2.config import AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, amp_skip_policy_caps, check_amp_skip_cap, load_protocol
 from v2.results import validate_run
 
 
@@ -75,6 +75,17 @@ class RecordCheck(unittest.TestCase):
 
     def test_over_cap_fails(self):
         self.assertTrue(any("max_skips" in e for e in validate_run(self.skipped_record(3, max_skips=2))))
+
+    def test_measurement_cap_rejected(self):
+        """상한 50으로 실측한 run은 (skip이 0번이어도) 본 결과로 통과하지 못한다."""
+        self.assertNotIn(50, amp_skip_policy_caps())
+        for n in (0, 3):
+            rec = self.skipped_record(n, max_skips=50)
+            self.assertTrue(any("max_skips" in e and "policy" in e for e in validate_run(rec)))
+
+    def test_policy_values_accepted(self):
+        for cap in amp_skip_policy_caps():
+            self.assertEqual(validate_run(self.skipped_record(0, max_skips=cap)), [])
 
     def test_attempted_must_add_up(self):
         rec = self.skipped_record(2)
