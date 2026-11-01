@@ -10,6 +10,7 @@ import math
 import os
 import time
 
+from v2.config import amp_skip_policy_caps
 from v2.ids import CONDITIONS, METHODS, SAMPLE_SOURCES, check_finite_tree, read_json, sha256_json, write_json
 
 SCHEMA = 2
@@ -107,6 +108,20 @@ def validate_run(rec):
         check_finite_tree(rec)
     except ValueError as x:
         e.append(str(x))
+    if rec["status"] in ("trained", "evaluated"):
+        p = rec["protocol"]
+        if p["attempted_steps"] != p["successful_updates"] + p["skipped_steps"]:
+            e.append("protocol.attempted_steps must equal successful_updates + skipped_steps")
+        s = rec["provenance"].get("amp_skips")
+        if isinstance(s, dict) and s.get("max_skips") not in amp_skip_policy_caps():
+            # 해시 밖 값이라, 실측용 상한(--max-amp-skips)으로 돌린 run이 본 결과에 섞이는 것을 여기서 막는다
+            e.append("provenance.amp_skips.max_skips is not a value in configs/amp_skip_policy.json (measurement run?)")
+        if p["skipped_steps"]:  # AMP skip을 허용한 run은 어느 update에서 몇 번 건너뛰었는지 남아 있어야 한다
+            s = rec["provenance"].get("amp_skips")
+            if not isinstance(s, dict) or not isinstance(s.get("updates"), list) or len(s["updates"]) != p["skipped_steps"]:
+                e.append("skipped_steps > 0 needs provenance.amp_skips.updates with one entry per skip")
+            elif p["skipped_steps"] > s.get("max_skips", -1):
+                e.append("skipped_steps exceeds provenance.amp_skips.max_skips")
     if run_uid(rec) != rec["run_uid"]:
         e.append("run_uid does not match the record's identity fields")
     if experiment_key(rec) != rec["experiment_key"]:

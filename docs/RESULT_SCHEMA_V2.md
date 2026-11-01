@@ -16,7 +16,7 @@ legacy(schema 1) 레코드는 그대로 읽으며 없는 정보를 추론해 채
 | `data` | `data_version`, `pool_manifest_hash`, `subset_id`, `condition_manifest_hash`, `val_roles_hash`, `eval_manifest_hashes{val_select,val_cal,val_feedback,test}` |
 | `treatment` | `label`(A, B_x4, C_x4, D_x4), `sample_source`, `exposure`, `plan_hash`, `mixup`, `gen_version`, `gen_manifest_hash`, `gen_binding_hash`, `loss_params`, `weight_basis` |
 | `protocol` | `protocol_id`, `protocol_hash`, `budget_type="updates"`, `total_updates`, `successful_updates`, `attempted_steps`, `skipped_steps`, `checkpoints{best,last}`, `seed_policy` |
-| `provenance` | code revision·dirty diff 해시, Python·torch·NumPy·CUDA·cuDNN, device, AMP, deterministic 설정, 가중치 SHA256, 초기 state 해시 |
+| `provenance` | code revision·dirty diff 해시, Python·torch·NumPy·CUDA·cuDNN, device, AMP, deterministic 설정, 가중치 SHA256, 초기 state 해시, `amp_skips`(`max_skips`: 허용 상한, `source`: 값을 읽은 곳, `updates`: AMP skip이 난 update 번호. skip이 없으면 빈 목록. `skipped_steps > 0`인 trained 레코드는 이 목록 길이가 `skipped_steps`와 같아야 함) |
 | `validation` | `history`(140 update마다 val_select 지표, ARCE면 gamma 요약), `best_update`, lr 확인점 |
 | `exposure` | item·증강·Mixup trace digest, TUM 노출 요약, drop_last로 버린 항목 수·digest |
 | `artifacts.private` | 비공개 파일 이름 → SHA256 (경로는 넣지 않음) |
