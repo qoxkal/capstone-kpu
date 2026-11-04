@@ -27,7 +27,7 @@ jobs:
         run: >
           python -m unittest -v test_splits test_data_v2 test_generated_manifest_v2 test_exposure_plan
           test_metrics_v2 test_calibrate_v2 test_results_v2 test_collect_v2 test_selection_v2 test_stats_v2
-          test_dashboard_v2 test_training_v2.Schedule
+          test_dashboard_v2 test_training_v2.Schedule test_stain_v2
 
   torch-smoke:
     runs-on: ubuntu-latest
@@ -44,4 +44,4 @@ jobs:
           python -m pip install -r requirements-test.txt
       - name: 학습 계약·null test (작은 CPU 모델, 합성 이미지)
         working-directory: tests
-        run: python -m unittest -v test_training_v2 test_null_v2
+        run: python -m unittest -v test_training_v2 test_null_v2 test_stain_v2

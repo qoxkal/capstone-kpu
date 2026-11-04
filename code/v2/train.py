@@ -28,9 +28,9 @@ elif _CODE not in sys.path:
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from v2.augment import apply_fliprot, apply_mixup, sample_fliprot, sample_mixup  # noqa: E402
+from v2.augment import apply_fliprot, apply_mixup, apply_stain, sample_fliprot, sample_mixup, sample_stain  # noqa: E402
 from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap,  # noqa: E402
-                       derive_seed, is_fixture, load_protocol, lr_factor, validation_points,
+                       derive_seed, is_fixture, load_protocol, lr_factor, stain_config, validation_points,
                        verified_weight_sha256)
 from v2.data import EvalImages, ImageStore, PlanImages, build_cache  # noqa: E402
 from v2.ids import (CONDITIONS, METHODS, NUM_CLASSES, TUM, check_subset_id, scientific_condition,  # noqa: E402
@@ -97,8 +97,10 @@ def git_info(no_git=False):
         return dict(code_revision=None, code_dirty=None, dirty_diff_hash=None)
 
 
-def to_input(x_u8, mean, std, device):
+def to_input(x_u8, mean, std, device, stain_params=None):
     x = torch.from_numpy(np.ascontiguousarray(x_u8)).to(device).permute(0, 3, 1, 2).float().div_(255.0)
+    if stain_params is not None:  # P2-sj / P2-cos-sj 학습에서만. 평가(predict)는 항상 None
+        x = apply_stain(x, stain_params)
     return (x - mean) / std
 
 
@@ -198,7 +200,9 @@ def main(argv=None):
                       total_updates=int(protocol["budget"]["total_updates"]), successful_updates=0, attempted_steps=0,
                       skipped_steps=0, checkpoints={},
                       seed_policy=dict(seed=int(a.seed), derivation=protocol["seed_policy"]["derivation"],
-                                       streams=stream_seeds(a.seed))),
+                                       streams=dict(stream_seeds(a.seed),
+                                                    **({"stain": derive_seed(a.seed, "stain")}
+                                                       if stain_config(protocol) is not None else {})))),
         provenance=dict(gi, python=platform.python_version(), torch=torch.__version__,
                         numpy=np.__version__, cuda=torch.version.cuda,
                         cudnn=torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None,
@@ -254,6 +258,8 @@ def main(argv=None):
     bs, ebs = int(protocol["batch_size"]), int(protocol["eval_batch_size"])
     sampler = PlanSampler(len(rows), bs, derive_seed(a.seed, "shuffle"))
     aug_gen, mix_gen = numpy_stream(a.seed, "augment"), numpy_stream(a.seed, "mixup")
+    stain = stain_config(protocol)
+    stain_gen = numpy_stream(a.seed, "stain") if stain is not None else None
     trace = ExposureTrace()
     st = dict(u=0, attempted=0, skipped=0, skip_updates=[], best_update=None, best_f1=-1.0, history=[],
               feedback_log=[], lrs=[])
@@ -269,6 +275,8 @@ def main(argv=None):
         sampler.load_state_dict(ck["sampler"])
         set_generator_state(aug_gen, ck["aug_gen"])
         set_generator_state(mix_gen, ck["mix_gen"])
+        if stain_gen is not None:
+            set_generator_state(stain_gen, ck["stain_gen"])
         trace.load_state_dict(ck["trace"])
         loss.load_state_dict(ck["loss"])
         st = ck["st"]
@@ -288,7 +296,9 @@ def main(argv=None):
         items = sampler.next_batch()
         x_u8, y = plan_imgs.batch(items)
         params = sample_fliprot(aug_gen, len(items), protocol["augment"]["hflip"], protocol["augment"]["vflip"])
-        x = apply_fliprot(to_input(x_u8, mean, std, device), params)
+        sp = (sample_stain(stain_gen, len(items), float(stain["sigma"]), float(stain["bias"]), float(stain["p"]))
+              if stain is not None else None)
+        x = apply_fliprot(to_input(x_u8, mean, std, device, sp), params)
         yt = torch.from_numpy(y).to(device)
         soft, lam, perm = None, None, None
         if a.mixup:
@@ -347,6 +357,7 @@ def main(argv=None):
             torch.save(dict(run_uid=rec["run_uid"], model=model.state_dict(), optimizer=opt.state_dict(),
                             scaler=scaler.state_dict(), sampler=sampler.state_dict(),
                             aug_gen=generator_state(aug_gen), mix_gen=generator_state(mix_gen),
+                            stain_gen=generator_state(stain_gen) if stain_gen is not None else None,
                             trace=trace.state_dict(), loss=loss.state_dict(), st=st, best_state=best_state),
                        state_path + ".tmp")
             os.replace(state_path + ".tmp", state_path)
