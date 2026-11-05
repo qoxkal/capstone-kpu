@@ -1,4 +1,4 @@
-"""HED stain jitter (P2-sj / P2-cos-sj): 변환식, 파라미터 스트림, 프로토콜 검사, 학습기 연결."""
+"""HED stain jitter (P2-cos-sj-light / -strong): 변환식, 파라미터 스트림, 프로토콜 검사, 학습기 연결."""
 import copy
 import json
 import os
@@ -75,47 +75,46 @@ class Sampling(unittest.TestCase):
 
 
 class Protocols(unittest.TestCase):
+    FILES = {"P2-cos-sj-light": ("protocol_p2_cos_sj_light.json", 0.05), "P2-cos-sj-strong": ("protocol_p2_cos_sj_strong.json", 0.10)}
+
     def path(self, name):
         return os.path.join(F.ROOT, "configs", name)
 
-    def filled(self, name):
-        p = F.jload(self.path(name))
-        p["augment"]["stain"].update({k: STAIN[k] for k in ("sigma", "bias", "p")})
-        return p
-
-    def test_sj_files_refuse_null_values(self):
-        for name in ("protocol_p2_sj.json", "protocol_p2_cos_sj.json"):
-            with self.assertRaisesRegex(ValueError, "null"):
-                load_protocol(self.path(name))
-
-    def test_sj_equals_base_except_stain(self):
-        for base, sj, pid in (("protocol_p2.json", "protocol_p2_sj.json", "P2-sj"),
-                              ("protocol_p2_cos.json", "protocol_p2_cos_sj.json", "P2-cos-sj")):
-            b, s = F.jload(self.path(base)), self.filled(sj)
-            validate_protocol(s)
+    def test_sj_files_load_and_equal_p2cos_except_stain(self):
+        b = F.jload(self.path("protocol_p2_cos.json"))
+        self.assertEqual(set(self.FILES), set(SJ_HEADS))
+        for pid, (name, sigma) in self.FILES.items():
+            s, _ = load_protocol(self.path(name))
             self.assertEqual(s["protocol_id"], pid)
             self.assertEqual(s["model"]["head"], SJ_HEADS[pid][0])
+            self.assertEqual((s["augment"]["stain"]["sigma"], s["augment"]["stain"]["bias"], s["augment"]["stain"]["p"]),
+                             (sigma, 0.0, 1.0))
             s2 = copy.deepcopy(s)
             del s2["augment"]["stain"]
             s2["protocol_id"] = b["protocol_id"]
             s2["seed_policy"]["streams"] = b["seed_policy"]["streams"]
             self.assertEqual(semantic_hash(s2), semantic_hash(b))  # 설명 말고는 stain만 다름
 
+    def test_light_and_strong_hashes_differ(self):
+        h = {load_protocol(self.path(n))[1] for n, _ in self.FILES.values()}
+        self.assertEqual(len(h), 2)
+
     def test_rules(self):
-        base = F.jload(self.path("protocol_p2.json"))
+        base = F.jload(self.path("protocol_p2_cos.json"))
         bad = copy.deepcopy(base)
         bad["augment"]["stain"] = dict(STAIN)
-        with self.assertRaises(ValueError):  # P2에 stain을 넣으면 거부
+        with self.assertRaises(ValueError):  # P2-cos에 stain을 넣으면 거부
             validate_protocol(bad)
-        sj = self.filled("protocol_p2_sj.json")
-        for k, v in (("sigma", 0), ("sigma", 1.5), ("bias", -0.1), ("p", 0), ("p", True), ("method", "macenko")):
+        sj = F.jload(self.path("protocol_p2_cos_sj_light.json"))
+        for k, v in (("sigma", 0), ("sigma", 1.5), ("sigma", None), ("bias", -0.1), ("p", 0), ("p", True),
+                     ("method", "macenko")):
             b = copy.deepcopy(sj)
             b["augment"]["stain"][k] = v
             with self.assertRaises(ValueError, msg=f"{k}={v}"):
                 validate_protocol(b)
         b = copy.deepcopy(sj)
         del b["augment"]["stain"]
-        with self.assertRaises(ValueError):  # P2-sj에 stain이 없으면 거부
+        with self.assertRaises(ValueError):  # sj 프로토콜에 stain이 없으면 거부
             validate_protocol(b)
         b = copy.deepcopy(sj)
         b["seed_policy"]["streams"].remove("stain")
@@ -123,6 +122,10 @@ class Protocols(unittest.TestCase):
             validate_protocol(b)
         b = copy.deepcopy(sj)
         b["optimizer"]["lr"] = 0.001  # P2 고정값은 그대로 강제
+        with self.assertRaises(ValueError):
+            validate_protocol(b)
+        b = copy.deepcopy(sj)
+        b["model"]["head"] = "linear"  # 분류층도 P2-cos와 같아야 함
         with self.assertRaises(ValueError):
             validate_protocol(b)
 

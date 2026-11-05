@@ -43,7 +43,7 @@
 | `sample_source` | `orig`(원본 반복) / `gen`(생성본). A/B/C/D는 method를 덮어쓰지 않고 `sample_source`·`exposure`·`mixup`에서 표시 |
 | `exposure` | 1, 2, 4, 10, 20 (TUM 항목 수 = k × 원본 수) |
 | `subset_id` | `r011`(전달본 순서), `r101`–`r105`. `balanced_1000`은 `pool1000`(공통 참조선 한 벌) |
-| `protocol_id` | `P2`, `P2-cos`, stain jitter를 더한 `P2-sj`, `P2-cos-sj`. 값을 바꾸면 새 id를 만든다. 테스트 전용은 `FIXTURE-...`(results/에 쓰지 않음) |
+| `protocol_id` | `P2`, `P2-cos`, stain jitter를 더한 `P2-cos-sj-light`(sigma 0.05), `P2-cos-sj-strong`(sigma 0.10). 값을 바꾸면 새 id를 만든다. 테스트 전용은 `FIXTURE-...`(results/에 쓰지 않음) |
 | 예산 | `total_updates`=4200 (schema 2는 epochs를 쓰지 않음) |
 | 결과 식별 | `run_uid`(학습 정체성 해시), `experiment_key`(코드 상태 제외). 같은 experiment_key의 다른 run은 audit replicate |
 

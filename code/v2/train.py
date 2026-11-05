@@ -353,7 +353,7 @@ def main(argv=None):
                 best_state = copy.deepcopy({k_: v.detach().cpu() for k_, v in model.state_dict().items()})
             log.write(json.dumps(dict(update=st["u"], val_macro_f1=vm["macro_f1"], val_tum_f1=vm["tum_f1"])) + "\n")
             log.flush()
-            print(f"[v2] update {st['u']}/{T} lr={lr:.2e} val_select macroF1={vm['macro_f1']:.4f} TUM F1={vm['tum_f1']:.4f}", flush=True)
+            print(f"[v2] update {st['u']}/{T} lr={lr:.2e} train_loss={float(lval.item()):.4f} val_select macroF1={vm['macro_f1']:.4f} TUM F1={vm['tum_f1']:.4f}", flush=True)
             torch.save(dict(run_uid=rec["run_uid"], model=model.state_dict(), optimizer=opt.state_dict(),
                             scaler=scaler.state_dict(), sampler=sampler.state_dict(),
                             aug_gen=generator_state(aug_gen), mix_gen=generator_state(mix_gen),

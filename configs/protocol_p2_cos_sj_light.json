@@ -1,11 +1,11 @@
 {
- "protocol_id": "P2-sj",
- "description": "P2와 같고 학습 증강에 HED stain jitter(Tellez et al. 2019)만 더한다. 기준 조건은 같은 시드의 P2 run. sigma·bias·p는 논문 확인 후 PR로 채운다 (null이면 학습이 시작되지 않음). 값을 바꾸면 새 protocol_id를 만든다.",
+ "protocol_id": "P2-cos-sj-light",
+ "description": "P2-cos와 같고 학습 증강에 HED stain jitter(Tellez et al. 2019)만 더한다 (sigma 0.05, bias 0, p 1). 기준 조건은 같은 시드의 P2-cos run. 값은 예시 그림 육안 점검(변형 오류 확인) 후 정한 예비 비교 후보이며, 논문 값을 그대로 옮긴 것이 아니다. 값을 바꾸면 새 protocol_id를 만든다.",
  "model": {
   "arch": "resnet18",
   "pretrained": "IMAGENET1K_V1",
-  "head": "linear",
-  "logit_scale": null,
+  "head": "cosine",
+  "logit_scale": 30.0,
   "weights_sha256": null,
   "notes": "확인된 가중치 해시는 configs/verified_weights.json에 둔다 (resnet18-f37072fd.pth, 46,830,571 B, SHA256 f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec, 현아·보민·철민 각자 확인 10/29). 프로토콜 해시를 바꾸지 않도록 여기에는 null로 둔다. 학습(code/v2/train.py)과 검사(tools/validate.py)가 그 파일과 대조해 다르면 중단·실패한다."
  },
@@ -34,9 +34,9 @@
   ],
   "stain": {
    "method": "hed",
-   "sigma": null,
-   "bias": null,
-   "p": null,
+   "sigma": 0.05,
+   "bias": 0.0,
+   "p": 1.0,
    "notes": "이미지마다 p 확률로 적용. H·E·D 성분마다 alpha~U(1-sigma,1+sigma), beta~U(-bias,bias). 별도 시드 스트림 stain을 써서 뒤집기·회전·배치 순서는 기준 run과 같다. 학습에만 적용하고 평가에는 적용하지 않는다."
   }
  },

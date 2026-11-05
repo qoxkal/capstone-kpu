@@ -96,8 +96,9 @@ P2_FIXED = {
     "mixup.alpha": 0.2,
 }
 P2_HEADS = {"P2": ("linear", None), "P2-cos": ("cosine", 30.0)}
-# stain jitter 프로토콜: P2/P2-cos 고정값은 그대로 지키고 augment.stain만 더한다 (configs/protocol_p2*_sj.json).
-SJ_HEADS = {"P2-sj": ("linear", None), "P2-cos-sj": ("cosine", 30.0)}
+# stain jitter 프로토콜: P2-cos 고정값은 그대로 지키고 augment.stain만 더한다 (configs/protocol_p2_cos_sj_*.json).
+# light = sigma 0.05, strong = sigma 0.10 (bias 0, p 1). 값을 바꾸면 새 id를 만든다.
+SJ_HEADS = {"P2-cos-sj-light": ("cosine", 30.0), "P2-cos-sj-strong": ("cosine", 30.0)}
 STAIN_METHODS = ("hed",)
 REQUIRED_PROTOCOL = ["protocol_id", "model", "input", "augment", "optimizer", "batch_size", "drop_last",
                      "budget", "schedule", "amp", "validation", "checkpoint", "drw", "losses", "mixup",
@@ -195,10 +196,10 @@ def validate_protocol(p):
         if bad:
             raise ValueError(f"{pid} must keep the frozen values; differs at {bad}")
     elif not str(pid).startswith("FIXTURE"):
-        raise ValueError("protocol_id must be P2, P2-cos, P2-sj, P2-cos-sj or start with FIXTURE (tests only)")
+        raise ValueError(f"protocol_id must be P2, P2-cos, {', '.join(SJ_HEADS)} or start with FIXTURE (tests only)")
     st = stain_config(p)
     if pid in P2_HEADS and st is not None:
-        raise ValueError(f"{pid} has no stain jitter; use {pid}-sj")
+        raise ValueError(f"{pid} has no stain jitter; use one of {list(SJ_HEADS)}")
     if pid in SJ_HEADS and st is None:
         raise ValueError(f"{pid} needs augment.stain")
     if st is not None:
