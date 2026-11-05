@@ -53,6 +53,7 @@ def get_args():
     return p.parse_args()
 
 
+@torch.no_grad()
 def predict_shifted(model, ev, params, mean, std, device, amp, bs):
     """predict와 같되 배치마다 고정된 stain 파라미터(이미지 순서대로)를 입힌다."""
     on, al, be = params
