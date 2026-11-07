@@ -2,8 +2,9 @@
   "hyeona": {
     "name": "현아",
     "role": "손실 함수 (CE, Weighted CE, CB) · v2 데이터 환경",
-    "updated": "2026-11-02",
+    "updated": "2026-11-08",
     "done": [
+      "[cosine] WCE·CB × base/light/strong × 5시드: 학습 30개 및 검증 3종 평가 완료. 원래 val 성적과 run.json 대조 완료. reports/hyeona/stain_jitter_20261107 참고 (최종 test 아님)",
       "[v2] WCE·CB 본 학습 10개 완료 (TUM 50장, 부분집합 r101, 시드 11~55). 학습만 끝난 기록이고 test는 열지 않음 (PR #12)",
       "[v2] fp16 skip 상한 10 확정에 필요한 실측 (10개 run, 관찰 최대 4회)",
       "[v2] 데이터 환경 (manifest, 점검 도구)과 TUM 50·200장 CE 기준선",
@@ -13,9 +14,8 @@
     ],
     "running": [],
     "next": [
-      "stain jitter, RandAugment 제안 정리 (회의와 교수님 논의 뒤 결정)",
-      "RandAugment 변형별 민감도 확인 결과 읽기",
-      "평가 지표 논의 (recall을 주 지표로 쓸지)와 선택 잠금 뒤 test 평가"
+      "팀과 최종 선택·평가 데이터 사용 기준 정리",
+      "공통 환경 재현용 결과·설정 전달 및 보고서 정리"
     ]
   },
   "cheolmin": {
