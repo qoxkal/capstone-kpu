@@ -4,7 +4,7 @@
   - val_select_cs : 같은 6,000장에 HED 색 변화를 고정 시드로 한 번 입힌 것 (색 변화 val, 기본 sigma 0.20, bias 0)
   - ext_val       : 공식 test(출처가 다름)의 절반 3,587장 (make_split.py의 ext_split.json, 추가 val)
 ext_test(나머지 절반)는 읽지 않는다. 이미지 캐시도 ext_val 번호만으로 만든다.
-결과는 run.json을 고치지 않고 --out 폴더에 run별 JSON과 summary.csv로만 쓴다 (서버 /data/$USER/... 에 둘 것).
+결과는 run.json을 고치지 않고 --out 폴더에 run별 JSON, per_run.csv, logits/<run_id>.npz(앙상블용)로만 쓴다 (서버 /data/$USER/... 에 둘 것).
 GPU 노드의 job 안에서만 실행한다 (master 노드 금지). 사용 예는 extval.sbatch.
 """
 import argparse
@@ -121,15 +121,20 @@ def main():
                    color_shift_val=cs_info)
         evals = [("val_select", sets["val_select"], None), ("val_select_cs", sets["val_select"], cs_params),
                  ("ext_val", sets["ext_val"], None)]
+        zs = {}
         for name, ev, shift in evals:
             bs = int(protocol["eval_batch_size"])
             z = (predict(model, ev, mean, std, device, amp, bs) if shift is None
                  else predict_shifted(model, ev, shift, mean, std, device, amp, bs))
             met = compute_metrics(z, ev.labels, sample_ids=ev.ids)
+            zs[name], zs[name + "__labels"] = z.astype(np.float32), np.asarray(ev.labels, dtype=np.int16)
             out[name] = {k: float(met[k]) for k in KEYS}
             rows.append(dict(run_id=rec["run_id"], method=rec["method"], protocol=pid, seed=rec["seed"], split=name, **out[name]))
         with open(os.path.join(a.out, rec["run_id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(out, f, indent=1)
+        # 앙상블용 유효 logit (서버 --out 폴더에만 둠. *.npz는 저장소에 올리지 않는다)
+        os.makedirs(os.path.join(a.out, "logits"), exist_ok=True)
+        np.savez_compressed(os.path.join(a.out, "logits", rec["run_id"] + ".npz"), **zs)
         print(f"[ok] {rec['run_id']}: TUM F1 val_select {out['val_select']['tum_f1']:.4f} | "
               f"val_select_cs {out['val_select_cs']['tum_f1']:.4f} | ext_val {out['ext_val']['tum_f1']:.4f}", flush=True)
     with open(os.path.join(a.out, "per_run.csv"), "w", newline="", encoding="utf-8") as f:
