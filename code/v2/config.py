@@ -96,10 +96,37 @@ P2_FIXED = {
     "mixup.alpha": 0.2,
 }
 P2_HEADS = {"P2": ("linear", None), "P2-cos": ("cosine", 30.0)}
+# stain jitter 프로토콜: P2-cos 고정값은 그대로 지키고 augment.stain만 더한다 (configs/protocol_p2_cos_sj_*.json).
+# light = sigma 0.05, strong = sigma 0.10 (bias 0, p 1). 값을 바꾸면 새 id를 만든다.
+SJ_HEADS = {"P2-cos-sj-light": ("cosine", 30.0), "P2-cos-sj-strong": ("cosine", 30.0)}
+STAIN_METHODS = ("hed",)
 REQUIRED_PROTOCOL = ["protocol_id", "model", "input", "augment", "optimizer", "batch_size", "drop_last",
                      "budget", "schedule", "amp", "validation", "checkpoint", "drw", "losses", "mixup",
                      "seed_policy", "eval_batch_size"]
 SEED_STREAMS = ("init", "shuffle", "augment", "mixup")
+SJ_SEED_STREAMS = SEED_STREAMS + ("stain",)
+
+
+def stain_config(p):
+    """augment.stain이 있으면 그 dict, 없으면 None. 값 검사는 validate_protocol에서 한다."""
+    return p.get("augment", {}).get("stain")
+
+
+def _check_stain(st):
+    if not isinstance(st, dict) or st.get("method") not in STAIN_METHODS:
+        raise ValueError(f"augment.stain.method must be one of {STAIN_METHODS}")
+    for k in ("sigma", "bias", "p"):
+        v = st.get(k)
+        if v is None:
+            raise ValueError(f"augment.stain.{k} is null: 논문 확인 후 값을 정해 채운다 (추측해서 넣지 않음)")
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise ValueError(f"augment.stain.{k} must be a number")
+    if not 0 < st["sigma"] < 1:
+        raise ValueError("augment.stain.sigma must be in (0, 1)")
+    if not 0 <= st["bias"] < 1:
+        raise ValueError("augment.stain.bias must be in [0, 1)")
+    if not 0 < st["p"] <= 1:
+        raise ValueError("augment.stain.p must be in (0, 1]")
 
 
 def get_path(d, dotted):
@@ -154,7 +181,8 @@ def validate_protocol(p):
         raise ValueError("cosine head needs model.logit_scale")
     if p["model"]["head"] == "linear" and p["model"].get("logit_scale") is not None:
         raise ValueError("linear head must have logit_scale null")
-    if pid in P2_HEADS:
+    heads = dict(P2_HEADS, **SJ_HEADS)
+    if pid in heads:
         bad = []
         for k, v in P2_FIXED.items():
             try:
@@ -162,15 +190,23 @@ def validate_protocol(p):
                     bad.append(k)
             except KeyError:
                 bad.append(k)
-        head, s = P2_HEADS[pid]
+        head, s = heads[pid]
         if p["model"]["head"] != head or (s is not None and not _same(p["model"]["logit_scale"], s)):
             bad.append("model.head/logit_scale")
         if bad:
             raise ValueError(f"{pid} must keep the frozen values; differs at {bad}")
     elif not str(pid).startswith("FIXTURE"):
-        raise ValueError("protocol_id must be P2, P2-cos or start with FIXTURE (tests only)")
-    if set(p["seed_policy"].get("streams", [])) != set(SEED_STREAMS):
-        raise ValueError(f"seed_policy.streams must be {SEED_STREAMS}")
+        raise ValueError(f"protocol_id must be P2, P2-cos, {', '.join(SJ_HEADS)} or start with FIXTURE (tests only)")
+    st = stain_config(p)
+    if pid in P2_HEADS and st is not None:
+        raise ValueError(f"{pid} has no stain jitter; use one of {list(SJ_HEADS)}")
+    if pid in SJ_HEADS and st is None:
+        raise ValueError(f"{pid} needs augment.stain")
+    if st is not None:
+        _check_stain(st)
+    streams = SJ_SEED_STREAMS if st is not None else SEED_STREAMS
+    if set(p["seed_policy"].get("streams", [])) != set(streams):
+        raise ValueError(f"seed_policy.streams must be {streams}")
     return p
 
 
@@ -205,7 +241,7 @@ def validation_points(total, every):
 
 def derive_seed(seed, stream):
     """학습 시드에서 스트림별 시드를 만든다. Python hash()는 실행마다 달라서 쓰지 않는다."""
-    if stream not in SEED_STREAMS and not stream.startswith("aux:"):
+    if stream not in SJ_SEED_STREAMS and not stream.startswith("aux:"):
         raise ValueError(f"unknown seed stream {stream!r}")
     h = hashlib.sha256(f"pathmnist-v2:{int(seed)}:{stream}".encode()).digest()
     return int.from_bytes(h[:8], "big") & ((1 << 63) - 1)

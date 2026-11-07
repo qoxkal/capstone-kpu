@@ -28,6 +28,60 @@ def apply_fliprot(x, params):
     return out
 
 
+# ---------------------------------------------------------------- HED stain jitter (Tellez et al. 2019)
+# P2-sj / P2-cos-sj 전용. RGB를 H(헤마톡실린)·E(에오신)·D 염색 성분으로 나눠 성분마다 h' = alpha*h + beta로 바꾼 뒤 RGB로 되돌린다.
+# 변환 행렬과 OD 정규화는 skimage.color.rgb2hed / hed2rgb와 같다 (tests/test_stain_v2.py에서 대조).
+# 단 skimage는 염색 성분을 0 이상으로 자르는데, 여기서는 자르지 않는다: alpha=1, beta=0이면 입력이 그대로 나와야
+# 기준 조건과의 차이가 jitter 하나뿐이 된다 (자르면 jitter 0에서도 일부 픽셀 색이 바뀜).
+# 파라미터는 별도 NumPy 스트림 "stain"에서 뽑아, 같은 시드의 기준(P2/P2-cos)과 뒤집기·회전·배치 순서가 같게 유지된다.
+RGB_FROM_HED = np.array([[0.65, 0.70, 0.29],
+                         [0.07, 0.99, 0.11],
+                         [0.27, 0.57, 0.78]])
+HED_FROM_RGB = np.linalg.inv(RGB_FROM_HED)
+_EPS = 1e-6
+_LOG_ADJUST = np.log(_EPS)  # skimage와 같은 정규화 (음수)
+
+
+def sample_stain(gen, batch, sigma, bias, p):
+    """이미지마다 (적용 여부, alpha(3), beta(3)). 적용 안 하는 이미지는 alpha=1, beta=0.
+    적용 여부와 무관하게 같은 개수를 뽑아 스트림 위치가 p에 따라 달라지지 않게 한다."""
+    on = gen.random(batch) < p
+    alpha = gen.uniform(1.0 - sigma, 1.0 + sigma, size=(batch, 3))
+    beta = gen.uniform(-bias, bias, size=(batch, 3))
+    alpha[~on] = 1.0
+    beta[~on] = 0.0
+    return on.astype(np.int64), alpha, beta
+
+
+def stain_jitter_np(rgb01, alpha, beta):
+    """참조 구현 (NumPy). rgb01: (H,W,3) float [0,1], alpha·beta: (3,). 반환 (H,W,3) [0,1]."""
+    rgb = np.maximum(rgb01, _EPS)
+    hed = (np.log(rgb) / _LOG_ADJUST) @ HED_FROM_RGB
+    hed = hed * alpha + beta
+    out = np.exp((hed * _LOG_ADJUST) @ RGB_FROM_HED)
+    return np.clip(out, 0.0, 1.0)
+
+
+def apply_stain(x01, params):
+    """x01: torch (B,3,H,W) float [0,1] (정규화 전). 적용하지 않는 이미지는 입력을 그대로 돌려준다."""
+    import torch
+    on, alpha, beta = params
+    dev = x01.device
+    on = torch.as_tensor(on, device=dev).bool()
+    if not on.any():
+        return x01
+    a = torch.as_tensor(alpha, device=dev, dtype=torch.float32).view(-1, 3, 1, 1)
+    b = torch.as_tensor(beta, device=dev, dtype=torch.float32).view(-1, 3, 1, 1)
+    h2r = torch.as_tensor(RGB_FROM_HED, device=dev, dtype=torch.float32)
+    r2h = torch.as_tensor(HED_FROM_RGB, device=dev, dtype=torch.float32)
+    rgb = x01.float().clamp_min(_EPS)
+    od = torch.log(rgb) / float(_LOG_ADJUST)                        # (B,3,H,W), 채널 = R,G,B
+    hed = torch.einsum("bchw,cd->bdhw", od, r2h)                   # 채널 = H,E,D
+    hed = hed * a + b
+    out = torch.exp(torch.einsum("bdhw,dc->bchw", hed * float(_LOG_ADJUST), h2r)).clamp(0.0, 1.0)
+    return torch.where(on.view(-1, 1, 1, 1), out.to(x01.dtype), x01)
+
+
 def sample_mixup(gen, batch, alpha):
     """배치당 scalar lambda ~ Beta(alpha, alpha), 배치 내 완전 순열. self pair·같은 클래스 쌍도 나올 수 있다."""
     lam = float(gen.beta(alpha, alpha))
