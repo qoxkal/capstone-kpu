@@ -27,16 +27,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "code"))
 
+from v2.ids import TUM  # noqa: E402
 from v2.metrics import compute_metrics  # noqa: E402
 
 SPLITS = ("val_select", "val_select_cs", "ext_val")
-KEYS = ["tum_f1", "tum_recall", "tum_precision", "macro_f1", "non_tum_macro_f1", "balanced_acc"]
+KEYS = ["tum_f1", "tum_recall", "tum_precision", "macro_f1", "non_tum_macro_f1", "non_tum_recall", "balanced_acc"]
 
 
 def softmax(z):
     z = z - z.max(axis=1, keepdims=True)
     e = np.exp(z)
     return e / e.sum(axis=1, keepdims=True)
+
+
+def with_non_tum(met):
+    """TUM을 뺀 8개 클래스 recall의 평균을 더한다."""
+    return dict(met, non_tum_recall=float(np.mean([r for c, r in enumerate(met["per_class_recall"]) if c != TUM])))
 
 
 def parse_group(s):
@@ -69,16 +75,16 @@ def main():
             for m in members[1:]:
                 if not np.array_equal(data[m][sp + "__labels"], labels):
                     raise SystemExit(f"[{name}] {sp}: {m}의 이미지 순서/라벨이 다릅니다")
-            singles = [compute_metrics(data[m][sp].astype(np.float64), labels) for m in members]
+            singles = [with_non_tum(compute_metrics(data[m][sp].astype(np.float64), labels)) for m in members]
             prob = np.mean([softmax(data[m][sp].astype(np.float64)) for m in members], axis=0)
-            ens = compute_metrics(np.log(np.clip(prob, 1e-12, None)), labels)
+            ens = with_non_tum(compute_metrics(np.log(np.clip(prob, 1e-12, None)), labels))
             row = dict(group=name, n_runs=len(members), split=sp)
             for k in KEYS:
                 row[f"ens_{k}"] = float(ens[k])
                 row[f"single_mean_{k}"] = statistics.mean(float(s[k]) for s in singles)
             rows.append(row)
             print(f"   {sp:<14} 앙상블 TUM recall {ens['tum_recall'] * 100:6.2f} | TUM F1 {ens['tum_f1'] * 100:6.2f} | "
-                  f"전체 recall {ens['balanced_acc'] * 100:6.2f} | macroF1 {ens['macro_f1'] * 100:6.2f}   "
+                  f"전체 recall {ens['balanced_acc'] * 100:6.2f} | TUM 외 recall {ens['non_tum_recall'] * 100:6.2f} | TUM 외 F1 {ens['non_tum_macro_f1'] * 100:6.2f} | macroF1 {ens['macro_f1'] * 100:6.2f}   "
                   f"(개별 평균 TUM recall {row['single_mean_tum_recall'] * 100:6.2f}, 전체 recall "
                   f"{row['single_mean_balanced_acc'] * 100:6.2f})", flush=True)
         with open(os.path.join(a.out, f"members_{len(rows) // len(SPLITS):02d}.json"), "w", encoding="utf-8") as f:

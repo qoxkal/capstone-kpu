@@ -28,6 +28,7 @@ from v2.config import load_protocol  # noqa: E402
 from v2.data import EvalImages, ImageStore, build_cache  # noqa: E402
 from v2.ids import read_json, sha256_file, sha256_json  # noqa: E402
 from v2.manifests import V2Manifests  # noqa: E402
+from v2.ids import TUM  # noqa: E402
 from v2.metrics import compute_metrics  # noqa: E402
 from v2.model import build_model  # noqa: E402
 from v2.train import predict, to_input  # noqa: E402
@@ -35,7 +36,7 @@ from v2.train import predict, to_input  # noqa: E402
 PROTOCOL_FILES = {"P2": "configs/protocol_p2.json", "P2-cos": "configs/protocol_p2_cos.json",
                   "P2-cos-sj-light": "configs/protocol_p2_cos_sj_light.json",
                   "P2-cos-sj-strong": "configs/protocol_p2_cos_sj_strong.json"}
-KEYS = ["tum_f1", "tum_recall", "tum_precision", "non_tum_macro_f1", "macro_f1", "balanced_acc", "acc"]
+KEYS = ["tum_f1", "tum_recall", "tum_precision", "non_tum_macro_f1", "non_tum_recall", "macro_f1", "balanced_acc", "acc"]
 
 
 def get_args():
@@ -51,6 +52,11 @@ def get_args():
     p.add_argument("--cs-bias", type=float, default=0.0)
     p.add_argument("--cs-seed", type=int, default=20261106, help="색 변화 val 고정 시드 (모든 run에 같은 변화)")
     return p.parse_args()
+
+
+def non_tum_recall(met):
+    """TUM을 뺀 8개 클래스 recall의 평균 (다른 클래스가 흔들리는지 보는 용도)."""
+    return float(np.mean([r for c, r in enumerate(met["per_class_recall"]) if c != TUM]))
 
 
 @torch.no_grad()
@@ -128,6 +134,7 @@ def main():
                  else predict_shifted(model, ev, shift, mean, std, device, amp, bs))
             met = compute_metrics(z, ev.labels, sample_ids=ev.ids)
             zs[name], zs[name + "__labels"] = z.astype(np.float32), np.asarray(ev.labels, dtype=np.int16)
+            met = dict(met, non_tum_recall=non_tum_recall(met))
             out[name] = {k: float(met[k]) for k in KEYS}
             rows.append(dict(run_id=rec["run_id"], method=rec["method"], protocol=pid, seed=rec["seed"], split=name, **out[name]))
         with open(os.path.join(a.out, rec["run_id"] + ".json"), "w", encoding="utf-8") as f:
