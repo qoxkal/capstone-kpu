@@ -40,6 +40,7 @@ class FullRunChecks(unittest.TestCase):
             rec["status"] = status
             rec["protocol"]["successful_updates"] = steps
             rec["protocol"]["skipped_steps"] = skipped
+            rec["protocol"]["attempted_steps"] = steps + skipped
             with self.assertRaisesRegex(RuntimeError, "FULL TRAIN FAIL"):
                 T.check_completion(rec, self.art, self.res)
 
