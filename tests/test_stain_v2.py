@@ -75,15 +75,17 @@ class Sampling(unittest.TestCase):
 
 
 class Protocols(unittest.TestCase):
-    FILES = {"P2-cos-sj-light": ("protocol_p2_cos_sj_light.json", 0.05), "P2-cos-sj-strong": ("protocol_p2_cos_sj_strong.json", 0.10)}
+    FILES = {"P2-cos-sj-light": ("protocol_p2_cos_sj_light.json", 0.05), "P2-cos-sj-strong": ("protocol_p2_cos_sj_strong.json", 0.10),
+             "P2-sj-strong": ("protocol_p2_sj_strong.json", 0.10)}
+    BASE = {"P2-cos-sj-light": "protocol_p2_cos.json", "P2-cos-sj-strong": "protocol_p2_cos.json", "P2-sj-strong": "protocol_p2.json"}
 
     def path(self, name):
         return os.path.join(F.ROOT, "configs", name)
 
-    def test_sj_files_load_and_equal_p2cos_except_stain(self):
-        b = F.jload(self.path("protocol_p2_cos.json"))
+    def test_sj_files_load_and_equal_base_except_stain(self):
         self.assertEqual(set(self.FILES), set(SJ_HEADS))
         for pid, (name, sigma) in self.FILES.items():
+            b = F.jload(self.path(self.BASE[pid]))
             s, _ = load_protocol(self.path(name))
             self.assertEqual(s["protocol_id"], pid)
             self.assertEqual(s["model"]["head"], SJ_HEADS[pid][0])
@@ -97,7 +99,7 @@ class Protocols(unittest.TestCase):
 
     def test_light_and_strong_hashes_differ(self):
         h = {load_protocol(self.path(n))[1] for n, _ in self.FILES.values()}
-        self.assertEqual(len(h), 2)
+        self.assertEqual(len(h), len(self.FILES))
 
     def test_rules(self):
         base = F.jload(self.path("protocol_p2_cos.json"))
