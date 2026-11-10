@@ -1,0 +1,13 @@
+pair,group,split,n_runs,ensemble_tum_ap
+WCE strong-base,base,val_select,5,0.9942093490345747
+WCE strong-base,cmp,val_select,5,0.9952311222499911
+WCE strong-base,base,val_select_cs,5,0.989263640109192
+WCE strong-base,cmp,val_select_cs,5,0.9953182983738592
+WCE strong-base,base,ext_val,5,0.9971782500470879
+WCE strong-base,cmp,ext_val,5,0.9976964917773893
+CB strong-base,base,val_select,5,0.9955979109596401
+CB strong-base,cmp,val_select,5,0.996066903859481
+CB strong-base,base,val_select_cs,5,0.9919291192168634
+CB strong-base,cmp,val_select_cs,5,0.995814474397867
+CB strong-base,base,ext_val,5,0.9964191307758513
+CB strong-base,cmp,ext_val,5,0.9970464221383812
