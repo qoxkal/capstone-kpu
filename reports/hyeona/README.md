@@ -153,4 +153,4 @@ precision 조건을 추가한 결과 중 추가 val 앙상블 예시:
 - [기존 시각화 HTML](stain_jitter_20261107/index.html) — 앙상블·판정 보정이 추가된 별도 HTML과 구분
 - [학습 시점 색 증강 구현](https://github.com/qoxkal/capstone-kpu/blob/4ada1787659c2d975fb1a3a6ba548e85720a2b64/code/v2/augment.py)
 
-추가 분석 근거는 내려받은 ensemble.csv, threshold_out_1108_p98의 selected.csv·sweep_curve.csv, 평가 JSON 30개 및 실행 로그 153588·153590·153591이다. 이 문서 커밋은 요약 문서만 추가한다. 로그·원본 예측·체크포인트는 포함하지 않는다.
+추가 분석 근거: [stain_jitter_20261107/analysis/](stain_jitter_20261107/analysis/README.md)의 CSV(ensemble, 판정 기준 탐색, 강도별 평가, AP)와 평가 JSON 30개(`results/hyeona/`) 및 실행 로그 153588·153590·153591이다. 로그·원본 예측·체크포인트는 저장소에 없다.
