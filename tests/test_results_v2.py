@@ -15,6 +15,17 @@ from v2.results import add_assessment, validate_run, write_run
 
 
 class ResultsV2(unittest.TestCase):
+    def test_balanced_softmax_registration_and_label(self):
+        from v2.ids import METHODS
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("bs_collect", os.path.join(F.ROOT, "tools", "collect.py"))
+        collector = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(collector)
+        self.assertIn("balanced_softmax", METHODS)
+        self.assertEqual(collector.method_label("balanced_softmax", 0, 0), "Balanced Softmax")
+        rec = R.base_record(method="balanced_softmax", protocol="P2-cos")
+        self.assertEqual(validate_run(rec), [])
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)

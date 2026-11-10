@@ -136,6 +136,9 @@ def main(argv=None):
     if fixture and os.path.realpath(a.results_root) == os.path.realpath(os.path.join(_REPO, "results")):
         raise SystemExit("FIXTURE runs must not write into the repository results/ folder")
     k = int(a.exposure)
+    if a.method == "balanced_softmax" and (k != 1 or a.sample_source != "orig" or a.mixup
+                                           or a.weight_basis is not None):
+        raise SystemExit("balanced_softmax uses unique counts: exposure 1, orig, no mixup or weight-basis override")
     check_subset_id(a.subset)
     if a.cond == "balanced_1000" and (k != 1 or a.sample_source != "orig" or a.mixup):
         raise SystemExit("balanced_1000 is the common reference: exposure 1, orig, no mixup")

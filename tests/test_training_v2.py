@@ -94,6 +94,50 @@ class LossesAndModel(unittest.TestCase):
         self.assertAlmostEqual(float(L(z, y, start - 1)), float(torch.nn.functional.cross_entropy(z, y)), places=6)
         self.assertAlmostEqual(float(L(z, y, start)), float(weighted_ce(z, y, L.w)), places=6)
 
+    def test_balanced_softmax_formula_gradient_and_rotation(self):
+        from v2.losses import LossAdapter
+        for head in ("linear", "cosine"):
+            p = self.proto(head)
+            for rare in (0, 6, 8):
+                counts = [1000] * 9
+                counts[rare] = 50
+                raw = torch.linspace(-0.3, 0.3, 27).reshape(3, 9).requires_grad_()
+                target = torch.tensor([rare, (rare + 1) % 9, (rare + 2) % 9])
+                loss = LossAdapter("balanced_softmax", p, counts, head)
+                z = raw * (30 if head == "cosine" else 1)
+                n = torch.tensor(counts, dtype=torch.float32)
+                # Independent probability form: n_y exp(z_y) / sum_j n_j exp(z_j).
+                q = n * torch.exp(z)
+                want = -(q[torch.arange(3), target] / q.sum(1)).log().mean()
+                got = loss(raw, target, 0)
+                torch.testing.assert_close(got, want)
+                torch.testing.assert_close(torch.autograd.grad(got, raw, retain_graph=True)[0],
+                                           torch.autograd.grad(want, raw)[0])
+                self.assertEqual(loss.params["class_counts"], counts)
+
+    def test_balanced_softmax_balanced_counts_and_input_contract(self):
+        from v2.losses import LossAdapter
+        p = self.proto("cosine")
+        raw, y = torch.randn(4, 9) * 0.1, torch.tensor([0, 3, 6, 8])
+        loss = LossAdapter("balanced_softmax", p, [1000] * 9, "cosine")
+        torch.testing.assert_close(loss(raw, y, 0), torch.nn.functional.cross_entropy(raw * 30, y))
+        for counts in ([0] + [1000] * 8, [float("nan")] * 9, [1000] * 8):
+            with self.assertRaises(ValueError):
+                LossAdapter("balanced_softmax", p, counts, "cosine")
+        with self.assertRaises(ValueError):
+            LossAdapter("balanced_softmax", p, [1000] * 9, "cosine", mixup=True)
+
+    def test_balanced_softmax_does_not_change_inference(self):
+        from v2.losses import LossAdapter
+        from v2.model import build_model
+        p = self.proto("cosine")
+        model, _ = build_model(p, 11)
+        raw = model(torch.rand(3, 3, F.SIZE, F.SIZE))
+        before = model.effective_logits(raw).detach().clone()
+        loss = LossAdapter("balanced_softmax", p, [1000] * 8 + [50], "cosine")
+        loss(raw, torch.tensor([0, 6, 8]), 0).backward()
+        torch.testing.assert_close(model.effective_logits(raw), before)
+
     def test_cosine_scale_applied_once(self):
         from v2.losses import LossAdapter
         from v2.model import build_model
@@ -164,6 +208,25 @@ class LossesAndModel(unittest.TestCase):
 
 @needs_torch
 class Resume(unittest.TestCase):
+    def test_balanced_softmax_resume_and_record(self):
+        import tempfile
+        from v2 import train
+        from v2.results import validate_run
+        from v2_records import base_record
+        tmp, deliv, man = F.fixture()
+        proto = F.fixture_protocol(tmp, head="cosine")
+        res = tempfile.mkdtemp(dir=tmp)
+        kw = dict(method="balanced_softmax", cond="tum_0050", subset="r101", seed=11)
+        full = train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=12,
+                                       artifacts_root=os.path.join(res, "full"), **kw))
+        train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=8,
+                               artifacts_root=os.path.join(res, "part"), **kw))
+        part = train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=12, resume=True,
+                                       artifacts_root=os.path.join(res, "part"), **kw))
+        self.assertEqual(full["model_hash"], part["model_hash"])
+        rec = base_record(method="balanced_softmax", protocol="P2-cos")
+        self.assertEqual(validate_run(rec), [])
+
     def test_resume_matches_uninterrupted(self):
         import tempfile
         from v2 import train

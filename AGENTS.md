@@ -25,7 +25,7 @@
 | 항목 | 값 |
 |---|---|
 | 작성자 `owner` | `hyeona`, `cheolmin`, `bomin` (폴더 이름과 같아야 함) |
-| 방법 `method` | `ce`, `wce`, `cb`, `focal`, `cbfocal`, `ldam_drw`, `arce`, `pcgrad`, `augment` / v2(schema 2)는 `ce`, `wce`, `cb`, `ce_drw`, `ldam_drw`, `arce`만 |
+| 방법 `method` | `ce`, `wce`, `cb`, `focal`, `cbfocal`, `ldam_drw`, `arce`, `pcgrad`, `augment` / v2(schema 2)는 `ce`, `wce`, `cb`, `ce_drw`, `ldam_drw`, `arce`, `balanced_softmax` |
 | 조건 `cond` | `tum_0010`, `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선 `balanced_1000` / 희소 클래스 돌리기(v2만): `adi_0050`, `back_0050`, `deb_0050`, `lym_0050`, `muc_0050`, `mus_0050`, `norm_0050`, `str_0050` (그 클래스만 50장, TUM은 `tum_0050`, exposure 1·orig만) |
 | 시드 | 가능하면 11, 22, 33, 44, 55 |
 | `ckpt_rule` | `best_val_macro_f1` |

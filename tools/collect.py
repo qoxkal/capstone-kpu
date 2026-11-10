@@ -19,7 +19,7 @@ REFERENCE = dict(opt="adamw", lr=0.0003, wd=0.0001, sched="cosine_warmup", aug="
                  batch_size=64, ckpt_rule="best_val_macro_f1")
 
 
-NAMES = {"ldam_drw": "LDAM-DRW", "arce": "ARCE", "pcgrad": "PCGrad", "augment": "Augment", "ce_drw": "CE+DRW"}
+NAMES = {"ldam_drw": "LDAM-DRW", "arce": "ARCE", "pcgrad": "PCGrad", "augment": "Augment", "ce_drw": "CE+DRW", "balanced_softmax": "Balanced Softmax"}
 
 
 def method_label(loss, beta, gamma):

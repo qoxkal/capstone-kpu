@@ -1,8 +1,9 @@
-"""v2 손실 adapter: ce, wce, cb, ce_drw, ldam_drw, arce. (Mixup soft CE는 ce에서만)
+"""v2 손실 adapter: ce, wce, cb, ce_drw, ldam_drw, arce, balanced_softmax.
 
 입력은 모델의 '원시 출력'이다. Linear head면 logit, cosine head면 cos 값.
 - CE/WCE/CB/CE+DRW/ARCE: s*raw(cosine) 또는 raw(linear)에 손실을 적용한다.
 - LDAM-DRW: cosine head 전용. 원시 cos에 margin을 뺀 뒤 내부에서 s를 곱한다 (s를 두 번 곱하지 않음).
+- Balanced Softmax: CE(s*raw + log(n), y), tau=1 고정. 평가 점수는 s*raw 그대로.
 가중치가 있는 손실은 배치 손실 = sum(w_y * CE) / sum(w_y) 로 정규화한다.
 
 출처:
@@ -16,6 +17,8 @@ import os
 import numpy as np
 import torch
 import torch.nn.functional as F
+
+from v2.ids import METHODS, NUM_CLASSES
 
 _CODE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEIGHTED = ("wce", "cb", "ce_drw", "ldam_drw", "arce")
@@ -53,7 +56,7 @@ def weighted_ce(logits, target, w):
 
 class LossAdapter:
     def __init__(self, method, protocol, counts, head, mixup=False, device="cpu"):
-        if method not in ("ce", "wce", "cb", "ce_drw", "ldam_drw", "arce"):
+        if method not in METHODS:
             raise ValueError(f"unsupported method {method}")
         if mixup and method != "ce":
             raise ValueError(f"Mixup with {method} is unsupported in v2 (soft-target weighting is undefined)")
@@ -67,7 +70,14 @@ class LossAdapter:
         self.drw_beta = float(protocol["drw"]["beta"])
         self.params = {}
         self.w = None
-        if method == "wce":
+        if method == "balanced_softmax":
+            n = np.asarray(counts, dtype=np.float64)
+            if n.shape != (NUM_CLASSES,) or not np.all(np.isfinite(n)) or np.any(n <= 0):
+                raise ValueError("balanced_softmax needs positive finite counts for every class")
+            self.log_counts = torch.tensor(n, dtype=torch.float32, device=device).log()
+            self.params = dict(tau=1.0, count_basis="unique", class_counts=n.tolist(),
+                               adjustment="log_counts_train_only")
+        elif method == "wce":
             self.params = dict(p=float(L["wce"]["p"]))
             self.w = torch.tensor(wce_weights(counts, self.params["p"]), dtype=torch.float32, device=device)
         elif method == "cb":
@@ -108,6 +118,9 @@ class LossAdapter:
                 self.impl.enable_drw()
             return self.impl(raw.float(), target)
         z = raw.float() * self.s
+        if self.method == "balanced_softmax":
+            # Scale cosine once, then add log(n). Evaluation keeps unadjusted z.
+            return F.cross_entropy(z + self.log_counts, target)
         if self.method == "ce" or (self.method == "ce_drw" and not self.drw_on(u)):
             return F.cross_entropy(z, target)
         if self.method in ("wce", "cb", "ce_drw"):
