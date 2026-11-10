@@ -33,7 +33,8 @@ from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_am
                        derive_seed, is_fixture, load_protocol, lr_factor, stain_config, validation_points,
                        verified_weight_sha256)
 from v2.data import EvalImages, ImageStore, PlanImages, build_cache  # noqa: E402
-from v2.ids import (CONDITIONS, METHODS, NUM_CLASSES, TUM, check_subset_id, scientific_condition,  # noqa: E402
+from v2.ids import (ALL_CONDITIONS, CLASS_NAMES, METHODS, NUM_CLASSES, TUM, check_subset_id, rare_class,  # noqa: E402
+                    scientific_condition,
                     sha256_bytes, sha256_file, treatment_label, write_json)
 from v2.losses import WEIGHTED, LossAdapter  # noqa: E402
 from v2.manifests import (V2Manifests, generated_manifest_hash, load_binding, read_generated,  # noqa: E402
@@ -59,7 +60,8 @@ def get_args(argv=None):
     p.add_argument("--results-root", default=os.path.join(_REPO, "results"))
     p.add_argument("--owner", required=True)
     p.add_argument("--method", required=True, choices=METHODS)
-    p.add_argument("--cond", required=True, choices=CONDITIONS)
+    p.add_argument("--cond", required=True, choices=ALL_CONDITIONS,
+                   help="tum_0010..tum_0500, balanced_1000, 희소 클래스 돌리기 adi_0050..str_0050 (exposure 1, orig만)")
     p.add_argument("--subset", required=True, help="r011, r101..r105 (balanced_1000은 pool1000으로 기록)")
     p.add_argument("--exposure", type=int, default=1)
     p.add_argument("--sample-source", choices=["orig", "gen"], default="orig")
@@ -137,6 +139,8 @@ def main(argv=None):
     check_subset_id(a.subset)
     if a.cond == "balanced_1000" and (k != 1 or a.sample_source != "orig" or a.mixup):
         raise SystemExit("balanced_1000 is the common reference: exposure 1, orig, no mixup")
+    if rare_class(a.cond) != TUM and (k != 1 or a.sample_source != "orig" or a.mixup):
+        raise SystemExit(f"{a.cond}: rare-class rotation conditions use exposure 1, orig, no mixup")
     if a.sample_source == "gen" and k < 2:
         raise SystemExit("sample_source=gen needs exposure >= 2 (slot 0 is the original)")
     if a.method in WEIGHTED and k > 1 and a.weight_basis is None:
@@ -374,6 +378,11 @@ def main(argv=None):
     rec["exposure"] = dict(trace.summary(tum_ids), discarded=dict(per_pass=sampler.discarded,
                                                                    total=int(sum(sampler.discarded)),
                                                                    digest=sampler.discarded_digest))
+    rc = rare_class(a.cond)
+    if rc != TUM:  # 희소 클래스 돌리기: 희소 클래스 원본의 노출도 함께 남긴다 (tum_exposure는 TUM 1,000장)
+        rare_ids = sorted({r["original_id"] for r in rows if r["class_id"] == rc})
+        rec["exposure"]["rare_class"] = CLASS_NAMES[rc]
+        rec["exposure"]["rare_exposure"] = trace.summary(rare_ids)["tum_exposure"]
     rec["validation"] = dict(role="val_select", metric="macro_f1", every_updates=every, history=st["history"],
                              best_update=st["best_update"], lr_checks=st["lrs"])
     if failure:

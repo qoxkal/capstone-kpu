@@ -11,7 +11,7 @@ import os
 import time
 
 from v2.config import amp_skip_policy_caps
-from v2.ids import CONDITIONS, METHODS, SAMPLE_SOURCES, check_finite_tree, read_json, sha256_json, write_json
+from v2.ids import ALL_CONDITIONS, METHODS, SAMPLE_SOURCES, check_finite_tree, read_json, sha256_json, write_json
 
 SCHEMA = 2
 STATUSES = ("trained", "evaluated", "invalid_amp_skip", "failed")
@@ -85,8 +85,8 @@ def validate_run(rec):
         e.append(f"owner must be one of {OWNERS}")
     if rec["method"] not in METHODS:
         e.append(f"method must be one of {METHODS}")
-    if rec["cond"] not in CONDITIONS:
-        e.append(f"cond must be one of {CONDITIONS}")
+    if rec["cond"] not in ALL_CONDITIONS:
+        e.append(f"cond must be one of {ALL_CONDITIONS}")
     for k in DATA_KEYS:
         if k not in rec["data"]:
             e.append(f"data.{k} missing")

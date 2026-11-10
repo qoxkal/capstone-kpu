@@ -10,7 +10,7 @@ import os
 import re
 
 from v2.ids import (CLASS_FOLDERS, CLASS_NAMES, NUM_CLASSES, SPLITS, TUM, TUM_BUDGETS, VAL_ROLES,
-                    check_subset_id, cond_n, original_id, parse_original_id, read_json, sha256_file,
+                    check_subset_id, cond_n, original_id, parse_original_id, rare_class, read_json, sha256_file,
                     sha256_json)
 
 LEGACY_COLUMNS = ["path", "split", "source_index", "class_id", "class_name", "selection_rank", "pixel_sha256"]
@@ -125,6 +125,30 @@ def make_tum_order(selection, subset_id):
     return [base[int(i)] for i in perm]
 
 
+def make_rare_order(selection, subset_id, class_id):
+    """희소 클래스 돌리기용 클래스별 순서. make_tum_order와 같은 규칙(sorted -> PCG64(SeedSequence([N, class_id])))이라
+    class_id=8이면 기존 TUM 순서와 같다. r011(전달본 순서)은 TUM에만 있으므로 rNNN(N>=100)만 받는다."""
+    import numpy as np
+    check_subset_id(subset_id)
+    seed = int(subset_id[1:])
+    if seed < 100:
+        raise ValueError("rare-class orders exist only for rNNN subsets with N >= 100")
+    base = sorted(selection[class_id])
+    perm = np.random.Generator(np.random.PCG64(np.random.SeedSequence([seed, int(class_id)]))).permutation(len(base))
+    return [base[int(i)] for i in perm]
+
+
+RARE_ORDER_SCHEMA = "pm224_v2_rare_orders"
+
+
+def rare_orders_record(data_version, subset_id, orders, numpy_version):
+    """TUM 외 8개 클래스의 순서 (키 '0'..'7'). TUM은 subsets/<s>/tum_order.json을 그대로 쓴다."""
+    body = {str(c): orders[c] for c in sorted(orders)}
+    return dict(schema=RARE_ORDER_SCHEMA, data_version=data_version, subset_id=subset_id,
+                rule="per class c: sorted(source_index) permuted by numpy Generator(PCG64(SeedSequence([seed, c])))",
+                numpy_version=numpy_version, n=1000, orders_hash=sha256_json(body), orders=body)
+
+
 def tum_order_record(data_version, subset_id, order, numpy_version):
     rule = ("delivered selection_indices['8'] order" if subset_id == LEGACY_SUBSET else
             "sorted(source_index) permuted by numpy Generator(PCG64(SeedSequence([seed, 8])))")
@@ -176,13 +200,15 @@ def check_val_roles(roles, val_indices):
         raise ValueError("val roles must cover the official val set exactly")
 
 
-def condition_members(train_rows, tum_order, cond):
-    """조건의 학습 원본 (class_id, source_index) 정렬 목록. 비TUM 8,000장은 항상 같다."""
+def condition_members(train_rows, order, cond):
+    """조건의 학습 원본 (class_id, source_index) 정렬 목록. order는 조건의 희소 클래스(rare_class(cond)) 순서이고,
+    희소 클래스 외 8개 클래스는 항상 전달본 1,000장 그대로다. TUM 조건이면 기존과 같은 목록이 나온다."""
     n = cond_n(cond)
-    tum = set(tum_order[:n])
-    if len(tum) != n:
-        raise ValueError("tum order shorter than condition")
-    keep = [r for r in train_rows if r["class_id"] != TUM or r["source_index"] in tum]
+    rc = rare_class(cond)
+    keepset = set(order[:n])
+    if len(keepset) != n:
+        raise ValueError("rare-class order shorter than condition")
+    keep = [r for r in train_rows if r["class_id"] != rc or r["source_index"] in keepset]
     return sorted(keep, key=lambda r: (r["class_id"], r["source_index"]))
 
 
@@ -236,19 +262,60 @@ class V2Manifests:
             if s == LEGACY_SUBSET and order != self.legacy["selection"][TUM]:
                 raise ValueError("r011 must equal the delivered TUM order")
             self.tum_orders[s] = order
+        # 희소 클래스 돌리기 순서 (선택). metadata.json(동결)에 넣지 않고 파일 안의 orders_hash로 검사한다.
+        self.rare_orders = {}
+        rdir = os.path.join(manifest_dir, "rare_orders")
+        if os.path.isdir(rdir):
+            for name in sorted(os.listdir(rdir)):
+                if not name.endswith(".json"):
+                    continue
+                rec = read_json(os.path.join(rdir, name))
+                s = rec.get("subset_id")
+                if rec.get("schema") != RARE_ORDER_SCHEMA or name != f"{s}.json" or rec.get("data_version") != self.data_version:
+                    raise ValueError(f"rare_orders/{name}: wrong schema, subset name or data_version")
+                if s not in self.tum_orders:
+                    raise ValueError(f"rare_orders/{name}: subset {s} is not in metadata subsets")
+                if sha256_json(rec["orders"]) != rec["orders_hash"]:
+                    raise ValueError(f"rare_orders/{name}: orders_hash mismatch (file edited)")
+                if sorted(rec["orders"]) != [str(c) for c in range(TUM)]:
+                    raise ValueError(f"rare_orders/{name}: needs keys '0'..'7' (TUM uses tum_order.json)")
+                orders = {}
+                for c in range(TUM):
+                    o = rec["orders"][str(c)]
+                    if sorted(o) != sorted(self.legacy["selection"][c]):
+                        raise ValueError(f"rare_orders/{name}: class {c} order is not a permutation of the delivered pool")
+                    orders[c] = o
+                self.rare_orders[s] = orders
 
     def _oid(self, split, idx):
         return original_id(self.data_version, split, idx)
 
-    def train_ids(self, subset_id, cond):
+    def class_order(self, subset_id, cond):
+        """조건의 희소 클래스 순서. TUM·balanced는 tum_order.json, 다른 클래스는 rare_orders/<subset>.json."""
         if subset_id not in self.tum_orders:
             raise KeyError(f"unknown subset {subset_id}; have {sorted(self.tum_orders)}")
-        rows = condition_members(self.legacy["rows"]["train"], self.tum_orders[subset_id], cond)
+        rc = rare_class(cond)
+        if rc == TUM:
+            return self.tum_orders[subset_id]
+        if subset_id not in self.rare_orders:
+            raise KeyError(f"{cond} needs rare_orders/{subset_id}.json (have {sorted(self.rare_orders)}); "
+                           "tools/build_rare_orders.py로 만든다")
+        return self.rare_orders[subset_id][rc]
+
+    def train_ids(self, subset_id, cond):
+        rows = condition_members(self.legacy["rows"]["train"], self.class_order(subset_id, cond), cond)
         return [self._oid("train", r["source_index"]) for r in rows]
 
     def tum_parents(self, subset_id, cond):
+        if rare_class(cond) != TUM:
+            raise ValueError(f"{cond}: generated images (TUM parents) are defined only for TUM conditions")
         n = cond_n(cond)
         return [self._oid("train", i) for i in self.tum_orders[subset_id][:n]]
+
+    def rare_parents(self, subset_id, cond):
+        """조건의 희소 클래스 원본 id (TUM 조건이면 tum_parents와 같다)."""
+        n = cond_n(cond)
+        return [self._oid("train", i) for i in self.class_order(subset_id, cond)[:n]]
 
     def eval_ids(self, split, role=None):
         if split == "val":

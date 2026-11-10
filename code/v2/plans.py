@@ -1,12 +1,14 @@
 """노출 계획(plan): 조건의 원본마다 slot 0..k-1 행을 만든다. A/B/C/D가 같은 plan을 공유한다.
 
 행 = (item_id, class_id, original_id, slot_j). 비TUM은 slot 0 하나, TUM은 slot 0..k-1. 길이 = 8000 + k*n.
+희소 클래스 돌리기 조건(str_0050 등)은 그 클래스가 희소 클래스이고 exposure 1만 쓴다.
 slot을 무엇으로 채울지(원본/생성본)는 plan이 아니라 학습 시 sample_source가 정한다.
 """
 import csv
 import io
 
-from v2.ids import NUM_CLASSES, TUM, canonical_json, cond_n, exposure_label, scientific_condition, sha256_bytes
+from v2.ids import (CLASS_NAMES, NUM_CLASSES, TUM, canonical_json, cond_n, exposure_label, rare_class,
+                    scientific_condition, sha256_bytes)
 
 PLAN_COLUMNS = ["item_id", "class_id", "original_id", "slot_j"]
 
@@ -15,21 +17,27 @@ def build_plan(manifests, subset_id, cond, k):
     exposure_label(k)
     if cond == "balanced_1000" and k != 1:
         raise ValueError("balanced_1000 reference uses k=1 only")
+    rc = rare_class(cond)
+    if rc != TUM and k != 1:
+        raise ValueError(f"{cond}: rare-class rotation conditions use exposure 1 only")
     ids = manifests.train_ids(subset_id, cond)
     rows = []
     for oid in ids:
         c = manifests.label(oid)
-        for j in range(k if c == TUM else 1):
+        for j in range(k if c == rc else 1):
             rows.append(dict(item_id=len(rows), class_id=c, original_id=oid, slot_j=j))
     n = cond_n(cond)
-    n_non = sum(1 for oid in ids if manifests.label(oid) != TUM)
+    n_non = sum(1 for oid in ids if manifests.label(oid) != rc)
     if len(rows) != n_non + k * n:
         raise AssertionError("plan length mismatch")
+    n_tum = n if rc == TUM else sum(1 for oid in ids if manifests.label(oid) == TUM)
     meta = dict(schema="pm224_v2_plan", data_version=manifests.data_version,
                 subset_id="pool1000" if cond == "balanced_1000" else subset_id,
                 cond=cond, scientific_condition=scientific_condition(cond), exposure=k,
-                n_items=len(rows), n_originals=len(ids), n_tum_originals=n,
+                n_items=len(rows), n_originals=len(ids), n_tum_originals=n_tum,
                 condition_manifest_hash=manifests.condition_hash(subset_id, cond))
+    if rc != TUM:  # TUM 조건의 meta(= plan_hash)는 기존과 똑같이 둔다
+        meta.update(rare_class=CLASS_NAMES[rc], n_rare_originals=n)
     meta["plan_hash"] = plan_hash(meta, rows)
     return meta, rows
 

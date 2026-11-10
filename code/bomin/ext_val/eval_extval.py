@@ -28,7 +28,7 @@ from v2.config import load_protocol  # noqa: E402
 from v2.data import EvalImages, ImageStore, build_cache  # noqa: E402
 from v2.ids import read_json, sha256_file, sha256_json  # noqa: E402
 from v2.manifests import V2Manifests  # noqa: E402
-from v2.ids import TUM  # noqa: E402
+from v2.ids import CLASS_NAMES, TUM, rare_class  # noqa: E402
 from v2.metrics import compute_metrics  # noqa: E402
 from v2.model import build_model  # noqa: E402
 from v2.train import predict, to_input  # noqa: E402
@@ -36,7 +36,8 @@ from v2.train import predict, to_input  # noqa: E402
 PROTOCOL_FILES = {"P2": "configs/protocol_p2.json", "P2-cos": "configs/protocol_p2_cos.json",
                   "P2-cos-sj-light": "configs/protocol_p2_cos_sj_light.json",
                   "P2-cos-sj-strong": "configs/protocol_p2_cos_sj_strong.json"}
-KEYS = ["tum_f1", "tum_recall", "tum_precision", "non_tum_macro_f1", "non_tum_recall", "macro_f1", "balanced_acc", "acc"]
+KEYS = ["tum_f1", "tum_recall", "tum_precision", "non_tum_macro_f1", "non_tum_recall", "macro_f1", "balanced_acc", "acc",
+        "rare_recall", "rare_f1", "rare_precision", "non_rare_macro_f1", "non_rare_recall"]
 
 
 def get_args():
@@ -57,6 +58,15 @@ def get_args():
 def non_tum_recall(met):
     """TUM을 뺀 8개 클래스 recall의 평균 (다른 클래스가 흔들리는지 보는 용도)."""
     return float(np.mean([r for c, r in enumerate(met["per_class_recall"]) if c != TUM]))
+
+
+def rare_metrics(met, rc):
+    """조건의 희소 클래스(rc) 기준 지표. TUM 조건이면 tum_* / non_tum_* 와 같은 값이다 (희소 클래스 돌리기 비교용)."""
+    others = [c for c in range(len(met["per_class_recall"])) if c != rc]
+    return dict(rare_recall=float(met["per_class_recall"][rc]), rare_f1=float(met["per_class_f1"][rc]),
+                rare_precision=float(met["per_class_precision"][rc]),
+                non_rare_macro_f1=float(np.mean([met["per_class_f1"][c] for c in others])),
+                non_rare_recall=float(np.mean([met["per_class_recall"][c] for c in others])))
 
 
 @torch.no_grad()
@@ -122,7 +132,9 @@ def main():
         amp = device.type == "cuda" and protocol["amp"]["cuda"] == "fp16_gradscaler"
         mean = torch.tensor(protocol["input"]["mean"], device=device).view(1, 3, 1, 1)
         std = torch.tensor(protocol["input"]["std"], device=device).view(1, 3, 1, 1)
+        rc = rare_class(rec["cond"])
         out = dict(run_id=rec["run_id"], method=rec["method"], protocol_id=pid, seed=rec["seed"],
+                   cond=rec["cond"], rare_class=CLASS_NAMES[rc],
                    checkpoint="last", checkpoint_update=ck.get("update"), ext_val_hash=sp["ext_val_hash"],
                    color_shift_val=cs_info)
         evals = [("val_select", sets["val_select"], None), ("val_select_cs", sets["val_select"], cs_params),
@@ -134,9 +146,10 @@ def main():
                  else predict_shifted(model, ev, shift, mean, std, device, amp, bs))
             met = compute_metrics(z, ev.labels, sample_ids=ev.ids)
             zs[name], zs[name + "__labels"] = z.astype(np.float32), np.asarray(ev.labels, dtype=np.int16)
-            met = dict(met, non_tum_recall=non_tum_recall(met))
+            met = dict(met, non_tum_recall=non_tum_recall(met), **rare_metrics(met, rc))
             out[name] = {k: float(met[k]) for k in KEYS}
-            rows.append(dict(run_id=rec["run_id"], method=rec["method"], protocol=pid, seed=rec["seed"], split=name, **out[name]))
+            rows.append(dict(run_id=rec["run_id"], method=rec["method"], protocol=pid, seed=rec["seed"], cond=rec["cond"],
+                             rare_class=CLASS_NAMES[rc], split=name, **out[name]))
         with open(os.path.join(a.out, rec["run_id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(out, f, indent=1)
         # 앙상블용 유효 logit (서버 --out 폴더에만 둠. *.npz는 저장소에 올리지 않는다)
@@ -145,22 +158,23 @@ def main():
         print(f"[ok] {rec['run_id']}: TUM F1 val_select {out['val_select']['tum_f1']:.4f} | "
               f"val_select_cs {out['val_select_cs']['tum_f1']:.4f} | ext_val {out['ext_val']['tum_f1']:.4f}", flush=True)
     with open(os.path.join(a.out, "per_run.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["run_id", "method", "protocol", "seed", "split"] + KEYS)
+        w = csv.DictWriter(f, fieldnames=["run_id", "method", "protocol", "seed", "cond", "rare_class", "split"] + KEYS)
         w.writeheader()
         w.writerows(rows)
     g = defaultdict(list)
     for r in rows:
-        g[(r["method"], r["protocol"], r["split"])].append(r)
+        g[(r["method"], r["protocol"], r["split"], r["cond"])].append(r)
     print("\n=== 요약 (last@4200, 시드 평균 ± 표준편차, %) ===")
-    print("method   protocol          split          n  TUM F1       TUM recall   TUM prec.    macroF1      non-TUM macroF1")
+    print("method   protocol          split          cond       n  TUM F1       TUM recall   TUM prec.    macroF1      "
+          "non-TUM macroF1  희소 recall  희소 외 F1")
     for k in sorted(g):
         v = g[k]
 
         def ms(key):
             x = [r[key] * 100 for r in v]
             return f"{statistics.mean(x):6.2f}±{(statistics.stdev(x) if len(x) > 1 else 0):4.2f}"
-        print(f"{k[0]:<8} {k[1]:<17} {k[2]:<14} {len(v):2d}  {ms('tum_f1')}  {ms('tum_recall')}  {ms('tum_precision')}  "
-              f"{ms('macro_f1')}  {ms('non_tum_macro_f1')}")
+        print(f"{k[0]:<8} {k[1]:<17} {k[2]:<14} {k[3]:<10} {len(v):2d}  {ms('tum_f1')}  {ms('tum_recall')}  {ms('tum_precision')}  "
+              f"{ms('macro_f1')}  {ms('non_tum_macro_f1')}  {ms('rare_recall')}  {ms('non_rare_macro_f1')}")
 
 
 if __name__ == "__main__":

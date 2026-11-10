@@ -18,6 +18,11 @@ NON_TUM = tuple(range(8))
 SPLITS = ("train", "val", "test")
 TUM_BUDGETS = (10, 50, 100, 200, 500)
 CONDITIONS = ("tum_0010", "tum_0050", "tum_0100", "tum_0200", "tum_0500", "balanced_1000")
+# 희소 클래스 돌리기 (11/10 교수님 제안): TUM 대신 다른 클래스 하나를 50장으로 줄인 조건. TUM은 기존 tum_0050을 쓴다.
+# 기존 TUM 조건 목록(CONDITIONS)과 그 데이터 도구·링크 폴더는 그대로 두고, 학습·결과 검사만 ALL_CONDITIONS를 받는다.
+RARE_BUDGET = 50
+RARE_CONDITIONS = tuple(f"{n.lower()}_{RARE_BUDGET:04d}" for n in CLASS_NAMES[:TUM])
+ALL_CONDITIONS = CONDITIONS + RARE_CONDITIONS
 EXPOSURES = (1, 2, 4, 10, 20)
 VAL_ROLES = ("val_select", "val_cal", "val_feedback")
 METHODS = ("ce", "wce", "cb", "ce_drw", "ldam_drw", "arce")
@@ -62,13 +67,22 @@ def parse_original_id(oid):
 
 
 def cond_n(cond):
-    """조건 이름 -> TUM 장수. balanced_1000 -> 1000."""
+    """조건 이름 -> 희소 클래스 장수 (tum_0050 -> 50, str_0050 -> 50). balanced_1000 -> 1000."""
     if cond == "balanced_1000":
         return 1000
-    m = re.fullmatch(r"tum_(\d{4})", cond or "")
-    if not m or cond not in CONDITIONS:
-        raise ValueError(f"unknown condition: {cond!r} (allowed {CONDITIONS})")
+    m = re.fullmatch(r"[a-z]+_(\d{4})", cond or "")
+    if not m or cond not in ALL_CONDITIONS:
+        raise ValueError(f"unknown condition: {cond!r} (allowed {ALL_CONDITIONS})")
     return int(m.group(1))
+
+
+def rare_class(cond):
+    """조건의 희소 클래스 번호. tum_* -> TUM(8), str_0050 -> STR(7). balanced_1000은 희소 클래스가 없어 TUM으로 본다
+    (모든 클래스 1,000장이라 어느 클래스로 봐도 학습 목록이 같다)."""
+    cond_n(cond)
+    if cond == "balanced_1000" or cond.startswith("tum_"):
+        return TUM
+    return CLASS_NAMES.index(cond.split("_")[0].upper())
 
 
 def scientific_condition(cond):

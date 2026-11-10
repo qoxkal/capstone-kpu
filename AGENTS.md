@@ -26,7 +26,7 @@
 |---|---|
 | 작성자 `owner` | `hyeona`, `cheolmin`, `bomin` (폴더 이름과 같아야 함) |
 | 방법 `method` | `ce`, `wce`, `cb`, `focal`, `cbfocal`, `ldam_drw`, `arce`, `pcgrad`, `augment` / v2(schema 2)는 `ce`, `wce`, `cb`, `ce_drw`, `ldam_drw`, `arce`만 |
-| 조건 `cond` | `tum_0010`, `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선 `balanced_1000` |
+| 조건 `cond` | `tum_0010`, `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선 `balanced_1000` / 희소 클래스 돌리기(v2만): `adi_0050`, `back_0050`, `deb_0050`, `lym_0050`, `muc_0050`, `mus_0050`, `norm_0050`, `str_0050` (그 클래스만 50장, TUM은 `tum_0050`, exposure 1·orig만) |
 | 시드 | 가능하면 11, 22, 33, 44, 55 |
 | `ckpt_rule` | `best_val_macro_f1` |
 | 같은 방법의 다른 설정 | `variant`로 구분하고 값은 `loss_params`에 기록 |
@@ -72,7 +72,7 @@
 - `code/`의 공통 부분(데이터 로더, 평가, `save_run.py`)과 `tools/collect.py`의 `REFERENCE`는 모든 결과의 의미를 바꾼다. **`main`에 바로 올리지 말고 브랜치에서 수정하고 Pull Request로 올려 팀원 1명 이상이 확인한 뒤 합친다.**
 - 바꿨다면 PR 설명에 "기존 결과를 다시 돌려야 하는지"를 적는다.
 - `code/save_run.py`의 함수 인자와 `run.json` 형식(`schema`)은 임의로 바꾸지 않는다. 바꿀 때는 `tools/validate.py`, `tools/collect.py`도 함께 맞춘다.
-- `configs/protocol_p2*.json`, `configs/comparisons_v2.json`, `data_manifests/**/tum_order.json`은 동결 대상이다.
+- `configs/protocol_p2*.json`, `configs/comparisons_v2.json`, `data_manifests/**/tum_order.json`, `data_manifests/**/rare_orders/*.json`은 동결 대상이다.
   커밋된 `tum_order.json`은 numpy 버전이 바뀌어도 다시 쓰지 않는다 (`tools/build_data_v2.py build --verify-existing`으로 비교만).
 - 테스트: `cd tests && python -m unittest discover -v`. 기존 `tests/test_splits.py`는 지우거나 대체하지 않는다.
 
