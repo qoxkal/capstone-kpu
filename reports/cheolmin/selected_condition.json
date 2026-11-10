@@ -1,0 +1,24 @@
+{
+  "condition": "abcdef/B",
+  "label": "Balanced Softmax",
+  "scope": "TUM 50, linear head",
+  "validation_rule": "non-TUM Macro-F1 delta vs old A >= -1 pp; max TUM Recall; tie: TUM F1",
+  "metrics": {
+    "val": {
+      "tum_recall": 0.9534916201117318,
+      "tum_precision": 0.99417571616282,
+      "tum_f1": 0.9734064506699915,
+      "non_tum_macro_f1": 0.991335162351936,
+      "macro_f1": 0.9893430832761645,
+      "non_tum_delta_pp": 0.4502319771444552
+    },
+    "test": {
+      "tum_recall": 0.9291159772911598,
+      "tum_precision": 0.9761762365274389,
+      "tum_f1": 0.9518548811234997,
+      "non_tum_macro_f1": 0.9005864591734472,
+      "macro_f1": 0.9062829505012308,
+      "non_tum_delta_pp": 0.45373330496616404
+    }
+  }
+}
