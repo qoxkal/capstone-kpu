@@ -96,9 +96,10 @@ P2_FIXED = {
     "mixup.alpha": 0.2,
 }
 P2_HEADS = {"P2": ("linear", None), "P2-cos": ("cosine", 30.0)}
-# stain jitter 프로토콜: P2-cos 고정값은 그대로 지키고 augment.stain만 더한다 (configs/protocol_p2_cos_sj_*.json).
+# stain jitter 프로토콜: P2/P2-cos 고정값은 그대로 지키고 augment.stain만 더한다 (configs/protocol_p2*_sj_*.json).
 # light = sigma 0.05, strong = sigma 0.10 (bias 0, p 1). 값을 바꾸면 새 id를 만든다.
-SJ_HEADS = {"P2-cos-sj-light": ("cosine", 30.0), "P2-cos-sj-strong": ("cosine", 30.0)}
+SJ_HEADS = {"P2-cos-sj-light": ("cosine", 30.0), "P2-cos-sj-strong": ("cosine", 30.0),
+            "P2-sj-strong": ("linear", None)}  # 선형 분류층(ARCE 등) + strong
 STAIN_METHODS = ("hed",)
 REQUIRED_PROTOCOL = ["protocol_id", "model", "input", "augment", "optimizer", "batch_size", "drop_last",
                      "budget", "schedule", "amp", "validation", "checkpoint", "drw", "losses", "mixup",

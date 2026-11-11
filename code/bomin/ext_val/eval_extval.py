@@ -35,7 +35,8 @@ from v2.train import predict, to_input  # noqa: E402
 
 PROTOCOL_FILES = {"P2": "configs/protocol_p2.json", "P2-cos": "configs/protocol_p2_cos.json",
                   "P2-cos-sj-light": "configs/protocol_p2_cos_sj_light.json",
-                  "P2-cos-sj-strong": "configs/protocol_p2_cos_sj_strong.json"}
+                  "P2-cos-sj-strong": "configs/protocol_p2_cos_sj_strong.json",
+                  "P2-sj-strong": "configs/protocol_p2_sj_strong.json"}
 KEYS = ["tum_f1", "tum_recall", "tum_precision", "non_tum_macro_f1", "non_tum_recall", "macro_f1", "balanced_acc", "acc",
         "rare_recall", "rare_f1", "rare_precision", "non_rare_macro_f1", "non_rare_recall"]
 
