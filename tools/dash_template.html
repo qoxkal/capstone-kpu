@@ -783,13 +783,58 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var T=[
       {n:'①',t:'이전 실험 (legacy)',st:'완료',cls:'ok',big:RUNS.length,unit:' run',sub:'TUM '+(uniq(RUNS.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc).join('·')||'–')+'장 · 방법 '+uniq(RUNS.map(function(r){return fam(r.method);})).length+'종',go:'summary'},
       {n:'②',t:'baseline v2',st:'완료',cls:'ok',big:v2n,unit:' run',sub:'학습 완료 '+(v2st.trained||0)+(v2st.evaluated?' · 평가 완료 '+v2st.evaluated:'')+' · 제외(invalid·failed) '+v2bad+' · 프로토콜 '+protos.length+'종',go:'v2'},
-      {n:'③',t:'cosine head',st:'준비 중',cls:'soon',big:'–',unit:'',sub:'선형 vs cosine 짝 비교 화면을 만들 예정',go:null},
+      {n:'③',t:'cosine head',st:LOSS.length?'분석 있음':'준비 중',cls:LOSS.length?'ok':'soon',big:LOSS.length?lossRows('new','cos_ce').length:'–',unit:LOSS.length?'시드':'',sub:LOSS.length?'선형 CE vs cosine CE 짝 비교 (철민 신규 묶음, val)':'선형 vs cosine 짝 비교 화면을 만들 예정',go:LOSS.length?'cos':null},
       {n:'④',t:'염색 변형',st:STAIN.sigma.length?'분석 있음':'없음',cls:STAIN.sigma.length?'ok':'soon',big:(base.length&&strong.length)?sgn(mean(base)):'–',unit:'%p',sub:(base.length&&strong.length)?'σ=0.2에서 TUM recall 하락, WCE·CB 평균 (색 변형 없이 학습) → strong '+sgn(mean(strong))+'%p':'',go:'stain'},
       {n:'⑤',t:'희소 클래스 돌리기',st:missing.length?'진행 중':'완료',cls:missing.length?'run':'ok',big:(bs!==null&&ce!==null)?sgn((bs-ce)*100):'–',unit:'%p',sub:'Balanced Softmax − CE (ext_val, 탐색용)'+(missing.length?' · '+missing.map(rotLabel).join('·')+' 결과 아직 없음':''),go:'rotation'},
       {n:'⑥',t:'결정',st:'팀과 정할 것',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:OPEN_DECISIONS.join(' · '),go:null}
     ];
     return '<h2>한눈에 보기</h2><p class="muted">실험이 이어진 순서대로 6단계다. 타일을 누르면 그 단계의 화면으로 간다. 숫자는 이 페이지의 데이터에서 계산한 값이다.</p>'+
       '<div class="home">'+T.map(function(t){ return '<'+(t.go?'button type="button" data-go="'+t.go+'"':'div')+' class="ht '+t.cls+'"><span class="hn">'+t.n+' '+esc(t.t)+'</span><span class="hs">'+esc(t.st)+'</span><span class="hb">'+esc(String(t.big))+'<small>'+esc(t.unit)+'</small></span><span class="hd">'+esc(t.sub)+'</span></'+(t.go?'button':'div')+'>'; }).join('')+'</div>';
+  }
+
+
+  /* ---------- 손실 비교(철민 ABCDEF·신규 FP32): reports/<작성자>/loss_metrics.csv의 val 행만. test 열은 쓰지 않는다 ---------- */
+  var LOSS = D.loss || [];
+  var LOSS_LABEL = {
+    abcdef:{A:'A · CE',B:'B · Balanced Softmax',C:'C · MARC (A에서 분기)',D:'D · ARCE',E:'E · MARC (D에서 분기)',F:'F · MARC (B에서 분기)'},
+    'new':{A:'A · CE (별도 학습)',wce:'Weighted CE',cb:'CB (β=0.999)',ce_drw:'CE+DRW',focal:'Focal (γ=1)',cbfocal:'CB×Focal',cos_ce:'cosine CE',cos_ce_drw:'cosine CE+DRW',cos_ldam_drw:'cosine LDAM-DRW'}
+  };
+  var LOSS_M = {tum_recall:'TUM recall', tum_f1:'TUM F1', non_tum_macro_f1:'비TUM macro-F1', macro_f1:'macro-F1'};
+  state.lossm = 'tum_recall';
+  function lossRows(src,arm){ return LOSS.filter(function(r){return r.source===src && r.arm===arm;}); }
+  function lossBlock(src,arms,base,title,note){
+    var mt=state.lossm, B=lossRows(src,base); if(!B.length) return '';
+    var bySeed={}; B.forEach(function(r){ bySeed[r.seed]=r[mt]; });
+    var rows=arms.map(function(a){
+      var R=lossRows(src,a); if(!R.length) return null;
+      var d=R.filter(function(r){return bySeed[r.seed]!==undefined;}).map(function(r){return {seed:r.seed,d:(r[mt]-bySeed[r.seed])*100};});
+      return {a:a,R:R,m:mean(R.map(function(r){return r[mt];})),sdv:sd(R.map(function(r){return r[mt];})),d:d,c:a===base?null:ci(d.map(function(x){return x.d;}))};
+    }).filter(Boolean);
+    var all=[]; rows.forEach(function(r){ r.d.forEach(function(x){ all.push(Math.abs(x.d)); }); });
+    var maxA=Math.max(2,Math.ceil(Math.max.apply(null,all.concat([0]))/2)*2); function pos(v){ return 50+v/maxA*50; }
+    var tbl='<div class="tablewrap"><table><thead><tr><th>방법</th><th class="r">시드</th><th class="r">'+LOSS_M[mt]+' 평균(%)</th><th class="r">표준편차</th><th class="r">'+esc(LOSS_LABEL[src][base].split(' · ')[0])+' 대비 %p (95% 구간)</th></tr></thead><tbody>'+
+      rows.map(function(r){ return '<tr'+(r.a===base?' class="base"':'')+'><td>'+esc(LOSS_LABEL[src][r.a]||r.a)+'</td><td class="r num">'+r.R.length+'</td><td class="r num">'+pct(r.m,2)+'</td><td class="r num">'+(isNaN(r.sdv)?'–':pct(r.sdv,2))+'</td><td class="r num">'+(r.a===base?'기준':(r.c?sgn(r.c.m)+' ('+sgn(r.c.lo)+' ~ '+sgn(r.c.hi)+')':'–'))+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    var dots='<div class="chartbox"><div class="dlist">'+rows.filter(function(r){return r.a!==base;}).map(function(r){
+      var mm=r.d.length?mean(r.d.map(function(x){return x.d;})):0, l=Math.min(50,pos(mm)), w=Math.abs(pos(mm)-50);
+      return '<div class="drow" style="grid-template-columns:150px 1fr 64px"><span class="muted" style="font-size:12.5px">'+esc(LOSS_LABEL[src][r.a]||r.a)+'</span><div class="track"><span class="zero" style="left:50%"></span><span class="fill'+(mm<0?' neg':'')+'" style="left:'+l+'%;width:'+w+'%"></span>'+
+        r.d.map(function(x){ return '<span class="sd" style="left:'+pos(x.d)+'%" data-tip="'+esc('시드 '+x.seed+' · '+sgn(x.d)+'%p')+'"></span>'; }).join('')+'</div><b>'+sgn(mm)+'</b></div>'; }).join('')+'</div><div class="tip"></div></div>';
+    return '<h2 style="margin-top:22px">'+esc(title)+'</h2>'+(note?'<p class="muted">'+note+'</p>':'')+tbl+'<p class="muted" style="margin-top:10px">시드별 차이(검은 점)와 평균(막대), 같은 시드끼리 뺀 값이다. 오른쪽일수록 기준보다 좋다.</p>'+dots;
+  }
+  function lossCtl(){ return '<div class="controls"><label>지표 <select id="lossMetric">'+Object.keys(LOSS_M).map(function(k){return '<option value="'+k+'"'+(k===state.lossm?' selected':'')+'>'+LOSS_M[k]+'</option>';}).join('')+'</select></label></div>'; }
+  var LOSS_WARN='<p class="muted"><b>검증(val) 값만</b> 보여 준다. 이 묶음은 공식 test를 읽은 과거 분석이라 정식 v2 결과로 집계하지 않으며, test 값은 이 화면에 싣지 않는다. 시드 5개(11~55), r101, tum_0050, 원본 exposure 1, FP32, 마지막 4,200회 체크포인트.</p>';
+  function renderLoss(){
+    if(!LOSS.length) return '<h2>손실 비교</h2><p class="empty">아직 데이터가 없다. reports/&lt;작성자&gt;/loss_metrics.csv 가 있어야 한다.</p>';
+    return '<h2>손실 비교 (ABCDEF · 신규 FP32, 선형 분류층)</h2>'+LOSS_WARN+lossCtl()+
+      lossBlock('abcdef',['A','B','D','C','E','F'],'A','ABCDEF: CE · Balanced Softmax · ARCE · MARC','C·E·F는 각각 A·D·B의 3,780회 체크포인트에서 갈라져 마지막 420회만 MARC로 보정한 것이다.')+
+      lossBlock('new',['A','wce','cb','ce_drw','focal','cbfocal'],'A','신규 FP32: 선형 분류층 손실들','기준 A는 철민 README가 "별도로 학습한 CE"라고 적은 run이다. 다만 CSV에서는 위 ABCDEF의 A와 시드 5개 모두 지표·signature가 같다(별도 run인지, 같은 기록인지는 확인 필요).');
+  }
+  function renderCos(){
+    if(!LOSS.length) return '<h2>선형 vs cosine</h2><p class="empty">아직 데이터가 없다.</p>';
+    /* 분류층만 다른 CE 짝: 신규 묶음의 CE(A, 선형)와 cosine CE(scale 30). 같은 데이터·학습량·체크포인트인 묶음 안의 비교로 한정 */
+    return '<h2>선형 vs cosine</h2>'+LOSS_WARN+
+      '<p class="muted">직접 비교에는 한계가 있다. 같은 신규 묶음 안의 CE(선형)와 cosine CE만 짝으로 비교하고, 다른 묶음·프로토콜의 값을 섞지 않는다. cosine 손실은 같은 cosine CE를 기준으로 비교한다.</p>'+lossCtl()+
+      lossBlock('new',['A','cos_ce'],'A','분류층만 다른 CE 짝: 선형 CE(A) → cosine CE','cosine은 scale 30, 선형은 별도 logit scale 없음.')+
+      lossBlock('new',['cos_ce','cos_ce_drw','cos_ldam_drw'],'cos_ce','cosine 분류층의 손실들 (기준: cosine CE)','');
   }
 
   /* ---------- baseline v2 (schema 2): legacy와 섞지 않는다. 짝짓기는 tools/stats_v2.py가 검증한 결과만 표시 ---------- */
@@ -863,9 +908,9 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   /* 탭은 실험이 이어진 순서(흐름)대로 묶는다. 아직 화면이 없는 단계는 "준비 중"으로 보여 준다. */
   var FLOW=[
     {n:'',t:'홈',q:'전체 진행',v:[['home','한눈에 보기']]},
-    {n:'①',t:'이전 실험 (legacy)',q:'TUM 장수를 줄이면?',v:[['summary','TUM 장수별'],['compare','방법 비교'],['pr','recall·precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록']]},
+    {n:'①',t:'이전 실험 (legacy)',q:'TUM 장수를 줄이면?',v:[['summary','TUM 장수별'],['compare','방법 비교'],['pr','recall·precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록'],['loss','손실 비교 (철민)']]},
     {n:'②',t:'baseline v2',q:'조건을 고정해 다시 비교하면?',v:[['v2','결과·통계']]},
-    {n:'③',t:'cosine head',q:'분류층을 cosine으로 바꾸면?',v:[]},
+    {n:'③',t:'cosine head',q:'분류층을 cosine으로 바꾸면?',v:[['cos','선형 vs cosine']]},
     {n:'④',t:'염색 변형',q:'색을 흔들어 학습하면 강해지나?',v:[['stain','stain jitter']]},
     {n:'⑤',t:'희소 클래스 돌리기',q:'9개 클래스 모두 같은 결론인가?',v:[['rotation','9개 클래스 비교']]},
     {n:'⑥',t:'결정',q:'무엇을 최종으로?',v:[]}
@@ -893,9 +938,10 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   }
   function renderView(){
     var el=document.getElementById('view'); document.querySelector('.wrap').classList.toggle('is-home',state.view==='home');
-    el.innerHTML = ({home:renderHome,rotation:renderRotation,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    el.innerHTML = ({home:renderHome,loss:renderLoss,cos:renderCos,rotation:renderRotation,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
     el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
     el.querySelectorAll('.ht[data-go]').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-go'); renderViewTabs(); renderView(); window.scrollTo({top:0}); }); });
+    var lm=el.querySelector('#lossMetric'); if(lm) lm.addEventListener('change',function(){ state.lossm=lm.value; renderView(); });
     var rs2=el.querySelector('#rotSplit'); if(rs2) rs2.addEventListener('change',function(){ state.rot.split=rs2.value; renderView(); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
     var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });

@@ -3,7 +3,7 @@ name: dashboard
 on:
   push:
     branches: [main]
-    paths: ["results/**", "reports/**/rare_rotation/**", "reports/**/stain_jitter_*/analysis/**", "tools/**", "code/**", "configs/**", "data_manifests/**", "tests/**",
+    paths: ["results/**", "reports/**/rare_rotation/**", "reports/**/stain_jitter_*/analysis/**", "reports/*/loss_metrics.csv", "tools/**", "code/**", "configs/**", "data_manifests/**", "tests/**",
             "requirements-test.txt", ".github/workflows/**"]
   workflow_dispatch:
 
