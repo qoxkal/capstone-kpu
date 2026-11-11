@@ -105,7 +105,7 @@ table.cm td.diag{font-weight:600}
 table.cm tr.tumrow th,table.cm tr.tumrow td{border-top:2px solid var(--fg)}
 table.cm tr.tumrow{border-bottom:2px solid var(--fg)}
 table.cm th.tumcol{color:var(--fg);font-weight:700}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
 .vg{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .vg.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .vg .vh{font-size:14px;font-weight:600}.vg .vh b{color:var(--muted);font-weight:600;margin-right:2px}
@@ -114,6 +114,17 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
 .vg .vb button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--soft);color:var(--fg);padding:4px 11px;border-radius:999px;cursor:pointer}
 .vg .vb button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
 .vg .soon{font-size:12px;color:var(--muted);padding:4px 0}
+.wrap.is-home header{order:-2}.wrap.is-home #view{order:-1}.wrap.is-home #viewTabs{display:none}.wrap.is-home #view{background:transparent;border:none;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
+.ht{font:inherit;text-align:left;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:3px;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(20,30,60,.06)}
+button.ht{cursor:pointer}button.ht:hover{border-color:var(--muted)}
+.ht .hn{font-size:14px;font-weight:600}
+.ht .hs{align-self:flex-start;font-size:11.5px;border-radius:999px;padding:1px 9px;background:var(--soft);color:var(--muted)}
+.ht.ok .hs{background:color-mix(in srgb,var(--s3) 16%,var(--solid));color:var(--s3)}
+.ht.run .hs{background:var(--warn-bg);color:var(--warn)}
+.ht .hb{font-size:38px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:6px}
+.ht .hb small{font-size:16px;font-weight:600;margin-left:2px;color:var(--muted)}
+.ht .hd{font-size:12.5px;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .tile .k{font-size:12.5px;color:var(--muted)}
@@ -170,7 +181,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   var CLASSES = ['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
   var T95 = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
 
-  var state = {owner:'all', view:'rotation', rot:{split:'ext_val'}, metric:'tum_recall', n:'all', tol:'', hidden:{}};
+  var state = {owner:'all', view:'home', rot:{split:'ext_val'}, metric:'tum_recall', n:'all', tol:'', hidden:{}};
 
   /* ---------- 공통 계산 ---------- */
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -740,12 +751,12 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     });
     return '<div class="chartbox"><h3>'+esc(label)+'</h3><div class="chartscroll"><svg class="chart sc" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' σ별 TUM recall">'+g+'</svg></div><div class="tip"></div></div>';
   }
+  function dropMean(m,pr){ var d=[]; uniq(STAIN.sigma.filter(function(r){return r.method===m&&r.protocol===pr;}).map(function(r){return r.seed;})).forEach(function(sd){
+    var q=STAIN.sigma.filter(function(r){return r.method===m&&r.protocol===pr&&r.seed===sd;}), a=q.filter(function(r){return r.sigma===0;})[0], b=q.filter(function(r){return r.sigma===0.2;})[0]; if(a&&b) d.push((b.tum_recall-a.tum_recall)*100); }); return d.length?mean(d):null; }
   function renderStain(){
     if(!STAIN.sigma.length) return '<h2>염색 변형 (stain jitter)</h2><p class="empty">아직 분석표가 없다. reports/&lt;작성자&gt;/stain_jitter_*/analysis/ 에 있어야 한다.</p>';
     var legend='<div class="legend">'+ST_PROTO.map(function(p){return '<span class="lg"><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" stroke="var('+p[2]+')" stroke-width="3"/></svg>'+esc(p[1])+'</span>';}).join('')+'<span class="muted">굵은 선은 시드 5개 평균, 연한 선은 시드 하나</span></div>';
     var panels='<div class="people">'+ST_M.map(function(m){return stainPanel(m[0],m[1]);}).join('')+'</div>';
-    function dropMean(m,pr){ var d=[]; uniq(STAIN.sigma.filter(function(r){return r.method===m&&r.protocol===pr;}).map(function(r){return r.seed;})).forEach(function(sd){
-      var q=STAIN.sigma.filter(function(r){return r.method===m&&r.protocol===pr&&r.seed===sd;}), a=q.filter(function(r){return r.sigma===0;})[0], b=q.filter(function(r){return r.sigma===0.2;})[0]; if(a&&b) d.push((b.tum_recall-a.tum_recall)*100); }); return d.length?mean(d):null; }
     var tiles='<div class="tiles">'+ST_M.map(function(m){ return ST_PROTO.map(function(pr){ var d=dropMean(m[0],pr[0]); return d===null?'':'<div class="tile"><span class="k">'+esc(m[1])+' · '+esc(pr[1])+'</span><span class="v">'+sgn(d)+'<span style="font-size:16px">%p</span></span><span class="s">σ=0 → σ=0.2 일 때 TUM recall 변화(5시드 평균)</span></div>'; }).join(''); }).join('')+'</div>';
     var groups=uniq(STAIN.ensemble.map(function(r){return r.group;})).filter(function(g){return /5시드/.test(g);}), splits=['val_select','val_select_cs','ext_val'];
     var rows=groups.map(function(g){ return '<tr><td>'+esc(g)+'</td>'+splits.map(function(sp){ var r=STAIN.ensemble.filter(function(x){return x.group===g&&x.split===sp;})[0]; if(!r) return '<td class="r">–</td>';
@@ -758,6 +769,27 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<li>앙상블은 세 평가 자료 모두에서 개별 모델 평균보다 TUM recall이 높게 나온다.</li>'+
       '<li class="">한계: r101 하나, 시드 5개, WCE·CB 두 손실만 본 결과이고 유의성 검정은 하지 않았다. ext_val(공식 test 일부)에서는 stain jitter가 base보다 TUM recall을 올리지 못했다고 팀 README에 적혀 있다. 이 그래프만으로 "강해졌다"고 일반화하지 않는다. 최종 test 결과가 아니다.</li></ul>';
     return '<h2>염색 변형 (stain jitter)</h2><p class="muted">학습 때 염색 색을 흔들면(stain jitter) 평가 때 색이 바뀌어도 TUM recall이 덜 떨어지는지 본다. WCE·CB, cosine 분류층, tum_0050, 시드 5개.</p>'+tiles+legend+panels+ens+note;
+  }
+
+
+  /* ---------- 홈: 흐름 6단계를 타일 하나씩. 숫자는 모두 위에서 읽어 온 데이터에서 계산한다 ---------- */
+  var OPEN_DECISIONS=['BS의 τ(logit 보정 강도)','분류층(선형 / cosine)','시드 5개로 확장할지','WCE·CB를 최종 비교에 넣을지']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
+  function renderHome(){
+    var v2n=V2.runs.length, v2st={}; V2.runs.forEach(function(r){ v2st[r.status]=(v2st[r.status]||0)+1; }), v2bad=V2.runs.filter(function(r){return /^invalid|^failed/.test(r.status);}).length;
+    var protos=uniq(V2.runs.map(function(r){return r.protocol_id;})).filter(Boolean);
+    var base=[dropMean('wce','P2-cos'),dropMean('cb','P2-cos')].filter(function(x){return x!==null;}), strong=[dropMean('wce','P2-cos-sj-strong'),dropMean('cb','P2-cos-sj-strong')].filter(function(x){return x!==null;});
+    var ms=ROT.length?rotMethods():[], mc=function(m){ var a=ROT_CLS.map(function(c){return rotCell(m,c,'ext_val');}).filter(Boolean).map(function(x){return x.m;}); return a.length===9?mean(a):null; };
+    var ce=mc('ce'), bs=mc('balanced_softmax'), missing=['wce','cb'].filter(function(m){return ms.indexOf(m)<0;});
+    var T=[
+      {n:'①',t:'이전 실험 (legacy)',st:'완료',cls:'ok',big:RUNS.length,unit:' run',sub:'TUM '+(uniq(RUNS.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc).join('·')||'–')+'장 · 방법 '+uniq(RUNS.map(function(r){return fam(r.method);})).length+'종',go:'summary'},
+      {n:'②',t:'baseline v2',st:'완료',cls:'ok',big:v2n,unit:' run',sub:'학습 완료 '+(v2st.trained||0)+(v2st.evaluated?' · 평가 완료 '+v2st.evaluated:'')+' · 제외(invalid·failed) '+v2bad+' · 프로토콜 '+protos.length+'종',go:'v2'},
+      {n:'③',t:'cosine head',st:'준비 중',cls:'soon',big:'–',unit:'',sub:'선형 vs cosine 짝 비교 화면을 만들 예정',go:null},
+      {n:'④',t:'염색 변형',st:STAIN.sigma.length?'분석 있음':'없음',cls:STAIN.sigma.length?'ok':'soon',big:(base.length&&strong.length)?sgn(mean(base)):'–',unit:'%p',sub:(base.length&&strong.length)?'σ=0.2에서 TUM recall 하락, WCE·CB 평균 (색 변형 없이 학습) → strong '+sgn(mean(strong))+'%p':'',go:'stain'},
+      {n:'⑤',t:'희소 클래스 돌리기',st:missing.length?'진행 중':'완료',cls:missing.length?'run':'ok',big:(bs!==null&&ce!==null)?sgn((bs-ce)*100):'–',unit:'%p',sub:'Balanced Softmax − CE (ext_val, 탐색용)'+(missing.length?' · '+missing.map(rotLabel).join('·')+' 결과 아직 없음':''),go:'rotation'},
+      {n:'⑥',t:'결정',st:'팀과 정할 것',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:OPEN_DECISIONS.join(' · '),go:null}
+    ];
+    return '<h2>한눈에 보기</h2><p class="muted">실험이 이어진 순서대로 6단계다. 타일을 누르면 그 단계의 화면으로 간다. 숫자는 이 페이지의 데이터에서 계산한 값이다.</p>'+
+      '<div class="home">'+T.map(function(t){ return '<'+(t.go?'button type="button" data-go="'+t.go+'"':'div')+' class="ht '+t.cls+'"><span class="hn">'+t.n+' '+esc(t.t)+'</span><span class="hs">'+esc(t.st)+'</span><span class="hb">'+esc(String(t.big))+'<small>'+esc(t.unit)+'</small></span><span class="hd">'+esc(t.sub)+'</span></'+(t.go?'button':'div')+'>'; }).join('')+'</div>';
   }
 
   /* ---------- baseline v2 (schema 2): legacy와 섞지 않는다. 짝짓기는 tools/stats_v2.py가 검증한 결과만 표시 ---------- */
@@ -818,6 +850,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   }
   /* 탭은 실험이 이어진 순서(흐름)대로 묶는다. 아직 화면이 없는 단계는 "준비 중"으로 보여 준다. */
   var FLOW=[
+    {n:'',t:'홈',q:'전체 진행',v:[['home','한눈에 보기']]},
     {n:'①',t:'이전 실험 (legacy)',q:'TUM 장수를 줄이면?',v:[['summary','TUM 장수별'],['compare','방법 비교'],['pr','recall·precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록']]},
     {n:'②',t:'baseline v2',q:'조건을 고정해 다시 비교하면?',v:[['v2','결과·통계']]},
     {n:'③',t:'cosine head',q:'분류층을 cosine으로 바꾸면?',v:[]},
@@ -847,9 +880,10 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<span>희소 클래스 돌리기 <b>'+ROT.length+'</b>건</span>';
   }
   function renderView(){
-    var el=document.getElementById('view');
-    el.innerHTML = ({rotation:renderRotation,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    var el=document.getElementById('view'); document.querySelector('.wrap').classList.toggle('is-home',state.view==='home');
+    el.innerHTML = ({home:renderHome,rotation:renderRotation,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
     el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
+    el.querySelectorAll('.ht[data-go]').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-go'); renderViewTabs(); renderView(); window.scrollTo({top:0}); }); });
     var rs2=el.querySelector('#rotSplit'); if(rs2) rs2.addEventListener('change',function(){ state.rot.split=rs2.value; renderView(); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
     var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });
