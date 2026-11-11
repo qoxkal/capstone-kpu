@@ -1,11 +1,11 @@
 <title>팀 실험 대시보드</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* 디자인: 애플 홈처럼 둥근 타일·반투명 유리·큰 숫자. 라이트/다크 자동. 색은 데이터에만 쓴다.
+/* 디자인: 애플 홈처럼 흰 바탕에 둥근 타일·큰 숫자. 라이트/다크 자동. 색은 데이터에만 쓴다.
    레이아웃: 사람 탭(전체/현아/철민/보민) → 상태 카드 → 보기 전환(요약/방법 비교/recall-precision/클래스별/run 목록).
    차트의 색은 방법 이름에 고정된 슬롯 색(방법이 걸러져도 색이 바뀌지 않음). UI는 무채색 잉크로 두고 색은 데이터에만 쓴다. */
 :root{
-  --bg:#eef0f4; --surface:rgba(255,255,255,.72); --soft:rgba(120,126,140,.12); --fg:#1c1c1e; --muted:#6b6f78; --line:rgba(60,64,80,.12);
+  --bg:#ffffff; --surface:#ffffff; --soft:#f3f4f6; --fg:#1c1c1e; --muted:#6b6f78; --line:#e5e7eb;
   --ink:#1c1c1e; --ink-fg:#ffffff; --solid:#ffffff; --radius:22px; --warn:#a15c07; --warn-bg:#fbefd9; --goal:#b4690e;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948; --s9:#8a8a84;
   --seq:#2a78d6; --neg:#e34948;
@@ -23,7 +23,7 @@
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767; --s9:#8a8a84;
   --seq:#3987e5; --neg:#e66767; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);background-image:radial-gradient(900px 500px at 8% -10%,rgba(90,140,255,.18),transparent 60%),radial-gradient(800px 480px at 100% 0,rgba(255,150,90,.14),transparent 60%);background-attachment:fixed;-webkit-font-smoothing:antialiased;color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.55;
+body{background:var(--bg);-webkit-font-smoothing:antialiased;color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.55;
   padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 h1{font-size:34px;letter-spacing:-.02em;font-weight:700;margin:0;text-wrap:balance}
@@ -42,7 +42,7 @@ header{display:flex;flex-direction:column;gap:6px}
 .seg.views button{border-radius:999px}
 .seg .cnt{font-family:var(--mono);font-size:11px;opacity:.7;margin-left:6px}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.card,.person,.tile{-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(20,30,60,.07)}
+.card,.person,.tile{-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(20,30,60,.06)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .person{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -132,7 +132,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   <header>
     <span class="demo" id="demo" hidden>예시 데이터: CSV에서 불러온 결과</span>
     <h1>팀 실험 대시보드</h1>
-    <p class="muted">TUM 학습 데이터를 줄였을 때 TUM recall이 1,000장 기준선에 얼마나 가까워지는지 방법별로 비교한다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다.</p>
+    <p class="muted">PathMNIST(224)에서 희소 클래스(TUM 등)의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 탐색용(ext_val) 결과는 최종 선택에 쓰지 않는다.</p>
     <div class="stats" id="stats"></div>
   </header>
 
@@ -322,7 +322,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<p class="note">점선은 TUM 1,000장 CE의 평균('+bruns.length+' run). 허용 범위를 넣으면 기준선 아래에 띠로 표시된다.</p>';
     var bn = methods.length>3 ? '<p class="note">방법이 4개 이상이면 95% 구간 띠는 겹쳐 보이므로 숨긴다. 구간은 "방법 비교"에서 볼 수 있다.</p>' : '';
     var ex = excluded? '<p class="note">설정이 기준과 다른 '+excluded+'개 run은 이 그래프에서 제외했다. "방법 비교"나 "run 목록"에서 볼 수 있다.</p>' : '';
-    return '<h2>TUM 장수별 '+METRICS[mt]+'</h2>'+
+    return '<h2>TUM 장수별 '+METRICS[mt]+'</h2>'+'<p class="muted">이전 실험(legacy): TUM 학습 장수만 줄이고 나머지는 그대로 두었을 때 TUM 지표가 1,000장 기준선에 얼마나 가까운지 본다. 희소 클래스 돌리기·v2와는 설정이 달라 섞어 비교하지 않는다.</p>'+
       '<p class="muted">점은 같은 설정 run의 평균, 띠는 95% 구간(시드 3개 이상일 때). 위로 갈수록, 점선에 가까울수록 좋다.</p>'+
       '<div class="controls"><label>지표 <select id="metricSel">'+Object.keys(METRICS).map(function(k){return '<option value="'+k+'"'+(k===mt?' selected':'')+'>'+METRICS[k]+'</option>';}).join('')+'</select></label>'+
       '<label>허용 범위 <input type="number" id="tolIn" min="0" step="0.5" placeholder="예: 3" value="'+esc(state.tol)+'"> %p</label></div>'+
@@ -741,7 +741,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<p class="muted">평가 대기(trained) '+pending.length+'개 · 제외(invalid/failed) '+bad.length+'개 — 평균에 넣지 않음</p>'+
       '<div class="tablewrap"><table>'+h+'</table></div>'+(an||'<p class="muted">아직 통계 분석(results/analysis)이 없다.</p>');
   }
-  var VIEWS=[['rotation','희소 클래스 돌리기'],['summary','요약'],['compare','방법 비교'],['pr','recall과 precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록'],['v2','baseline v2']];
+  var VIEWS=[['rotation','희소 클래스 돌리기'],['summary','TUM 장수별 (legacy)'],['compare','방법 비교 (legacy)'],['pr','recall·precision (legacy)'],['class','클래스별 (legacy)'],['confusion','혼동행렬·분포 (legacy)'],['runs','run 목록 (legacy)'],['v2','baseline v2 (stain jitter 포함)']];
   function renderViewTabs(){
     var el=document.getElementById('viewTabs');
     el.innerHTML=VIEWS.map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(state.view===v[0])+'">'+v[1]+'</button>';}).join('');
@@ -751,11 +751,12 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var rs=scoped(), fams=uniq(rs.map(function(r){return fam(r.method);})), variants=uniq(rs.map(function(r){return r.method;})).length;
     var ns=uniq(rs.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc);
     var owners=uniq(rs.map(function(r){return r.owner;})).length, hasBase=rs.some(function(r){return r.tum_n===1000;});
-    document.getElementById('stats').innerHTML='<span><b>'+rs.length+'</b> run</span>'+
+    document.getElementById('stats').innerHTML='<span><b>'+rs.length+'</b> run <span class="muted">(legacy)</span></span>'+
       '<span>방법 <b>'+fams.length+'</b>종'+(variants>fams.length?' <span class="muted">(설정 변형까지 '+variants+'개)</span>':'')+'</span>'+
-      '<span>TUM <b>'+(ns.length?ns.join(', '):'–')+'</b>장</span>'+
+      '<span>TUM 장수 <b>'+(ns.length?ns.join(', '):'–')+'</b></span>'+
       (state.owner==='all'?'<span>작성자 <b>'+owners+'</b>명</span>':'')+
-      '<span>1,000장 기준선 <b>'+(hasBase?'있음':'아직 없음')+'</b></span>';
+      '<span>v2 <b>'+V2.runs.length+'</b> run</span>'+
+      '<span>희소 클래스 돌리기 <b>'+ROT.length+'</b>건</span>';
   }
   function renderView(){
     var el=document.getElementById('view');
