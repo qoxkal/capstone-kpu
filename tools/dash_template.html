@@ -60,6 +60,7 @@ input[type=number]{width:72px}
 .legend svg{flex:none}
 .chartbox{position:relative;width:100%}
 svg.chart{display:block;width:100%;min-width:560px;height:auto;overflow:visible}
+svg.chart.sc{min-width:0}
 .chartscroll{overflow-x:auto;padding-bottom:2px}
 svg text{font-family:var(--sans);fill:var(--muted);font-size:11px}
 svg .tick{stroke:var(--line);stroke-width:1}
@@ -104,6 +105,15 @@ table.cm td.diag{font-weight:600}
 table.cm tr.tumrow th,table.cm tr.tumrow td{border-top:2px solid var(--fg)}
 table.cm tr.tumrow{border-bottom:2px solid var(--fg)}
 table.cm th.tumcol{color:var(--fg);font-weight:700}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+.vg{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.vg.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.vg .vh{font-size:14px;font-weight:600}.vg .vh b{color:var(--muted);font-weight:600;margin-right:2px}
+.vg .vq{font-size:12px;color:var(--muted);margin-bottom:6px}
+.vg .vb{display:flex;flex-wrap:wrap;gap:5px}
+.vg .vb button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--soft);color:var(--fg);padding:4px 11px;border-radius:999px;cursor:pointer}
+.vg .vb button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+.vg .soon{font-size:12px;color:var(--muted);padding:4px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .tile .k{font-size:12.5px;color:var(--muted)}
@@ -139,7 +149,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   <div class="seg" id="ownerTabs" role="group" aria-label="사람별 보기"></div>
   <div class="people" id="people"></div>
 
-  <div class="seg views" id="viewTabs" role="group" aria-label="보기"></div>
+  <div class="flow" id="viewTabs" role="group" aria-label="실험 흐름별 보기"></div>
 
   <section class="card" id="view"></section>
 </div>
@@ -685,6 +695,51 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 P2-cos, 마지막 체크포인트(4200 update).</p>'+tiles+ctl+heat+diff;
   }
 
+
+  /* ---------- stain jitter: 평가 색 변화 강도(sigma)별 TUM recall, 앙상블 vs 개별 모델 (reports의 분석표, val_select 기준) ---------- */
+  var STAIN = D.stain || {sigma:[], ensemble:[]};
+  var ST_PROTO = [['P2-cos','학습 때 색 변형 없음','--s9'],['P2-cos-sj-light','light (σ=0.05)','--s1'],['P2-cos-sj-strong','strong (σ=0.10)','--s2']];
+  var ST_M = [['wce','Weighted CE'],['cb','CB (β=0.999)']];
+  function stainPanel(m,label){
+    var rs=STAIN.sigma.filter(function(r){return r.method===m;}), sg=uniq(rs.map(function(r){return r.sigma;})).sort(asc);
+    if(!rs.length) return '';
+    var W=520,H=280,L=46,R=14,T=14,B=34, vals=rs.map(function(r){return r.tum_recall;}), lo=Math.floor(Math.min.apply(null,vals)*100/2)*2/100, hi=Math.min(1,Math.ceil(Math.max.apply(null,vals)*100/2)*2/100);
+    function X(i){ return L+(W-L-R)*i/(sg.length-1); } function Y(v){ return T+(H-T-B)*(1-(v-lo)/(hi-lo)); }
+    var g='';
+    niceTicks(lo*100,hi*100).forEach(function(t){ var y=Y(t/100); if(y<T-1||y>H-B+1) return; g+='<line class="tick" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+t.toFixed(0)+'</text>'; });
+    sg.forEach(function(x,i){ g+='<text x="'+X(i)+'" y="'+(H-14)+'" text-anchor="middle">'+x+'</text>'; });
+    g+='<text x="'+((L+W-R)/2)+'" y="'+(H-1)+'" text-anchor="middle">평가 때 색 변화 강도 σ</text>';
+    ST_PROTO.forEach(function(pr){
+      var q=rs.filter(function(r){return r.protocol===pr[0];}); if(!q.length) return;
+      var seeds=uniq(q.map(function(r){return r.seed;}));
+      seeds.forEach(function(sd){ var pts=sg.map(function(x,i){ var r=q.filter(function(z){return z.seed===sd&&z.sigma===x;})[0]; return r?X(i)+','+Y(r.tum_recall):null; }).filter(Boolean);
+        g+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var('+pr[2]+')" stroke-width="1" opacity=".28"/>'; });
+      var mp=sg.map(function(x,i){ var v=q.filter(function(z){return z.sigma===x;}).map(function(z){return z.tum_recall;}); return v.length?{i:i,x:x,m:mean(v),k:v.length}:null; }).filter(Boolean);
+      g+='<polyline points="'+mp.map(function(p){return X(p.i)+','+Y(p.m);}).join(' ')+'" fill="none" stroke="var('+pr[2]+')" stroke-width="2.6" stroke-linejoin="round"/>';
+      mp.forEach(function(p){ g+='<circle class="mk" cx="'+X(p.i)+'" cy="'+Y(p.m)+'" r="4.5" fill="var('+pr[2]+')" data-tip="'+esc(label+' · '+pr[1]+' · σ='+p.x+' · TUM recall 평균 '+pct(p.m,2)+'% (시드 '+p.k+'개)')+'"/>'; });
+    });
+    return '<div class="chartbox"><h3>'+esc(label)+'</h3><div class="chartscroll"><svg class="chart sc" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' σ별 TUM recall">'+g+'</svg></div><div class="tip"></div></div>';
+  }
+  function renderStain(){
+    if(!STAIN.sigma.length) return '<h2>염색 변형 (stain jitter)</h2><p class="empty">아직 분석표가 없다. reports/&lt;작성자&gt;/stain_jitter_*/analysis/ 에 있어야 한다.</p>';
+    var legend='<div class="legend">'+ST_PROTO.map(function(p){return '<span class="lg"><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" stroke="var('+p[2]+')" stroke-width="3"/></svg>'+esc(p[1])+'</span>';}).join('')+'<span class="muted">굵은 선은 시드 5개 평균, 연한 선은 시드 하나</span></div>';
+    var panels='<div class="people">'+ST_M.map(function(m){return stainPanel(m[0],m[1]);}).join('')+'</div>';
+    function dropMean(m,pr){ var d=[]; uniq(STAIN.sigma.filter(function(r){return r.method===m&&r.protocol===pr;}).map(function(r){return r.seed;})).forEach(function(sd){
+      var q=STAIN.sigma.filter(function(r){return r.method===m&&r.protocol===pr&&r.seed===sd;}), a=q.filter(function(r){return r.sigma===0;})[0], b=q.filter(function(r){return r.sigma===0.2;})[0]; if(a&&b) d.push((b.tum_recall-a.tum_recall)*100); }); return d.length?mean(d):null; }
+    var tiles='<div class="tiles">'+ST_M.map(function(m){ return ST_PROTO.map(function(pr){ var d=dropMean(m[0],pr[0]); return d===null?'':'<div class="tile"><span class="k">'+esc(m[1])+' · '+esc(pr[1])+'</span><span class="v">'+sgn(d)+'<span style="font-size:16px">%p</span></span><span class="s">σ=0 → σ=0.2 일 때 TUM recall 변화(5시드 평균)</span></div>'; }).join(''); }).join('')+'</div>';
+    var groups=uniq(STAIN.ensemble.map(function(r){return r.group;})).filter(function(g){return /5시드/.test(g);}), splits=['val_select','val_select_cs','ext_val'];
+    var rows=groups.map(function(g){ return '<tr><td>'+esc(g)+'</td>'+splits.map(function(sp){ var r=STAIN.ensemble.filter(function(x){return x.group===g&&x.split===sp;})[0]; if(!r) return '<td class="r">–</td>';
+      var d=(r.ens_tum_recall-r.single_mean_tum_recall)*100; return '<td class="r num">'+pct(r.ens_tum_recall,1)+' / '+pct(r.single_mean_tum_recall,1)+' <span class="muted">('+sgn(d)+')</span></td>'; }).join('')+'</tr>'; }).join('');
+    var ens='<h2 style="margin-top:26px">앙상블 vs 개별 모델 평균</h2><p class="muted">TUM recall(%): 앙상블 / 개별 모델 5개 평균 (차이 %p). 학습 설정이 같은 시드 5개를 묶은 것이다.</p><div class="tablewrap"><table><thead><tr><th>그룹</th>'+splits.map(function(sp){return '<th class="r">'+sp+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+    var note='<h2 style="margin-top:26px">읽는 법</h2><ul class="muted" style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px">'+
+      '<li>이 그래프는 val_select(원래 검증 6,000장)만 쓴다. 학습이 끝난 모델을 색 변화 강도만 바꿔 다시 잰 것이고, 재학습은 없다. σ=0.2는 val_select_cs와 같은 변환이다.</li>'+
+      '<li>색 변형 없이 학습한 모델은 σ가 커질수록 TUM recall이 가장 많이 떨어진다. 학습 때 색을 흔든 모델(light, strong)은 떨어지는 폭이 작고, strong이 가장 작다.</li>'+
+      '<li>대신 σ=0(원래 색)에서는 strong의 TUM recall이 base보다 약간 낮다(WCE −0.44%p, CB −0.56%p). 색 변화에 강해지는 만큼 원래 색의 성능을 조금 내주는 모양이다.</li>'+
+      '<li>앙상블은 세 평가 자료 모두에서 개별 모델 평균보다 TUM recall이 높게 나온다.</li>'+
+      '<li class="">한계: r101 하나, 시드 5개, WCE·CB 두 손실만 본 결과이고 유의성 검정은 하지 않았다. ext_val(공식 test 일부)에서는 stain jitter가 base보다 TUM recall을 올리지 못했다고 팀 README에 적혀 있다. 이 그래프만으로 "강해졌다"고 일반화하지 않는다. 최종 test 결과가 아니다.</li></ul>';
+    return '<h2>염색 변형 (stain jitter)</h2><p class="muted">학습 때 염색 색을 흔들면(stain jitter) 평가 때 색이 바뀌어도 TUM recall이 덜 떨어지는지 본다. WCE·CB, cosine 분류층, tum_0050, 시드 5개.</p>'+tiles+legend+panels+ens+note;
+  }
+
   /* ---------- baseline v2 (schema 2): legacy와 섞지 않는다. 짝짓기는 tools/stats_v2.py가 검증한 결과만 표시 ---------- */
   var V2 = D.v2 || {runs:[], analyses:[], locks:[]};
   state.v2f = {data_version:'all', subset_id:'all', protocol_id:'all', cond:'all', treatment:'all', method:'all', ckpt:'last', pp:'raw'};
@@ -741,10 +796,23 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<p class="muted">평가 대기(trained) '+pending.length+'개 · 제외(invalid/failed) '+bad.length+'개 — 평균에 넣지 않음</p>'+
       '<div class="tablewrap"><table>'+h+'</table></div>'+(an||'<p class="muted">아직 통계 분석(results/analysis)이 없다.</p>');
   }
-  var VIEWS=[['rotation','희소 클래스 돌리기'],['summary','TUM 장수별 (legacy)'],['compare','방법 비교 (legacy)'],['pr','recall·precision (legacy)'],['class','클래스별 (legacy)'],['confusion','혼동행렬·분포 (legacy)'],['runs','run 목록 (legacy)'],['v2','baseline v2 (stain jitter 포함)']];
+  /* 탭은 실험이 이어진 순서(흐름)대로 묶는다. 아직 화면이 없는 단계는 "준비 중"으로 보여 준다. */
+  var FLOW=[
+    {n:'①',t:'이전 실험 (legacy)',q:'TUM 장수를 줄이면?',v:[['summary','TUM 장수별'],['compare','방법 비교'],['pr','recall·precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록']]},
+    {n:'②',t:'baseline v2',q:'조건을 고정해 다시 비교하면?',v:[['v2','결과·통계']]},
+    {n:'③',t:'cosine head',q:'분류층을 cosine으로 바꾸면?',v:[]},
+    {n:'④',t:'염색 변형',q:'색을 흔들어 학습하면 강해지나?',v:[['stain','stain jitter']]},
+    {n:'⑤',t:'희소 클래스 돌리기',q:'9개 클래스 모두 같은 결론인가?',v:[['rotation','9개 클래스 비교']]},
+    {n:'⑥',t:'결정',q:'무엇을 최종으로?',v:[]}
+  ];
+  var VIEWS=[]; FLOW.forEach(function(g){ g.v.forEach(function(x){ VIEWS.push(x); }); });
   function renderViewTabs(){
     var el=document.getElementById('viewTabs');
-    el.innerHTML=VIEWS.map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(state.view===v[0])+'">'+v[1]+'</button>';}).join('');
+    el.innerHTML=FLOW.map(function(g){
+      var on=g.v.some(function(x){return x[0]===state.view;});
+      return '<div class="vg'+(on?' on':'')+'"><div class="vh"><b>'+g.n+'</b> '+esc(g.t)+'</div><div class="vq">'+esc(g.q)+'</div><div class="vb">'+
+        (g.v.length?g.v.map(function(x){return '<button type="button" data-v="'+x[0]+'" aria-pressed="'+(state.view===x[0])+'">'+esc(x[1])+'</button>';}).join(''):'<span class="soon">준비 중</span>')+'</div></div>';
+    }).join('');
     el.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-v'); renderViewTabs(); renderView(); }); });
   }
   function renderStats(){
@@ -760,7 +828,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   }
   function renderView(){
     var el=document.getElementById('view');
-    el.innerHTML = ({rotation:renderRotation,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    el.innerHTML = ({rotation:renderRotation,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
     el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
     var rs2=el.querySelector('#rotSplit'); if(rs2) rs2.addEventListener('change',function(){ state.rot.split=rs2.value; renderView(); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });

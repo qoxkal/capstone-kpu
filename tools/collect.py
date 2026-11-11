@@ -9,6 +9,7 @@ results/<작성자>/csv/ 안의 CSV(train_path_v5/v6 형식)도 자동으로 읽
 baseline v2(schema 2) run.json은 legacy 표에 섞지 않고 출력의 "v2" 묶음에 따로 담는다(run_uid 기준).
 같은 run_uid의 같은 내용은 하나로 합치고, 내용이 다르면 두 경로를 알려 주고 실패한다.
 results/analysis/*.json(통계 분석·선택 잠금)도 v2 묶음에 담는다. 파일 출처 필드는 result_source다.
+reports/*/stain_jitter_*/analysis/{per_run_sigma,ensemble}.csv는 "stain"에 담는다.
 results와 같은 위치의 reports/*/rare_rotation/*/*.json(희소 클래스 돌리기 평가)은 출력의 "rotation"에 담는다.
 """
 import csv, glob, json, os, re, sys
@@ -207,6 +208,24 @@ def collect_rotation(reports):
     return out
 
 
+def collect_stain(reports):
+    """reports/*/stain_jitter_*/analysis/{per_run_sigma,ensemble}.csv (스키마 밖 분석표)를 읽는다. 숫자 열만 담는다."""
+    sig, ens = [], []
+    for d in sorted(glob.glob(os.path.join(reports, "*", "stain_jitter_*", "analysis"))):
+        owner = os.path.relpath(d, reports).split(os.sep)[0]
+        p = os.path.join(d, "per_run_sigma.csv")
+        if os.path.exists(p):
+            for r in csv.DictReader(open(p, encoding="utf-8")):
+                sig.append(dict(owner=owner, method=r["method"], protocol=r["protocol"], seed=int(r["seed"]), sigma=float(r["sigma"]),
+                                tum_recall=float(r["tum_recall"]), tum_precision=float(r["tum_precision"]), macro_f1=float(r["macro_f1"])))
+        p = os.path.join(d, "ensemble.csv")
+        if os.path.exists(p):
+            for r in csv.DictReader(open(p, encoding="utf-8")):
+                ens.append(dict(owner=owner, group=r["group"], n_runs=int(r["n_runs"]), split=r["split"],
+                                **{k: float(r[k]) for k in ("ens_tum_recall", "single_mean_tum_recall", "ens_macro_f1", "single_mean_macro_f1")}))
+    return dict(sigma=sig, ensemble=ens)
+
+
 def main():
     root, out = sys.argv[1], sys.argv[2]
     csvs = sys.argv[sys.argv.index("--csv") + 1:] if "--csv" in sys.argv else []
@@ -250,7 +269,8 @@ def main():
             print("충돌:", x)
         sys.exit(1)
     rotation = collect_rotation(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
-    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation),
+    stain = collect_stain(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
+    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation, stain=stain),
               open(out, "w", encoding="utf-8"), ensure_ascii=False, allow_nan=False)
     print(f"{len(runs)} legacy runs + {len(v2['runs'])} v2 runs + {len(rotation)} rotation evals -> {out}")
 
