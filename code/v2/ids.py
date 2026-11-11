@@ -25,7 +25,7 @@ RARE_CONDITIONS = tuple(f"{n.lower()}_{RARE_BUDGET:04d}" for n in CLASS_NAMES[:T
 ALL_CONDITIONS = CONDITIONS + RARE_CONDITIONS
 EXPOSURES = (1, 2, 4, 10, 20)
 VAL_ROLES = ("val_select", "val_cal", "val_feedback")
-METHODS = ("ce", "wce", "cb", "ce_drw", "ldam_drw", "arce")
+METHODS = ("ce", "wce", "cb", "ce_drw", "ldam_drw", "arce", "balanced_softmax")
 SAMPLE_SOURCES = ("orig", "gen")
 SUBSET_RE = re.compile(r"^r\d{3}$")
 

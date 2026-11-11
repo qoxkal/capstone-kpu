@@ -129,6 +129,23 @@ class Repository(unittest.TestCase):
 
 @needs_torch
 class Training(unittest.TestCase):
+    def test_balanced_softmax_rare_condition(self):
+        from v2 import train
+        from v2.results import validate_run
+        tmp, deliv, man = with_rare_orders()
+        res = tempfile.mkdtemp(dir=tmp)
+        proto = F.fixture_protocol(tmp, head="cosine")
+        rec = train.main(F.train_args(tmp, man, deliv, proto, res, owner="hyeona",
+                                      method="balanced_softmax", cond="adi_0050", subset="r101", seed=11))
+        self.assertEqual(validate_run(rec), [])
+        self.assertEqual(rec["status"], "trained")
+        self.assertEqual(rec["treatment"]["loss_params"]["class_counts"], [50] + [1000] * 8)
+        self.assertEqual(rec["assessments"], [])  # 학습 중 test 평가 없음
+        for extras in (dict(exposure=2), dict(mixup=True)):
+            with self.assertRaises(SystemExit):
+                train.main(F.train_args(tmp, man, deliv, proto, res, method="balanced_softmax",
+                                        cond="tum_0050", subset="r101", seed=11, **extras))
+
     def test_train_rare_condition(self):
         from v2 import train
         from v2.results import validate_run

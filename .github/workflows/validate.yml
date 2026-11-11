@@ -44,4 +44,4 @@ jobs:
           python -m pip install -r requirements-test.txt
       - name: 학습 계약·null test (작은 CPU 모델, 합성 이미지)
         working-directory: tests
-        run: python -m unittest -v test_training_v2 test_null_v2 test_stain_v2
+        run: python -m unittest -v test_training_v2 test_null_v2 test_stain_v2 test_rare_class_v2
