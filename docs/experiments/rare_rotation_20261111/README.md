@@ -1,6 +1,6 @@
 # 희소 클래스 돌리기 실험 경과 (손실·보정 방법 비교)
 
-기준 시각: 2026-11-11 22:36. 작성: 현아(손실 함수 파트). 서버에서 도는 job은 시간이 지나면 상태가 바뀌므로, 최신 상태는 `results/`와 `reports/`의 파일이 기준이다.
+기준 시각: 2026-11-12 01:15. 작성: 현아(손실 함수 파트). 서버에서 도는 job은 시간이 지나면 상태가 바뀌므로, 최신 상태는 `results/`와 `reports/`의 파일이 기준이다.
 이 문서의 수치는 **탐색용 검증 자료(ext_val)** 결과이며 최종 test 성능으로 보고하지 않는다.
 
 ## 1. 무엇을 하고 있나
@@ -31,33 +31,43 @@ TUM 하나만 희소(50장)로 만들어 비교하면 결론이 TUM에만 맞을
 | 방법 | 담당 | 상태 (2026-11-11 22:36) | 근거 |
 |---|---|---|---|
 | LDAM-DRW | 보민 | 학습·평가 27 run 완료 | PR #28, `reports/bomin/rare_rotation/ldam_drw_P2-cos/` |
-| Balanced Softmax | 현아 | 코드 병합(PR #27). 서버 학습: adi·back·deb 완료, lym·muc·mus 실행 중, norm·str·tum 대기 | job 218907(완료), 218934(실행 중), 218935(대기) |
-| CE 기준선 | 현아 | 서버 job 제출·대기 중 (3묶음) | job 218936~218938 |
+| Balanced Softmax | 현아 | 학습·평가 27 run 완료 (코드는 PR #27) | `results/hyeona/balanced_softmax/`, `reports/hyeona/rare_rotation/balanced_softmax_P2-cos/` |
+| CE 기준선 | 현아 | 학습·평가 27 run 완료 | `results/hyeona/ce/`, `reports/hyeona/rare_rotation/ce_P2-cos/` |
 | WCE, CB | 현아 | 이 틀로는 아직 안 돌림 (TUM 50장 결과만 있음) | 팀과 포함 여부 협의 필요 |
 | ARCE, CE+DRW | 보민 | TUM 50장 별도 실험만 있음 (희소 9클래스 틀은 미실행) | PR #26 |
 
 방법 이름 `balanced_softmax`는 `code/v2/ids.py`의 `METHODS`에 등록됐고, 설명서는 `docs/BALANCED_SOFTMAX_V2.md`다. 학습 손실은 `CE(30·cos + log n_c, y)`(τ=1 고정), 평가는 보정 없는 원래 점수를 쓴다.
 
-## 4. 지금까지 나온 결과 (ext_val, 시드 3 평균, 희소 클래스 recall %)
+## 4. 결과 (ext_val, 시드 3 평균)
 
-| 클래스 | LDAM-DRW (보민) | Balanced Softmax (현아) | CE 기준선 |
+희소 클래스 recall(%). 요약표 원본은 `reports/hyeona/rare_rotation/summary_*.csv`이고 `code/bomin/rare_rotation/summarize.py`로 만들었다.
+
+| 방법 | ADI | BACK | DEB | LYM | MUC | MUS | NORM | STR | TUM | 9개 평균 | 희소 외 F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| CE (기준선) | 95.5 | 100.0 | 76.1 | 89.7 | 89.6 | 66.1 | 85.0 | 39.4 | 85.6 | 80.8 | 91.0 |
+| LDAM-DRW (보민) | 97.7 | 99.9 | 86.8 | 82.0 | 92.4 | 79.5 | 94.4 | 52.9 | 92.3 | 86.4 | 91.3 |
+| Balanced Softmax (현아) | 99.2 | 99.9 | 95.1 | 97.1 | 93.2 | 78.9 | 95.4 | 51.6 | 91.3 | 89.1 | 91.9 |
+
+CE 대비 같은 (클래스, 시드) 27쌍 비교(%p, 양측 paired t):
+
+| 방법 | 희소 recall | 올라간 쌍 | 희소 외 F1 |
 |---|---:|---:|---:|
-| ADI | 97.7 | 99.2 | 미완 |
-| BACK | 99.9 | 99.9 | 미완 |
-| DEB | 86.8 | 95.1 (시드 편차 ±3.9) | 미완 |
-| LYM | 82.0 | 미완 | 미완 |
-| MUC | 92.4 | 미완 | 미완 |
-| MUS | 79.5 | 미완 | 미완 |
-| NORM | 94.4 | 미완 | 미완 |
-| STR | 52.9 | 미완 | 미완 |
-| TUM | 92.3 | 미완 | 미완 |
-| 9개 평균 | 86.4 (희소 외 F1 91.3) | 미완 | 미완 |
+| Balanced Softmax | +8.31 (p=0.00008) | 23/27 | +0.88 (p=0.003) |
+| LDAM-DRW | +5.66 (p=0.015) | 19/27 | +0.28 (p=0.31) |
 
-- Balanced Softmax는 지금까지 3개 클래스만 나왔다. 이 3개에서는 LDAM-DRW와 같거나 높지만, 클래스 수와 시드 수가 적고 DEB는 시드 사이 편차가 커서 결론을 내지 않는다.
-- CE 기준선이 끝나야 `code/bomin/rare_rotation/summarize.py --baseline`의 같은 (클래스, 시드) 쌍 비교를 쓸 수 있다.
-- 숫자는 서버 출력과 저장소의 평가 JSON에서 옮겼다. `미완` 칸은 아직 결과가 없는 것이며 추정해서 채우지 않았다.
+Balanced Softmax 대비 LDAM-DRW 비교는 희소 recall 차이가 +2.65%p(BS가 높음, p=0.096, 17/27쌍), 희소 외 F1이 +0.59%p(p=0.046)다.
 
-참고(다른 조건, 재사용 불가): 철민이 TUM 50장·linear head·FP32·5시드로 돌린 Balanced Softmax(B) 5시드 test 평균은 TUM recall 92.9%, precision 97.6%로 같은 틀의 CE(A) 84.7%, 99.5%보다 recall이 높고 precision이 낮았다(`reports/cheolmin/README.md`). 이 결과는 test를 전용 평가기로 읽은 과거 분석이고 cosine head가 아니므로 위 표의 cosine 결과로 쓰지 않는다.
+원래 val(`val_select`)과 색 변화 val(`val_select_cs`)에서도 두 방법 모두 CE보다 높았고 방향은 같다(희소 recall, BS: +4.01%p 27/27쌍, +5.08%p 26/27쌍).
+
+**해석의 범위**
+- Balanced Softmax와 LDAM-DRW는 모두 CE보다 희소 클래스 recall이 높았다. BS는 희소 외 클래스 F1도 함께 올랐다.
+- BS와 LDAM-DRW의 차이는 희소 recall에서 통계적으로 확실하지 않다(p=0.096). 한 클래스(LYM: 97.1 vs 82.0)의 차이가 평균에 크게 기여한다. 방법 간 우열의 결론으로 쓰지 않는다.
+- STR는 세 방법 모두 39~53%로 어렵다. 손실만으로는 한계가 있을 수 있다는 신호이며, 원인은 확인하지 못했다.
+- 추가 val은 공식 test에서 떼어 낸 탐색용 자료이고 시드가 3개뿐이다. 최종 test 성능이 아니다.
+- 학습·평가 파일은 모두 마지막 체크포인트(4200)이고, 평가 자료 식별값(`cc75b018…`)이 세 방법에서 같다.
+- 숫자는 평가 JSON에서 요약 스크립트로 계산한 것이다. 손으로 옮기거나 어림한 값이 없다.
+
+참고(다른 조건, 재사용 불가): 철민이 TUM 50장·linear head·FP32·5시드로 돌린 Balanced Softmax(B) 5시드 test 평균은 TUM recall 92.9%, precision 97.6%로 같은 틀의 CE(A) 84.7%, 99.5%보다 recall이 높고 precision이 낮았다(`reports/cheolmin/README.md`). 이 결과는 test를 전용 평가기로 읽은 과거 분석이고 cosine head가 아니므로 위 표와 섞지 않는다.
 
 ## 5. 이번에 병합된 PR
 
@@ -81,6 +91,6 @@ TUM 하나만 희소(50장)로 만들어 비교하면 결론이 TUM에만 맞을
 
 ## 7. 다음 할 일
 
-1. 서버 job(BS 두 묶음, CE 세 묶음)이 끝나면 run.json과 평가 JSON을 받아 `results/hyeona/`, `reports/hyeona/rare_rotation/`에 올린다.
-2. `summarize.py --json-dir` 로 BS·CE·LDAM-DRW를 같은 표에 놓고 기준 대비 쌍 비교를 한다.
-3. 위 §6의 합의 사항을 팀과 정리하고, 이 문서의 표를 최신으로 갱신한다.
+1. 위 §6의 합의 사항(선택 규칙, τ, WCE·CB 포함 여부, 시드를 5개로 늘릴지)을 팀과 정리한다.
+2. WCE·CB를 이 틀로 돌릴지 정해지면 같은 방식으로 27 run씩 돌려 표에 추가한다.
+3. 최종 후보가 정해지면 5시드로 늘리고, 독립 평가 자료의 사용 기준을 정한 뒤 최종 평가한다.

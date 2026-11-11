@@ -1,0 +1,4 @@
+method,protocol,split,seeds,complete,n_cells,mean_rare_recall,mean_non_rare_macro_f1,rare_recall_ADI,rare_recall_BACK,rare_recall_DEB,rare_recall_LYM,rare_recall_MUC,rare_recall_MUS,rare_recall_NORM,rare_recall_STR,rare_recall_TUM
+balanced_softmax,P2-cos,val_select_cs,11 22 33,True,27,0.929988,0.97771,0.980235,0.988959,0.944042,0.987494,0.901373,0.883005,0.941065,0.834131,0.909585
+ce,P2-cos,val_select_cs,11 22 33,True,27,0.87916,0.975359,0.970085,0.978444,0.905451,0.98076,0.840824,0.812397,0.872624,0.707071,0.844781
+ldam_drw,P2-cos,val_select_cs,11 22 33,True,27,0.91733,0.975137,0.985043,0.981598,0.917993,0.974507,0.895755,0.859195,0.929024,0.811802,0.901048
