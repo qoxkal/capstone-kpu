@@ -13,6 +13,8 @@
 # 사용 예 (master에서는 sbatch 제출만):
 #   OWNER=bomin METHOD=ldam_drw PROTOCOL=configs/protocol_p2_cos.json PY=/data/$USER/envs/v2/bin/python \
 #     sbatch -p <파티션> -w <노드> --time=<시간> scripts/seraph/rare_rotation.sbatch
+# 평가 결과: $OUT/<method>_<protocol>/<run_id>.json (run마다 하나). 같은 폴더의 per_run.csv는 마지막 job 것만 남으니
+# 요약은 summarize.py --json-dir 로 run별 JSON을 읽는다.
 #   일부만: CONDS="adi_0050 back_0050" SEEDS="11" ...   평가 건너뛰기: SKIP_EVAL=1
 # 기본 CONDS에 tum_0050도 넣었다: 이미 학습한 TUM run은 건너뛰고 같은 평가 스크립트로만 다시 잰다 (9개 클래스가 한 표에 모임).
 # 1 run 약 25분(4,200 update) 기준 새로 학습할 8조건 × 3시드 = 24 run ≈ 10시간. 시간 한도가 짧으면 CONDS를 나눠 여러 번 제출한다.

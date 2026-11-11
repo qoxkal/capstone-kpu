@@ -43,10 +43,16 @@ TUM 조건(`tum_*`, `balanced_1000`)의 학습 목록·plan_hash·run_uid는 이
    - 평가 결과: `/data/$USER/rare_rotation_extval/<method>_<protocol>/per_run.csv` (logits npz는 서버에만).
 3. TUM(`tum_0050`)은 job의 기본 조건 목록에 들어 있다. 같은 방법·프로토콜로 이미 학습한 TUM run이 있으면 학습은 건너뛰고
    같은 평가 스크립트로만 다시 잰다. 없으면 TUM도 새로 학습한다.
-4. 요약 (내 컴퓨터, CSV만 읽음):
+4. 평가 결과 올리기 (서버 창, git과 cp만): run별 평가 JSON(지표만, logits 없음)을 저장소로 복사해 학습 기록과 함께 커밋한다.
    ```
-   python code/bomin/rare_rotation/summarize.py --csv <방법별 per_run.csv ...> --split ext_val \
-       --baseline "ce P2-cos" --out reports/bomin/rare_rotation_ext_val.csv
+   mkdir -p reports/bomin/rare_rotation/<method>_<protocol>
+   cp /data/$USER/rare_rotation_extval/<method>_<protocol>/*.json reports/bomin/rare_rotation/<method>_<protocol>/
+   ```
+   (같은 폴더의 `per_run.csv`는 마지막 job 것만 남으므로 쓰지 않는다)
+5. 요약 (내 컴퓨터, JSON만 읽음):
+   ```
+   python code/bomin/rare_rotation/summarize.py --json-dir reports/bomin/rare_rotation/ldam_drw_P2-cos reports/bomin/rare_rotation/ce_P2-cos \
+       --split ext_val --baseline "ce P2-cos" --out reports/bomin/rare_rotation/summary_ext_val.csv
    ```
 
 ## 공유 상태
