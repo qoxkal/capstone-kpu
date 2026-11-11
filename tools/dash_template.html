@@ -633,12 +633,40 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   var ROT_SPLIT = {ext_val:'ext_val (공식 test 절반, 탐색용)', val_select:'val_select', val_select_cs:'val_select_cs (색 변형)'};
   function rotLabel(m){ return ROT_LABEL[m]||m; }
   function rotMethods(){ return uniq(ROT.map(function(r){return r.method;})).sort(function(a,b){ var x=ROT_ORDER.indexOf(a), y=ROT_ORDER.indexOf(b); return (x<0?99:x)-(y<0?99:y); }); }
-  function rotVal(r,sp){ var v=r[sp]; return v && typeof v.rare_recall==='number' ? v.rare_recall : null; }
-  function rotCell(m,c,sp){ var v=ROT.filter(function(r){return r.method===m && r.cls===c && rotVal(r,sp)!==null;}).map(function(r){return rotVal(r,sp);}); return v.length?{m:mean(v),n:v.length}:null; }
-  function rotPairs(m,sp){ /* 같은 (클래스, 시드)끼리 CE와 짝지은 차이(%p) */
-    var base={}; ROT.filter(function(r){return r.method==='ce' && rotVal(r,sp)!==null;}).forEach(function(r){ base[r.cls+'|'+r.seed]=rotVal(r,sp); });
-    var out=[]; ROT.filter(function(r){return r.method===m && rotVal(r,sp)!==null;}).forEach(function(r){ var b=base[r.cls+'|'+r.seed]; if(b!==undefined) out.push({cls:r.cls,seed:r.seed,d:(rotVal(r,sp)-b)*100}); });
+  function rotVal(r,sp,k){ k=k||'rare_recall'; var v=r[sp]; return v && typeof v[k]==='number' ? v[k] : null; }
+  function rotCell(m,c,sp,k){ var v=ROT.filter(function(r){return r.method===m && r.cls===c && rotVal(r,sp,k)!==null;}).map(function(r){return rotVal(r,sp,k);}); return v.length?{m:mean(v),n:v.length}:null; }
+  function rotPairs(m,sp,k){ /* 같은 (클래스, 시드)끼리 CE와 짝지은 차이(%p) */
+    var base={}; ROT.filter(function(r){return r.method==='ce' && rotVal(r,sp,k)!==null;}).forEach(function(r){ base[r.cls+'|'+r.seed]=rotVal(r,sp,k); });
+    var out=[]; ROT.filter(function(r){return r.method===m && rotVal(r,sp,k)!==null;}).forEach(function(r){ var b=base[r.cls+'|'+r.seed]; if(b!==undefined) out.push({cls:r.cls,seed:r.seed,d:(rotVal(r,sp,k)-b)*100}); });
     return out;
+  }
+
+  function rotHeat(ms,sp,k,label){
+    var cells={}, lo=1, hi=0;
+    ms.forEach(function(m){ ROT_CLS.forEach(function(c){ var x=rotCell(m,c,sp,k); cells[m+'|'+c]=x; if(x){ lo=Math.min(lo,x.m); hi=Math.max(hi,x.m); } }); });
+    lo=Math.floor(lo*20)/20;
+    var head='<thead><tr><th></th>'+ROT_CLS.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead>';
+    var rows=ms.map(function(m){ return '<tr><th scope="row">'+esc(rotLabel(m))+'</th>'+ROT_CLS.map(function(c){
+      var x=cells[m+'|'+c]; if(!x) return '<td class="hc muted">–</td>';
+      var a=Math.max(0,Math.min(1,(x.m-lo)/Math.max(1e-6,1-lo)));
+      return '<td class="hc" style="background:color-mix(in srgb, var(--seq) '+Math.round(8+a*74)+'%, var(--solid));color:'+(a>.62?'#fff':'var(--fg)')+'" data-tip="'+esc(rotLabel(m)+' · '+c+' 50장 · '+label+' '+pct(x.m,2)+'%')+'">'+pct(x.m,1)+'</td>';
+    }).join('')+'</tr>'; }).join('');
+    return '<div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+rows+'</tbody></table></div><div class="tip"></div></div>';
+  }
+  function rotDiffs(ms,sp,k,label){
+    return ms.filter(function(m){return m!=='ce';}).map(function(m){
+      var ps=rotPairs(m,sp,k); if(!ps.length) return '';
+      var all=ps.map(function(p){return p.d;}), c=ci(all), maxA=Math.max(5,Math.ceil(Math.max.apply(null,all.map(Math.abs))/5)*5);
+      function pos(v){ return (50+v/maxA*50); }
+      var rowsD=ROT_CLS.map(function(cl){
+        var q=ps.filter(function(p){return p.cls===cl;}); if(!q.length) return '';
+        var mm=mean(q.map(function(p){return p.d;})), l=Math.min(50,pos(mm)), w=Math.abs(pos(mm)-50);
+        return '<div class="drow"><span class="muted">'+cl+'</span><div class="track"><span class="zero" style="left:50%"></span><span class="fill'+(mm<0?' neg':'')+'" style="left:'+l+'%;width:'+w+'%"></span>'+
+          q.map(function(p){return '<span class="sd" style="left:'+pos(p.d)+'%" data-tip="'+esc(cl+' · 시드 '+p.seed+' · '+sgn(p.d)+'%p')+'"></span>';}).join('')+'</div><b>'+sgn(mm)+'</b></div>';
+      }).join('');
+      var head2=c?('평균 '+sgn(c.m)+'%p · 95% 구간 ['+sgn(c.lo)+', '+sgn(c.hi)+'] · 쌍 '+c.n+'개'):'쌍이 3개 미만이라 구간을 표시하지 않는다';
+      return '<div class="chartbox" style="margin-top:14px"><h3>'+esc(rotLabel(m))+' − CE · '+esc(label)+' <span class="muted num" style="font-weight:400"> '+head2+'</span></h3><div class="dlist">'+rowsD+'</div><div class="tip"></div></div>';
+    }).join('');
   }
   function renderRotation(){
     if(!ROT.length) return '<h2>희소 클래스 돌리기</h2><p class="empty">아직 결과가 없다. reports/&lt;작성자&gt;/rare_rotation/ 에 평가 JSON이 있어야 한다.</p>';
@@ -665,24 +693,16 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var ctl='<div class="controls"><label>평가 자료 <select id="rotSplit">'+Object.keys(ROT_SPLIT).map(function(k){return '<option value="'+k+'"'+(k===sp?' selected':'')+'>'+esc(ROT_SPLIT[k])+'</option>';}).join('')+'</select></label></div>';
     var diff='';
     if(hasCE){
-      var others=ms.filter(function(m){return m!=='ce';});
-      diff='<h2 style="margin-top:26px">CE 대비 차이</h2><p class="muted">같은 클래스·같은 시드끼리 뺀 값이다(단위 %p). 막대는 시드 평균, 검은 점은 시드 하나씩이다. 오른쪽으로 갈수록 CE보다 좋다.</p>'+
-      others.map(function(m){
-        var ps=rotPairs(m,sp); if(!ps.length) return '';
-        var all=ps.map(function(p){return p.d;}), c=ci(all), maxA=Math.max(5,Math.ceil(Math.max.apply(null,all.map(Math.abs))/5)*5);
-        function pos(v){ return (50+v/maxA*50); }
-        var rowsD=ROT_CLS.map(function(cl){
-          var q=ps.filter(function(p){return p.cls===cl;}); if(!q.length) return '';
-          var mm=mean(q.map(function(p){return p.d;})), l=Math.min(50,pos(mm)), w=Math.abs(pos(mm)-50);
-          return '<div class="drow"><span class="muted">'+cl+'</span><div class="track"><span class="zero" style="left:50%"></span><span class="fill'+(mm<0?' neg':'')+'" style="left:'+l+'%;width:'+w+'%"></span>'+
-            q.map(function(p){return '<span class="sd" style="left:'+pos(p.d)+'%" data-tip="'+esc(cl+' · 시드 '+p.seed+' · '+sgn(p.d)+'%p')+'"></span>';}).join('')+'</div><b>'+sgn(mm)+'</b></div>';
-        }).join('');
-        var head2=c?('평균 '+sgn(c.m)+'%p · 95% 구간 ['+sgn(c.lo)+', '+sgn(c.hi)+'] · 쌍 '+c.n+'개'):'쌍이 3개 미만이라 구간을 표시하지 않는다';
-        return '<div class="chartbox" style="margin-top:14px"><h3>'+esc(rotLabel(m))+' − CE <span class="muted num" style="font-weight:400"> '+head2+'</span></h3><div class="dlist">'+rowsD+'</div><div class="tip"></div></div>';
-      }).join('')+
-      '<p class="note">전체 구간은 (클래스, 시드) 쌍을 서로 독립으로 보고 계산한 탐색용 값이다. 같은 클래스의 시드 3개는 완전히 독립이 아니므로 실제 불확실성은 이보다 클 수 있다. 시드는 3개뿐이고, ext_val은 공식 test의 절반이라 결과를 고르는 데 쓰면 안 된다.</p>';
+      diff='<h2 style="margin-top:26px">CE 대비 차이</h2><p class="muted">같은 클래스·같은 시드끼리 뺀 값이다(단위 %p). 막대는 시드 평균, 검은 점은 시드 하나씩이다. 오른쪽으로 갈수록 CE보다 좋다.</p>'+rotDiffs(ms,sp,'rare_recall','줄인 클래스 recall')+
+      '<p class="note">전체 구간은 (클래스, 시드) 쌍을 서로 독립으로 보고 계산한 탐색용 값이다. 같은 클래스의 시드 3개는 완전히 독립이 아니므로 실제 불확실성은 이보다 클 수 있다. 시드는 3개뿐이고, ext_val은 공식 test의 절반이라 결과를 고르는 데 쓰면 안 된다.</p>'+
+      '<h2 style="margin-top:30px">나머지 클래스는 얼마나 떨어졌나</h2><p class="muted">클래스 하나를 50장으로 줄였을 때, 줄이지 않은 나머지 8개 클래스의 macro-F1이다(%). 희소 클래스를 올리려고 다른 클래스를 희생하는지 본다. 칸의 숫자는 시드 평균이다.</p>'+
+      rotHeat(ms,sp,'non_rare_macro_f1','나머지 8개 macro-F1')+
+      '<p class="muted" style="margin-top:14px">CE와 같은 클래스·시드끼리 뺀 값이다(%p). 왼쪽(빨강)이면 CE보다 나머지 클래스가 더 떨어진 것이다.</p>'+rotDiffs(ms,sp,'non_rare_macro_f1','나머지 8개 macro-F1');
     } else diff='<p class="muted">CE 결과가 없어 차이를 계산하지 않았다.</p>';
-    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 P2-cos, 마지막 체크포인트(4200 update).</p>'+tiles+ctl+heat+diff;
+    var cmp='<h2 style="margin-top:30px">평가 자료 3종 비교</h2><p class="muted">같은 모델을 세 자료로 평가한 희소 클래스 평균 recall(%)이다. 자료마다 순위가 같은지 본다. ext_val은 탐색용이다.</p>'+
+      '<div class="tablewrap"><table><thead><tr><th>방법</th>'+Object.keys(ROT_SPLIT).map(function(k){return '<th class="r">'+k+'</th>';}).join('')+'</tr></thead><tbody>'+
+      ms.map(function(m){ return '<tr><td>'+esc(rotLabel(m))+'</td>'+Object.keys(ROT_SPLIT).map(function(k){ var a=ROT_CLS.map(function(c){return rotCell(m,c,k);}).filter(Boolean).map(function(x){return x.m;}); return '<td class="r num">'+(a.length===9?pct(mean(a),1):'–')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
+    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 P2-cos, 마지막 체크포인트(4200 update).</p>'+tiles+ctl+heat+diff+cmp;
   }
 
   /* ---------- baseline v2 (schema 2): legacy와 섞지 않는다. 짝짓기는 tools/stats_v2.py가 검증한 결과만 표시 ---------- */
