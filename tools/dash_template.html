@@ -1,52 +1,51 @@
 <title>팀 실험 대시보드</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
-/* 레이아웃: 사람 탭(전체/현아/철민/보민) → 상태 카드 → 보기 전환(요약/방법 비교/recall-precision/클래스별/run 목록).
+/* 디자인: 애플 홈처럼 흰 바탕에 둥근 타일·큰 숫자. 라이트/다크 자동. 색은 데이터에만 쓴다.
+   레이아웃: 사람 탭(전체/현아/철민/보민) → 상태 카드 → 보기 전환(요약/방법 비교/recall-precision/클래스별/run 목록).
    차트의 색은 방법 이름에 고정된 슬롯 색(방법이 걸러져도 색이 바뀌지 않음). UI는 무채색 잉크로 두고 색은 데이터에만 쓴다. */
 :root{
-  --bg:#f3f3f1; --surface:#fcfcfb; --soft:#ecece8; --fg:#1a1d1e; --muted:#5d6264; --line:#dcdcd7;
-  --ink:#1a1d1e; --ink-fg:#fcfcfb; --warn:#a15c07; --warn-bg:#fbefd9; --goal:#b4690e;
+  --bg:#ffffff; --surface:#ffffff; --soft:#f3f4f6; --fg:#1c1c1e; --muted:#6b6f78; --line:#e5e7eb;
+  --ink:#1c1c1e; --ink-fg:#ffffff; --solid:#ffffff; --radius:22px; --warn:#a15c07; --warn-bg:#fbefd9; --goal:#b4690e;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948; --s9:#8a8a84;
   --seq:#2a78d6; --neg:#e34948;
-  --sans:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121211; --surface:#1a1a19; --soft:#252523; --fg:#ecebe7; --muted:#9b9a94; --line:#2d2d2b;
-  --ink:#ecebe7; --ink-fg:#1a1a19; --warn:#e3a54c; --warn-bg:#3a2d14; --goal:#e0a04a;
+  --bg:#0b0c10; --surface:rgba(44,46,56,.62); --soft:rgba(160,165,185,.14); --fg:#f2f2f5; --muted:#a0a3ad; --line:rgba(255,255,255,.1);
+  --ink:#f2f2f5; --ink-fg:#111216; --solid:#1c1d24; --warn:#e3a54c; --warn-bg:#3a2d14; --goal:#e0a04a;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767; --s9:#8a8a84;
   --seq:#3987e5; --neg:#e66767; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121211; --surface:#1a1a19; --soft:#252523; --fg:#ecebe7; --muted:#9b9a94; --line:#2d2d2b;
-  --ink:#ecebe7; --ink-fg:#1a1a19; --warn:#e3a54c; --warn-bg:#3a2d14; --goal:#e0a04a;
+  --bg:#0b0c10; --surface:rgba(44,46,56,.62); --soft:rgba(160,165,185,.14); --fg:#f2f2f5; --muted:#a0a3ad; --line:rgba(255,255,255,.1);
+  --ink:#f2f2f5; --ink-fg:#111216; --solid:#1c1d24; --warn:#e3a54c; --warn-bg:#3a2d14; --goal:#e0a04a;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767; --s9:#8a8a84;
   --seq:#3987e5; --neg:#e66767; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.55;
+body{background:var(--bg);-webkit-font-smoothing:antialiased;color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.55;
   padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
-h2{font-size:15px;font-weight:600;margin:0 0 4px}
+h1{font-size:34px;letter-spacing:-.02em;font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:19px;letter-spacing:-.01em;font-weight:600;margin:0 0 6px}
 h3{font-size:13px;font-weight:600;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header{display:flex;flex-direction:column;gap:6px}
-.demo{display:inline-block;align-self:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:2px 8px;font-size:12px}
+.demo{display:inline-block;align-self:flex-start;background:var(--warn-bg);color:var(--warn);border-radius:999px;padding:2px 8px;font-size:12px}
 .stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
 .stats b{color:var(--fg);font-family:var(--mono);font-weight:500}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button,.chip-btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:5px 14px;border-radius:999px;cursor:pointer}
+.seg button,.chip-btn{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--surface);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--fg);padding:7px 16px;border-radius:999px;cursor:pointer}
 .seg button[aria-pressed="true"],.chip-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
-.seg.views button{border-radius:6px}
+.seg.views button{border-radius:999px}
 .seg .cnt{font-family:var(--mono);font-size:11px;opacity:.7;margin-left:6px}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card,.person,.tile{-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(20,30,60,.06)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.person{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.person{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0;display:flex;flex-direction:column;gap:6px}
 .person .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .person ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
 .person .lab{font-size:12px;color:var(--muted);letter-spacing:.02em;margin-top:4px}
@@ -94,6 +93,7 @@ tr.base td{color:var(--muted)}
 .cfglist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .cfgrow{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 code{font-family:var(--mono);font-size:12.5px;background:var(--soft);padding:0 4px;border-radius:3px}
+.hm td.cell,.hm th{border-bottom:none}
 details summary{cursor:pointer;font-weight:600;font-size:13px}
 canvas.tsne{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .lg{display:inline-flex;align-items:center;gap:5px;margin:0 12px 4px 0;font-size:12.5px}
@@ -104,6 +104,26 @@ table.cm td.diag{font-weight:600}
 table.cm tr.tumrow th,table.cm tr.tumrow td{border-top:2px solid var(--fg)}
 table.cm tr.tumrow{border-bottom:2px solid var(--fg)}
 table.cm th.tumcol{color:var(--fg);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .k{font-size:12.5px;color:var(--muted)}
+.tile .v{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.pos .v{color:var(--s3)} .tile.neg .v{color:var(--neg)}
+table.rot{min-width:720px;border-collapse:separate;border-spacing:3px}
+table.rot th,table.rot td{border:none;text-align:center;padding:9px 6px}
+table.rot th[scope=row]{text-align:left;font-weight:600;color:var(--fg);padding-left:4px}
+table.rot td.hc{border-radius:12px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
+table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
+.dlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.drow{display:grid;grid-template-columns:56px 1fr 64px;align-items:center;gap:10px}
+.drow .track{position:relative;height:22px;background:var(--soft);border-radius:11px;overflow:hidden}
+.drow .zero{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--muted);z-index:1}
+.drow .fill{position:absolute;top:4px;bottom:4px;border-radius:7px;background:var(--seq);opacity:.85}
+.drow .fill.neg{background:var(--neg)}
+.drow .sd{position:absolute;top:8px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--fg);z-index:2}
+.drow .ci{position:absolute;top:10px;height:2px;background:var(--fg);opacity:.55;z-index:1}
+.drow b{font-family:var(--mono);font-size:12.5px;text-align:right;font-weight:500}
 @media (max-width:520px){.bar{width:150px;min-width:150px}}
 @media (prefers-reduced-motion:no-preference){.seg button,.legend button{transition:opacity .12s}}
 </style>
@@ -112,7 +132,7 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
   <header>
     <span class="demo" id="demo" hidden>예시 데이터: CSV에서 불러온 결과</span>
     <h1>팀 실험 대시보드</h1>
-    <p class="muted">TUM 학습 데이터를 줄였을 때 TUM recall이 1,000장 기준선에 얼마나 가까워지는지 방법별로 비교한다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다.</p>
+    <p class="muted">PathMNIST(224)에서 희소 클래스(TUM 등)의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 탐색용(ext_val) 결과는 최종 선택에 쓰지 않는다.</p>
     <div class="stats" id="stats"></div>
   </header>
 
@@ -140,7 +160,7 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
   var CLASSES = ['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
   var T95 = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
 
-  var state = {owner:'all', view:'summary', metric:'tum_recall', n:'all', tol:'', hidden:{}};
+  var state = {owner:'all', view:'rotation', rot:{split:'ext_val'}, metric:'tum_recall', n:'all', tol:'', hidden:{}};
 
   /* ---------- 공통 계산 ---------- */
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -302,7 +322,7 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
       '<p class="note">점선은 TUM 1,000장 CE의 평균('+bruns.length+' run). 허용 범위를 넣으면 기준선 아래에 띠로 표시된다.</p>';
     var bn = methods.length>3 ? '<p class="note">방법이 4개 이상이면 95% 구간 띠는 겹쳐 보이므로 숨긴다. 구간은 "방법 비교"에서 볼 수 있다.</p>' : '';
     var ex = excluded? '<p class="note">설정이 기준과 다른 '+excluded+'개 run은 이 그래프에서 제외했다. "방법 비교"나 "run 목록"에서 볼 수 있다.</p>' : '';
-    return '<h2>TUM 장수별 '+METRICS[mt]+'</h2>'+
+    return '<h2>TUM 장수별 '+METRICS[mt]+'</h2>'+'<p class="muted">이전 실험(legacy): TUM 학습 장수만 줄이고 나머지는 그대로 두었을 때 TUM 지표가 1,000장 기준선에 얼마나 가까운지 본다. 희소 클래스 돌리기·v2와는 설정이 달라 섞어 비교하지 않는다.</p>'+
       '<p class="muted">점은 같은 설정 run의 평균, 띠는 95% 구간(시드 3개 이상일 때). 위로 갈수록, 점선에 가까울수록 좋다.</p>'+
       '<div class="controls"><label>지표 <select id="metricSel">'+Object.keys(METRICS).map(function(k){return '<option value="'+k+'"'+(k===mt?' selected':'')+'>'+METRICS[k]+'</option>';}).join('')+'</select></label>'+
       '<label>허용 범위 <input type="number" id="tolIn" min="0" step="0.5" placeholder="예: 3" value="'+esc(state.tol)+'"> %p</label></div>'+
@@ -598,12 +618,73 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
     function list(lab,a){ return a&&a.length?'<div class="lab">'+lab+'</div><ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':''; }
     var body=list('돌린 것',s.done)+list('돌리는 중',s.running)+list('다음',s.next);
     return '<div class="person"><div class="top"><h3>'+esc(ownName(o))+'</h3><span class="muted num">'+n+' run'+(s.updated?' · '+esc(s.updated):'')+'</span></div>'+
-      '<p class="muted">'+esc(s.role||'')+'</p>'+(body||'<p class="muted">상태 메모가 없다. <code>results/status.json</code>에 적는다.</p>')+'</div>';
+      '<p class="muted">'+esc(s.role||'')+'</p>'+(body?'<details><summary>한 것 · 돌리는 중 · 다음</summary>'+body+'</details>':'<p class="muted">상태 메모가 없다. <code>results/status.json</code>에 적는다.</p>')+'</div>';
   }
   function renderPeople(){
     var os=state.owner==='all'?OWNERS:[state.owner];
     document.getElementById('people').innerHTML=os.map(personCard).join('');
   }
+
+  /* ---------- 희소 클래스 돌리기: 클래스 하나만 50장으로 줄이고(나머지 1000장) 그 클래스 recall을 본다 ---------- */
+  var ROT = D.rotation || [];
+  var ROT_LABEL = {ce:'CE', balanced_softmax:'Balanced Softmax', ldam_drw:'LDAM-DRW', wce:'Weighted CE', cb:'CB', ce_drw:'CE+DRW', arce:'ARCE'};
+  var ROT_ORDER = ['ce','wce','cb','ldam_drw','balanced_softmax'];
+  var ROT_CLS = ['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
+  var ROT_SPLIT = {ext_val:'ext_val (공식 test 절반, 탐색용)', val_select:'val_select', val_select_cs:'val_select_cs (색 변형)'};
+  function rotLabel(m){ return ROT_LABEL[m]||m; }
+  function rotMethods(){ return uniq(ROT.map(function(r){return r.method;})).sort(function(a,b){ var x=ROT_ORDER.indexOf(a), y=ROT_ORDER.indexOf(b); return (x<0?99:x)-(y<0?99:y); }); }
+  function rotVal(r,sp){ var v=r[sp]; return v && typeof v.rare_recall==='number' ? v.rare_recall : null; }
+  function rotCell(m,c,sp){ var v=ROT.filter(function(r){return r.method===m && r.cls===c && rotVal(r,sp)!==null;}).map(function(r){return rotVal(r,sp);}); return v.length?{m:mean(v),n:v.length}:null; }
+  function rotPairs(m,sp){ /* 같은 (클래스, 시드)끼리 CE와 짝지은 차이(%p) */
+    var base={}; ROT.filter(function(r){return r.method==='ce' && rotVal(r,sp)!==null;}).forEach(function(r){ base[r.cls+'|'+r.seed]=rotVal(r,sp); });
+    var out=[]; ROT.filter(function(r){return r.method===m && rotVal(r,sp)!==null;}).forEach(function(r){ var b=base[r.cls+'|'+r.seed]; if(b!==undefined) out.push({cls:r.cls,seed:r.seed,d:(rotVal(r,sp)-b)*100}); });
+    return out;
+  }
+  function renderRotation(){
+    if(!ROT.length) return '<h2>희소 클래스 돌리기</h2><p class="empty">아직 결과가 없다. reports/&lt;작성자&gt;/rare_rotation/ 에 평가 JSON이 있어야 한다.</p>';
+    var sp=state.rot.split, ms=rotMethods(), hasCE=ms.indexOf('ce')>=0;
+    var cells={}, lo=1, hi=0;
+    ms.forEach(function(m){ ROT_CLS.forEach(function(c){ var x=rotCell(m,c,sp); cells[m+'|'+c]=x; if(x){ lo=Math.min(lo,x.m); hi=Math.max(hi,x.m); } }); });
+    lo=Math.floor(lo*20)/20;
+    var meanOf={}; ms.forEach(function(m){ var a=ROT_CLS.map(function(c){return cells[m+'|'+c];}).filter(Boolean).map(function(x){return x.m;}); meanOf[m]=a.length?{m:mean(a),k:a.length}:null; });
+    var best=ms.slice().sort(function(a,b){ return (meanOf[b]?meanOf[b].m:-1)-(meanOf[a]?meanOf[a].m:-1); })[0];
+    var tiles='<div class="tiles">'+ms.map(function(m){
+      var x=meanOf[m]; return '<div class="tile'+(m===best?' pos':'')+'"><span class="k">'+esc(rotLabel(m))+'</span><span class="v">'+(x?pct(x.m,1):'–')+'<span style="font-size:16px">%</span></span><span class="s">희소 클래스 평균 recall · 클래스 '+(x?x.k:0)+'/9</span></div>';
+    }).join('')+'</div>';
+    var head='<thead><tr><th></th>'+ROT_CLS.map(function(c){return '<th>'+c+'</th>';}).join('')+'<th>평균</th></tr></thead>';
+    var rows=ms.map(function(m){
+      return '<tr><th scope="row">'+esc(rotLabel(m))+'</th>'+ROT_CLS.map(function(c){
+        var x=cells[m+'|'+c]; if(!x) return '<td class="hc muted">–</td>';
+        var best_c=ms.every(function(o){ var y=cells[o+'|'+c]; return !y || y.m<=x.m+1e-12; });
+        var a=Math.max(0,Math.min(1,(x.m-lo)/Math.max(1e-6,1-lo)));
+        var bg='color-mix(in srgb, var(--seq) '+Math.round(8+a*74)+'%, var(--solid))';
+        return '<td class="hc'+(best_c?' best':'')+'" style="background:'+bg+';color:'+(a>.62?'#fff':'var(--fg)')+'" data-tip="'+esc(rotLabel(m)+' · '+c+' 50장 · 시드 '+x.n+'개 평균 '+pct(x.m,2)+'%')+'">'+pct(x.m,1)+'</td>';
+      }).join('')+'<td class="hc" style="background:var(--soft);font-weight:600">'+(meanOf[m]?pct(meanOf[m].m,1):'–')+'</td></tr>';
+    }).join('');
+    var heat='<div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+rows+'</tbody></table></div><div class="tip"></div></div>';
+    var ctl='<div class="controls"><label>평가 자료 <select id="rotSplit">'+Object.keys(ROT_SPLIT).map(function(k){return '<option value="'+k+'"'+(k===sp?' selected':'')+'>'+esc(ROT_SPLIT[k])+'</option>';}).join('')+'</select></label></div>';
+    var diff='';
+    if(hasCE){
+      var others=ms.filter(function(m){return m!=='ce';});
+      diff='<h2 style="margin-top:26px">CE 대비 차이</h2><p class="muted">같은 클래스·같은 시드끼리 뺀 값이다(단위 %p). 막대는 시드 평균, 검은 점은 시드 하나씩이다. 오른쪽으로 갈수록 CE보다 좋다.</p>'+
+      others.map(function(m){
+        var ps=rotPairs(m,sp); if(!ps.length) return '';
+        var all=ps.map(function(p){return p.d;}), c=ci(all), maxA=Math.max(5,Math.ceil(Math.max.apply(null,all.map(Math.abs))/5)*5);
+        function pos(v){ return (50+v/maxA*50); }
+        var rowsD=ROT_CLS.map(function(cl){
+          var q=ps.filter(function(p){return p.cls===cl;}); if(!q.length) return '';
+          var mm=mean(q.map(function(p){return p.d;})), l=Math.min(50,pos(mm)), w=Math.abs(pos(mm)-50);
+          return '<div class="drow"><span class="muted">'+cl+'</span><div class="track"><span class="zero" style="left:50%"></span><span class="fill'+(mm<0?' neg':'')+'" style="left:'+l+'%;width:'+w+'%"></span>'+
+            q.map(function(p){return '<span class="sd" style="left:'+pos(p.d)+'%" data-tip="'+esc(cl+' · 시드 '+p.seed+' · '+sgn(p.d)+'%p')+'"></span>';}).join('')+'</div><b>'+sgn(mm)+'</b></div>';
+        }).join('');
+        var head2=c?('평균 '+sgn(c.m)+'%p · 95% 구간 ['+sgn(c.lo)+', '+sgn(c.hi)+'] · 쌍 '+c.n+'개'):'쌍이 3개 미만이라 구간을 표시하지 않는다';
+        return '<div class="chartbox" style="margin-top:14px"><h3>'+esc(rotLabel(m))+' − CE <span class="muted num" style="font-weight:400"> '+head2+'</span></h3><div class="dlist">'+rowsD+'</div><div class="tip"></div></div>';
+      }).join('')+
+      '<p class="note">전체 구간은 (클래스, 시드) 쌍을 서로 독립으로 보고 계산한 탐색용 값이다. 같은 클래스의 시드 3개는 완전히 독립이 아니므로 실제 불확실성은 이보다 클 수 있다. 시드는 3개뿐이고, ext_val은 공식 test의 절반이라 결과를 고르는 데 쓰면 안 된다.</p>';
+    } else diff='<p class="muted">CE 결과가 없어 차이를 계산하지 않았다.</p>';
+    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 P2-cos, 마지막 체크포인트(4200 update).</p>'+tiles+ctl+heat+diff;
+  }
+
   /* ---------- baseline v2 (schema 2): legacy와 섞지 않는다. 짝짓기는 tools/stats_v2.py가 검증한 결과만 표시 ---------- */
   var V2 = D.v2 || {runs:[], analyses:[], locks:[]};
   state.v2f = {data_version:'all', subset_id:'all', protocol_id:'all', cond:'all', treatment:'all', method:'all', ckpt:'last', pp:'raw'};
@@ -660,7 +741,7 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
       '<p class="muted">평가 대기(trained) '+pending.length+'개 · 제외(invalid/failed) '+bad.length+'개 — 평균에 넣지 않음</p>'+
       '<div class="tablewrap"><table>'+h+'</table></div>'+(an||'<p class="muted">아직 통계 분석(results/analysis)이 없다.</p>');
   }
-  var VIEWS=[['summary','요약'],['compare','방법 비교'],['pr','recall과 precision'],['class','클래스별'],['confusion','혼동행렬·분포'],['runs','run 목록'],['v2','baseline v2']];
+  var VIEWS=[['rotation','희소 클래스 돌리기'],['summary','TUM 장수별 (legacy)'],['compare','방법 비교 (legacy)'],['pr','recall·precision (legacy)'],['class','클래스별 (legacy)'],['confusion','혼동행렬·분포 (legacy)'],['runs','run 목록 (legacy)'],['v2','baseline v2 (stain jitter 포함)']];
   function renderViewTabs(){
     var el=document.getElementById('viewTabs');
     el.innerHTML=VIEWS.map(function(v){return '<button type="button" data-v="'+v[0]+'" aria-pressed="'+(state.view===v[0])+'">'+v[1]+'</button>';}).join('');
@@ -670,16 +751,18 @@ table.cm th.tumcol{color:var(--fg);font-weight:700}
     var rs=scoped(), fams=uniq(rs.map(function(r){return fam(r.method);})), variants=uniq(rs.map(function(r){return r.method;})).length;
     var ns=uniq(rs.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc);
     var owners=uniq(rs.map(function(r){return r.owner;})).length, hasBase=rs.some(function(r){return r.tum_n===1000;});
-    document.getElementById('stats').innerHTML='<span><b>'+rs.length+'</b> run</span>'+
+    document.getElementById('stats').innerHTML='<span><b>'+rs.length+'</b> run <span class="muted">(legacy)</span></span>'+
       '<span>방법 <b>'+fams.length+'</b>종'+(variants>fams.length?' <span class="muted">(설정 변형까지 '+variants+'개)</span>':'')+'</span>'+
-      '<span>TUM <b>'+(ns.length?ns.join(', '):'–')+'</b>장</span>'+
+      '<span>TUM 장수 <b>'+(ns.length?ns.join(', '):'–')+'</b></span>'+
       (state.owner==='all'?'<span>작성자 <b>'+owners+'</b>명</span>':'')+
-      '<span>1,000장 기준선 <b>'+(hasBase?'있음':'아직 없음')+'</b></span>';
+      '<span>v2 <b>'+V2.runs.length+'</b> run</span>'+
+      '<span>희소 클래스 돌리기 <b>'+ROT.length+'</b>건</span>';
   }
   function renderView(){
     var el=document.getElementById('view');
-    el.innerHTML = ({summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    el.innerHTML = ({rotation:renderRotation,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
     el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
+    var rs2=el.querySelector('#rotSplit'); if(rs2) rs2.addEventListener('change',function(){ state.rot.split=rs2.value; renderView(); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
     var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });
     var cm=el.querySelector('#cmodeSel'); if(cm) cm.addEventListener('change',function(){ state.cmode=cm.value; renderView(); });

@@ -9,6 +9,7 @@ results/<작성자>/csv/ 안의 CSV(train_path_v5/v6 형식)도 자동으로 읽
 baseline v2(schema 2) run.json은 legacy 표에 섞지 않고 출력의 "v2" 묶음에 따로 담는다(run_uid 기준).
 같은 run_uid의 같은 내용은 하나로 합치고, 내용이 다르면 두 경로를 알려 주고 실패한다.
 results/analysis/*.json(통계 분석·선택 잠금)도 v2 묶음에 담는다. 파일 출처 필드는 result_source다.
+results와 같은 위치의 reports/*/rare_rotation/*/*.json(희소 클래스 돌리기 평가)은 출력의 "rotation"에 담는다.
 """
 import csv, glob, json, os, re, sys
 
@@ -187,6 +188,25 @@ def collect_v2(root):
     return dict(runs=runs, analyses=analyses, locks=locks), problems
 
 
+ROT_SPLITS = ("val_select", "val_select_cs", "ext_val")
+ROT_KEYS = ("rare_recall", "rare_f1", "rare_precision", "non_rare_macro_f1", "macro_f1")
+
+
+def collect_rotation(reports):
+    """reports/<작성자>/rare_rotation/<방법>_<프로토콜>/*.json (희소 클래스 돌리기 평가 결과)을 읽는다.
+    run 하나 = 희소 클래스 하나 x 시드 하나. 공개 payload라 해시·경로는 넣지 않고 지표 숫자만 담는다."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(reports, "*", "rare_rotation", "*", "*.json"))):
+        d = json.load(open(p, encoding="utf-8"))
+        if "rare_class" not in d or "method" not in d:
+            continue
+        out.append(dict(run_id=d["run_id"], owner=os.path.relpath(p, reports).split(os.sep)[0],
+                        method=d["method"], protocol=d["protocol_id"], seed=d["seed"], cls=d["rare_class"],
+                        ckpt=d.get("checkpoint"), update=d.get("checkpoint_update"),
+                        **{sp: {k: d[sp][k] for k in ROT_KEYS if k in d.get(sp, {})} for sp in ROT_SPLITS if sp in d}))
+    return out
+
+
 def main():
     root, out = sys.argv[1], sys.argv[2]
     csvs = sys.argv[sys.argv.index("--csv") + 1:] if "--csv" in sys.argv else []
@@ -229,9 +249,10 @@ def main():
         for x in problems:
             print("충돌:", x)
         sys.exit(1)
-    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2),
+    rotation = collect_rotation(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
+    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation),
               open(out, "w", encoding="utf-8"), ensure_ascii=False, allow_nan=False)
-    print(f"{len(runs)} legacy runs + {len(v2['runs'])} v2 runs -> {out}")
+    print(f"{len(runs)} legacy runs + {len(v2['runs'])} v2 runs + {len(rotation)} rotation evals -> {out}")
 
 
 if __name__ == "__main__":

@@ -37,6 +37,16 @@ class Dashboard(unittest.TestCase):
         self.assertIn("baseline v2", html)
         self.assertIn('"era":"legacy"', html.replace(" ", ""))
 
+    def test_rotation_payload_is_public_safe(self):
+        """희소 클래스 돌리기 평가가 payload에 들어가고, 해시·경로는 들어가지 않는다."""
+        _, site, runs = self.build(os.path.join(F.ROOT, "results"))
+        d = json.load(open(runs, encoding="utf-8"))
+        self.assertGreater(len(d["rotation"]), 0)
+        for r in d["rotation"]:
+            self.assertNotIn("ext_val_hash", r)
+            self.assertIn(r["cls"], ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"])
+        self.assertIn("희소 클래스 돌리기", open(site, encoding="utf-8").read())
+
     def test_mixed_build_and_viz_names(self):
         res = os.path.join(self.tmp, "results")
         F.copy_legacy_results(res)  # 저장소의 legacy 결과만 (실제 v2 run은 빼고)
