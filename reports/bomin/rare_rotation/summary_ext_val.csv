@@ -1,0 +1,3 @@
+method,protocol,split,seeds,complete,n_cells,mean_rare_recall,mean_non_rare_macro_f1,rare_recall_ADI,rare_recall_BACK,rare_recall_DEB,rare_recall_LYM,rare_recall_MUC,rare_recall_MUS,rare_recall_NORM,rare_recall_STR,rare_recall_TUM
+ce,P2-cos,ext_val,11 22 33,True,27,0.806382,0.909842,0.954659,1.0,0.761341,0.896951,0.895551,0.661036,0.84955,0.393651,0.844697
+ldam_drw,P2-cos,ext_val,11 22 33,True,27,0.864237,0.912914,0.976582,0.999212,0.86785,0.820189,0.92392,0.795045,0.944144,0.528571,0.922619
