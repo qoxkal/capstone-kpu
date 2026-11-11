@@ -1,6 +1,21 @@
-# 현아 — Stain jitter 결과 및 팀 공유 메모
+# 현아 — 결과 및 팀 공유 메모
 
-작성 기준: 2026-11-09. 대상: PathMNIST-224, WCE·CB cosine 실험. **검증 자료에서의 결과이며 최종 test 성적으로 보고하지 않는다.**
+**이 폴더의 모든 결과는 검증 자료(탐색용)에서의 결과이며 최종 test 성적으로 보고하지 않는다.**
+
+## 0. 이 폴더에서 찾을 것
+
+| 주제 | 위치 | 내용 | 기준 시각 |
+|---|---|---|---|
+| 희소 클래스 돌리기 (Balanced Softmax·CE 기준선) | [rare_rotation/](rare_rotation/README.md) | 9개 클래스를 하나씩 희소(50장)로 만들어 비교한 평가 JSON 54개와 요약 CSV. 해석은 [경과 문서](../../docs/experiments/rare_rotation_20261111/README.md) | 2026-11-12 |
+| stain jitter (WCE·CB cosine) | 아래 §1~§9, [stain_jitter_20261107/](stain_jitter_20261107/README.md) | 학습 시점 색 증강, 앙상블, 판정 기준 조정 | 2026-11-09 |
+| stain jitter 추가 분석 표 | [stain_jitter_20261107/analysis/](stain_jitter_20261107/analysis/README.md) | 앙상블, 강도별 평가, 판정 기준 b 탐색, AP, TUM→NORM 사진 목록 CSV | 2026-11-10 |
+
+학습 기록(run.json)은 `results/hyeona/` 아래에 있다. 희소 클래스 돌리기의 학습 기록은 `results/hyeona/balanced_softmax/`와 `results/hyeona/ce/`(P2-cos, `*_0050_*`)다.
+WCE·CB를 희소 9클래스 틀로 돌린 결과는 아직 없다(서버 실행 예정). 방법별 진행은 경과 문서에서 확인한다.
+
+# Part A. Stain jitter
+
+작성 기준: 2026-11-09. 대상: PathMNIST-224, WCE·CB cosine 실험.
 
 ## 1. 핵심 결론
 
@@ -139,7 +154,7 @@ precision 조건을 추가한 결과 중 추가 val 앙상블 예시:
 
 ## 8. 다음 실험 제안 (미확정)
 
-1. 기존 base/light/strong 모델을 그대로 사용해 색 변화 강도별 평가를 한다. 새 학습 없이 평가 강도에 따른 TUM recall·precision·Macro-F1 곡선을 확인한다.
+1. 기존 base/light/strong 모델을 그대로 사용해 색 변화 강도별 평가를 한다. 새 학습 없이 평가 강도에 따른 TUM recall·precision·Macro-F1 곡선을 확인한다. *(평가는 실행했고 결과표는 [per_run_sigma.csv](stain_jitter_20261107/analysis/per_run_sigma.csv)에 있다. 이 문서에는 해석을 아직 정리하지 않았다.)*
 2. 평가 강도 후보와 변형 시드를 실행 전에 기록한다. 모든 모델에 같은 사진·같은 변형을 사용하고, 원래 점수와 원래 대비 하락 폭을 함께 본다.
 3. 필요하면 기존 밝기·대비 평가를 활용해 HED 외 변화에서도 효과가 유지되는지 확인한다.
 4. 추가 학습이 필요할 때는 손실 하나의 base/strong을 새로운 학습 부분집합에서 비교한다. 시드 반복과 사진 부분집합 반복은 다른 검증이다.
@@ -151,6 +166,9 @@ precision 조건을 추가한 결과 중 추가 val 앙상블 예시:
 - [base·strong 개별 평가 CSV](stain_jitter_20261107/base_strong_per_run.csv)
 - [light 개별 평가 CSV](stain_jitter_20261107/light_per_run.csv)
 - [기존 시각화 HTML](stain_jitter_20261107/index.html) — 앙상블·판정 보정이 추가된 별도 HTML과 구분
+- [stain jitter 추가 분석 CSV 안내](stain_jitter_20261107/analysis/README.md)
+- [희소 클래스 돌리기 평가 JSON·요약 CSV](rare_rotation/README.md)
+- [희소 클래스 돌리기 경과 문서](../../docs/experiments/rare_rotation_20261111/README.md)
 - [학습 시점 색 증강 구현](https://github.com/qoxkal/capstone-kpu/blob/4ada1787659c2d975fb1a3a6ba548e85720a2b64/code/v2/augment.py)
 
 추가 분석 근거: [stain_jitter_20261107/analysis/](stain_jitter_20261107/analysis/README.md)의 CSV(ensemble, 판정 기준 탐색, 강도별 평가, AP)와 평가 JSON 30개(`results/hyeona/`) 및 실행 로그 153588·153590·153591이다. 로그·원본 예측·체크포인트는 저장소에 없다.
