@@ -1,9 +1,11 @@
 {
   "hyeona": {
     "name": "현아",
-    "role": "손실 함수 (CE, Weighted CE, CB) · v2 데이터 환경",
-    "updated": "2026-11-08",
+    "role": "손실 함수 (CE, Weighted CE, CB, Balanced Softmax) · v2 데이터 환경",
+    "updated": "2026-11-11",
     "done": [
+      "[v2] Balanced Softmax(`balanced_softmax`)를 v2 공통 학습에 추가 (PR #27, 팀원 리뷰 요청 필요). GPU smoke 140 update 통과",
+      "[희소 클래스 돌리기] Balanced Softmax adi·back·deb × 시드 3개 학습·평가 완료 (추가 val 기준, 탐색용)",
       "[cosine] WCE·CB × base/light/strong × 5시드: 학습 30개 및 검증 3종 평가 완료. 원래 val 성적과 run.json 대조 완료. reports/hyeona/stain_jitter_20261107 참고 (최종 test 아님)",
       "[v2] WCE·CB 본 학습 10개 완료 (TUM 50장, 부분집합 r101, 시드 11~55). 학습만 끝난 기록이고 test는 열지 않음 (PR #12)",
       "[v2] fp16 skip 상한 10 확정에 필요한 실측 (10개 run, 관찰 최대 4회)",
@@ -12,9 +14,13 @@
       "학습이 끝난 모델이 염료 양이 바뀐 val 사진에서 얼마나 약해지는지 확인 (탐색용, 재학습 없음)",
       "[옛 데이터 legacy] CE·Weighted CE·CB·Focal·CB×Focal을 TUM 50~500장에서 비교, 1,000장 기준선, 증강·스케줄러·lr 하나씩 빼기"
     ],
-    "running": [],
+    "running": [
+      "[희소 클래스 돌리기] Balanced Softmax lym·muc·mus, norm·str·tum 학습·평가 (서버)",
+      "[희소 클래스 돌리기] CE 기준선 9개 클래스 × 시드 3개 (서버, 대기 포함)"
+    ],
     "next": [
-      "팀과 최종 선택·평가 데이터 사용 기준 정리",
+      "서버 job이 끝나면 결과를 올리고 CE·LDAM-DRW와 같은 표로 비교 (docs/experiments/rare_rotation_20261111)",
+      "팀과 최종 선택·평가 데이터 사용 기준 정리 (τ, head, WCE·CB 포함 여부 포함)",
       "공통 환경 재현용 결과·설정 전달 및 보고서 정리"
     ]
   },

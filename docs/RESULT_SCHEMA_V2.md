@@ -12,7 +12,7 @@ legacy(schema 1) 레코드는 그대로 읽으며 없는 정보를 추론해 채
 | `run_uid` | 학습 정체성의 정규 JSON(정렬 키) SHA256 (아래 §2) |
 | `experiment_key` | `run_uid`에서 코드 상태만 뺀 해시. 같은 key의 다른 uid = audit replicate |
 | `run_id` | `{method}_{cond}_s{seed}_{subset}_{label}_{protocol_id}_{uid[:10]}` (사람이 읽는 이름, prefix 충돌 검사) |
-| `owner`, `method`, `cond`, `scientific_condition`, `seed` | method ∈ `ce, wce, cb, ce_drw, ldam_drw, arce`. `balanced_1000` → `pool1000` |
+| `owner`, `method`, `cond`, `scientific_condition`, `seed` | method ∈ `ce, wce, cb, ce_drw, ldam_drw, arce, balanced_softmax`. `balanced_1000` → `pool1000` |
 | `data` | `data_version`, `pool_manifest_hash`, `subset_id`, `condition_manifest_hash`, `val_roles_hash`, `eval_manifest_hashes{val_select,val_cal,val_feedback,test}` |
 | `treatment` | `label`(A, B_x4, C_x4, D_x4), `sample_source`, `exposure`, `plan_hash`, `mixup`, `gen_version`, `gen_manifest_hash`, `gen_binding_hash`, `loss_params`, `weight_basis` |
 | `protocol` | `protocol_id`, `protocol_hash`, `budget_type="updates"`, `total_updates`, `successful_updates`, `attempted_steps`, `skipped_steps`, `checkpoints{best,last}`, `seed_policy` |

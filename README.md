@@ -27,9 +27,14 @@
 |---|---|
 | 코드 구현 | `code/v2`, `tools/*_v2.py`, 합성 자료·CPU 테스트 (`docs/VALIDATION_V2.md`) |
 | 데이터 준비 | 전달본 tar·픽셀 검사는 한 PC에서 통과. **각 서버 사본은 `scripts/seraph/prep_data_v2.sh`로 따로 확인** |
-| GPU smoke, 프로토콜 동결, 본 실험 | 아직 안 함 |
+| GPU 학습·평가 | 진행 중. P2-cos로 TUM 50장과 희소 클래스 돌리기(9개 클래스) 학습·평가 결과가 `results/`에 올라오는 중. 경과는 `docs/experiments/rare_rotation_20261111/README.md` |
 
 legacy 결과(schema 1)는 대시보드 기존 탭에 그대로 보이고, v2 결과와 섞어서 짝짓지 않는다.
+
+## 희소 클래스 돌리기 (2026-11-10 시작)
+TUM 하나만 희소하게 만들면 결론이 TUM에만 맞을 수 있어서, 9개 클래스를 하나씩 50장으로 줄여 같은 학습·평가를 반복하고 희소 클래스 recall의 9개 평균으로 방법을 비교한다.
+설계와 제출 방법은 `code/bomin/rare_rotation/README.md`, 방법별 진행·결과·미결 사항은 `docs/experiments/rare_rotation_20261111/README.md`, Balanced Softmax 설명은 `docs/BALANCED_SOFTMAX_V2.md`.
+이 조건의 run에서 `tum_*` 열은 항상 TUM 클래스 값이다. 희소 클래스 성능은 `rare_recall` 등 `rare_*` 열과 `summarize.py` 표의 "희소 recall"로 본다.
 
 ## 결과 올리는 방법
 1. 학습 끝에 `save_run(...)` 호출 (`code/save_run.py` 맨 위 사용 예 참고). v2는 `code/v2/train.py`·`evaluate.py`가 직접 저장한다.
@@ -54,10 +59,11 @@ t-SNE 좌표 파일을 보려면 대시보드를 서버로 열어야 한다(`cd 
 | 항목 | 값 |
 |---|---|
 | 작성자 `owner` | `hyeona`, `cheolmin`, `bomin` |
-| 방법 `method` | `ce`, `wce`(Weighted CE), `cb`, `focal`, `cbfocal`, `ldam_drw`, `arce`, `pcgrad`, `augment`, v2 추가: `ce_drw` |
+| 방법 `method` | `ce`, `wce`(Weighted CE), `cb`, `focal`, `cbfocal`, `ldam_drw`, `arce`, `pcgrad`, `augment`, v2 추가: `ce_drw`, `balanced_softmax` (v2(schema 2)는 `ce`, `wce`, `cb`, `ce_drw`, `ldam_drw`, `arce`, `balanced_softmax`만) |
 | v2 처리 | method(손실)와 별개로 `sample_source`(orig/gen)·`exposure`(1,2,4,10,20)·`mixup`으로 A/B/C/D를 표시 |
 | v2 부분집합 | `r011`(전달본 순서), `r101`–`r105`. `balanced_1000`은 `pool1000` 공통 참조선 한 벌 |
-| 조건 `cond` | `tum_0010`, `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선은 `balanced_1000` (TUM 1,000장) |
+| 조건 `cond` | `tum_0010`, `tum_0050`, `tum_0100`, `tum_0200`, `tum_0500`, 기준선은 `balanced_1000` (TUM 1,000장). v2 희소 클래스 돌리기: `adi_0050`, `back_0050`, `deb_0050`, `lym_0050`, `muc_0050`, `mus_0050`, `norm_0050`, `str_0050` (그 클래스만 50장, exposure 1·orig만) |
+| v2 프로토콜 `protocol_id` | `P2`, `P2-cos`, `P2-cos-sj-light`, `P2-cos-sj-strong`, `P2-sj-strong` (값을 바꾸면 새 id) |
 | 시드 `seed` | 숫자. 가능하면 11, 22, 33, 44, 55 (더 쓰면 66, 77, ...) |
 | 체크포인트 `ckpt_rule` | `best_val_macro_f1` (검증 최고 macro-F1 시점) |
 | 같은 방법의 다른 설정 | `variant` (예: `b0.999`) 로 구분, `loss_params`에 값 기록 |
