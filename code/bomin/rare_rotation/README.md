@@ -26,8 +26,8 @@ TUM 조건(`tum_*`, `balanced_1000`)의 학습 목록·plan_hash·run_uid는 이
 | 방법 | 담당 |
 |---|---|
 | LDAM-DRW (+ stain) | 보민 |
-| Balanced Softmax | 현아님 (v2 `METHODS`에 아직 없음 → 별도 PR) |
-| CE 기준선 | [확인 필요] |
+| Balanced Softmax | 현아님 (`balanced_softmax`, v2 `METHODS`에 추가됨(PR #27), 설명서 `docs/BALANCED_SOFTMAX_V2.md`) |
+| CE 기준선 | 현아님 (P2-cos, 9개 클래스 × 시드 3개. 선택·평가 기준은 팀 확인 필요) |
 
 ## 실행 순서 (Seraph, master에서는 sbatch 제출만)
 
