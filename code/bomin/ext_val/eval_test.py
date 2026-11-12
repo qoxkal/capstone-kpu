@@ -105,7 +105,7 @@ def main():
         if rec.get("schema") != 2 or rec.get("status") not in ("trained", "evaluated"):
             print(f"[skip] {path}: status {rec.get('status')}", flush=True)
             continue
-        if not rec["cond"].endswith("_0050") or rec["subset_id"] != "r101":
+        if not rec["cond"].endswith("_0050") or rec["data"]["subset_id"] != "r101":
             print(f"[skip] {rec['run_id']}: 희소 클래스 돌리기 조건(*_0050, r101)이 아님", flush=True)
             continue
         marker = os.path.join(a.out, "OPENED", rec["run_id"])
