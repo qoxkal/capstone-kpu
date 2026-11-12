@@ -57,7 +57,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--logits", nargs="+", required=True, help="logits 폴더(들)")
     p.add_argument("--out", required=True)
-    p.add_argument("--split", default="ext_val", choices=["val_select", "ext_val"])
+    p.add_argument("--split", default="ext_val", choices=["val_select", "ext_val", "ext_val_gray"])
     p.add_argument("--subset", default="r101")
     p.add_argument("--seeds", nargs="+", type=int, default=[11, 22, 33])
     a = p.parse_args()

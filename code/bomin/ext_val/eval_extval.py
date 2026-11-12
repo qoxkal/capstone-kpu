@@ -33,6 +33,9 @@ from v2.metrics import compute_metrics  # noqa: E402
 from v2.model import build_model  # noqa: E402
 from v2.train import predict, to_input  # noqa: E402
 
+sys.path.insert(0, HERE)
+from gray import GrayView  # noqa: E402
+
 PROTOCOL_FILES = {"P2": "configs/protocol_p2.json", "P2-cos": "configs/protocol_p2_cos.json",
                   "P2-cos-sj-light": "configs/protocol_p2_cos_sj_light.json",
                   "P2-cos-sj-strong": "configs/protocol_p2_cos_sj_strong.json",
@@ -53,6 +56,8 @@ def get_args():
     p.add_argument("--cs-sigma", type=float, default=0.20, help="색 변화 val의 HED 배율 범위 (Tellez HED-strong 범위)")
     p.add_argument("--cs-bias", type=float, default=0.0)
     p.add_argument("--cs-seed", type=int, default=20261106, help="색 변화 val 고정 시드 (모든 run에 같은 변화)")
+    p.add_argument("--gray", action="store_true",
+                   help="ext_val을 흑백으로 바꾼 ext_val_gray도 잰다 (색 단서 확인용, 학습·선택에는 쓰지 않음)")
     return p.parse_args()
 
 
@@ -140,6 +145,8 @@ def main():
                    color_shift_val=cs_info)
         evals = [("val_select", sets["val_select"], None), ("val_select_cs", sets["val_select"], cs_params),
                  ("ext_val", sets["ext_val"], None)]
+        if a.gray:
+            evals.append(("ext_val_gray", GrayView(sets["ext_val"]), None))
         zs = {}
         for name, ev, shift in evals:
             bs = int(protocol["eval_batch_size"])

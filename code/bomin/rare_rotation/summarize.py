@@ -46,7 +46,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--csv", nargs="+", default=[])
     p.add_argument("--json-dir", nargs="+", default=[], help="eval_extval.py의 --out 폴더(들). <run_id>.json을 읽는다")
-    p.add_argument("--split", default="ext_val", choices=["val_select", "val_select_cs", "ext_val"])
+    p.add_argument("--split", default="ext_val", choices=["val_select", "val_select_cs", "ext_val", "ext_val_gray"])
     p.add_argument("--seeds", nargs="+", type=int, default=[11, 22, 33])
     p.add_argument("--baseline", default="ce P2-cos", help='"method protocol" (비교 기준)')
     p.add_argument("--out", default=None, help="요약 CSV (선택, reports/bomin/ 아래에 둔다)")
