@@ -181,7 +181,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   var CLASSES = ['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
   var T95 = [12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];
 
-  var state = {owner:'all', view:'home', rot:{split:'ext_val'}, metric:'tum_recall', n:'all', tol:'', hidden:{}};
+  var state = {owner:'all', view:'home', rot:{split:'ext_val'}, rc:{cls:'STR',m:'ce'}, metric:'tum_recall', n:'all', tol:'', hidden:{}};
 
   /* ---------- 공통 계산 ---------- */
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -700,6 +700,30 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       return '<div class="chartbox" style="margin-top:14px"><h3>'+esc(rotLabel(m))+' − CE · '+esc(label)+' <span class="muted num" style="font-weight:400"> '+head2+'</span></h3><div class="dlist">'+rowsD+'</div><div class="tip"></div></div>';
     }).join('');
   }
+  var RCONF = D.rconf || [];
+  function rcKey(r){ return r.method+(r.protocol&&r.protocol!=='P2-cos'?'|'+r.protocol:''); }
+  function rcCell(v,diag,max){ var a=Math.max(0,Math.min(1,v/Math.max(1e-6,max))); return '<td class="hc'+(diag?' best':'')+'" style="background:color-mix(in srgb, var(--seq) '+Math.round(a*78)+'%, var(--solid));color:'+(a>.62?'#fff':'var(--fg)')+'">'+(v>=0.05?v.toFixed(1):'<span class="muted">0</span>')+'</td>'; }
+  function renderRConf(){
+    if(!RCONF.length) return '<h2>오분류 방향</h2><p class="empty">아직 혼동행렬이 없다. reports/&lt;작성자&gt;/confusion/confusion_ext_val.csv 가 있어야 한다.</p>';
+    var CL=['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'], cls=state.rc.cls, cond=cls.toLowerCase()+'_0050';
+    var keys=[]; RCONF.forEach(function(r){ var k=rcKey(r); if(keys.indexOf(k)<0) keys.push(k); });
+    keys.sort(function(a,b){ function o(k){ var x=ROT_ORDER.indexOf(k.split('|')[0]); return (x<0?99:x)*10+(k.indexOf('|')>0?1:0); } return o(a)-o(b); });
+    var sel=keys.indexOf(state.rc.m)>=0?state.rc.m:keys[0];
+    var one=function(k,c,t){ return RCONF.filter(function(r){return rcKey(r)===k && r.cond===c && r.true===t;})[0]; };
+    var nOf={}; RCONF.forEach(function(r){ nOf[r.true]=r.n; });
+    var clsSel='<select id="rcCls" class="v2f">'+CL.map(function(c){return '<option value="'+c+'"'+(c===cls?' selected':'')+'>'+c+' 50장</option>';}).join('')+'</select>';
+    var mSel='<select id="rcMethod" class="v2f">'+keys.map(function(k){return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(rotLabel(k))+'</option>';}).join('')+'</select>';
+    var rows=keys.map(function(k){ var r=one(k,cond,cls); if(!r) return ''; var mx=Math.max.apply(null,r.v.filter(function(x,i){return CL[i]!==cls;}).concat([1]));
+      return '<tr><th scope="row">'+esc(rotLabel(k))+'</th>'+r.v.map(function(v,i){ return CL[i]===cls?'<td class="hc best" style="background:var(--solid)">'+v.toFixed(1)+'</td>':rcCell(v,false,mx); }).join('')+'</tr>'; }).join('');
+    var cmRows=CL.map(function(t){ var r=one(sel,cond,t); if(!r) return ''; var mx=Math.max.apply(null,r.v.filter(function(x,i){return CL[i]!==t;}).concat([1]));
+      return '<tr><th scope="row"'+(t===cls?' style="text-decoration:underline"':'')+'>'+t+' <span class="muted" style="font-weight:400;font-size:11px">'+r.n+'장</span></th>'+r.v.map(function(v,i){ return CL[i]===t?'<td class="hc best" style="background:var(--solid)">'+v.toFixed(1)+'</td>':rcCell(v,false,mx); }).join('')+'</tr>'; }).join('');
+    var head='<thead><tr><th>진짜 ↓ / 예측 →</th>'+CL.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead>';
+    var cnt='<div class="tablewrap"><table><thead><tr>'+CL.map(function(c){return '<th class="r">'+c+'</th>';}).join('')+'<th class="r">합계</th></tr></thead><tbody><tr>'+CL.map(function(c){return '<td class="r num">'+(nOf[c]||'–')+'</td>';}).join('')+'<td class="r num">'+CL.reduce(function(a,c){return a+(nOf[c]||0);},0)+'</td></tr></tbody></table></div>';
+    return '<h2>오분류 방향</h2><p class="muted">희소 클래스를 50장만 준 모델이 그 클래스 사진을 어느 클래스로 틀리는지 보여 준다. 숫자는 그 클래스 사진 중 각 클래스로 예측된 비율(%), 시드 11·22·33 평균이다. <b>평가 자료는 ext_val(공식 test의 절반)이고 탐색용이다.</b> 왜 틀리는지 해석하는 데만 쓰고 방법을 고르는 근거로 쓰지 않는다. 비슷한 모양의 클래스끼리 서로 틀리는 경향이 보여도, 이유(색 단서 등)는 가설이지 확인한 것이 아니다.</p>'+
+      '<h2 style="margin-top:18px">클래스별 평가 장수 (ext_val)</h2>'+cnt+
+      '<h2 style="margin-top:22px">방법별 오분류 방향: '+clsSel+'</h2><p class="muted">검은 테두리 칸은 맞힌 비율(recall)이다. 나머지 칸이 어디로 틀렸는지다.</p><div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+rows+'</tbody></table></div></div>'+
+      '<h2 style="margin-top:22px">혼동행렬: '+clsSel.replace('id="rcCls"','id="rcCls2"')+' '+mSel+'</h2><p class="muted">한 방법이 9개 클래스를 어떻게 구분하는지 전체 행렬이다(위에서 고른 클래스를 50장으로 줄인 모델). 행은 진짜 클래스, 열은 예측 클래스이고 행마다 합이 100%다.</p><div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+cmRows+'</tbody></table></div></div>';
+  }
   function renderRotation(){
     if(!ROT.length) return '<h2>희소 클래스 돌리기</h2><p class="empty">아직 결과가 없다. reports/&lt;작성자&gt;/rare_rotation/ 에 평가 JSON이 있어야 한다.</p>';
     var sp=state.rot.split, ms=rotMethods(), hasCE=ms.indexOf('ce')>=0, present=rotPresent();
@@ -929,7 +953,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     {n:'②',t:'baseline v2',q:'조건을 고정해 다시 비교하면?',v:[['v2','결과·통계']]},
     {n:'③',t:'cosine head',q:'분류층을 cosine으로 바꾸면?',v:[['cos','선형 vs cosine']]},
     {n:'④',t:'염색 변형',q:'색을 흔들어 학습하면 강해지나?',v:[['stain','stain jitter']]},
-    {n:'⑤',t:'희소 클래스 돌리기',q:'9개 클래스 모두 같은 결론인가?',v:[['rotation','9개 클래스 비교']]},
+    {n:'⑤',t:'희소 클래스 돌리기',q:'9개 클래스 모두 같은 결론인가?',v:[['rotation','9개 클래스 비교'],['rconf','오분류 방향']]},
     {n:'⑥',t:'결정',q:'무엇을 최종으로?',v:[]}
   ];
   var VIEWS=[]; FLOW.forEach(function(g){ g.v.forEach(function(x){ VIEWS.push(x); }); });
@@ -955,10 +979,12 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   }
   function renderView(){
     var el=document.getElementById('view'); document.querySelector('.wrap').classList.toggle('is-home',state.view==='home');
-    el.innerHTML = ({home:renderHome,loss:renderLoss,cos:renderCos,rotation:renderRotation,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    el.innerHTML = ({home:renderHome,loss:renderLoss,cos:renderCos,rotation:renderRotation,rconf:renderRConf,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
     el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
     el.querySelectorAll('.ht[data-go]').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-go'); renderViewTabs(); renderView(); window.scrollTo({top:0}); }); });
     var lm=el.querySelector('#lossMetric'); if(lm) lm.addEventListener('change',function(){ state.lossm=lm.value; renderView(); });
+    ['rcCls','rcCls2'].forEach(function(id){ var x=el.querySelector('#'+id); if(x) x.addEventListener('change',function(){ state.rc.cls=x.value; renderView(); }); });
+    var rcm=el.querySelector('#rcMethod'); if(rcm) rcm.addEventListener('change',function(){ state.rc.m=rcm.value; renderView(); });
     var rs2=el.querySelector('#rotSplit'); if(rs2) rs2.addEventListener('change',function(){ state.rot.split=rs2.value; renderView(); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
     var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });

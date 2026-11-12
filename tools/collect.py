@@ -208,6 +208,27 @@ def collect_rotation(reports):
     return out
 
 
+CONF_CLS = ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"]
+
+
+def collect_confusion(reports):
+    """reports/<작성자>/confusion/confusion_ext_val.csv (희소 클래스 돌리기의 혼동행렬, ext_val 시드 평균)을 읽는다.
+    행 = 진짜 클래스, 값 = 그 클래스 사진이 각 클래스로 예측된 비율(%). 장수(n_true)와 숫자만 담는다.
+    같은 (방법, 프로토콜, 조건, 클래스)가 여러 작성자에 있으면 현아 것을 쓴다(CE 기준 묶음 규칙)."""
+    out, seen = [], set()
+    paths = sorted(glob.glob(os.path.join(reports, "*", "confusion", "confusion_ext_val.csv")),
+                   key=lambda p: (os.path.relpath(p, reports).split(os.sep)[0] != "hyeona", p))
+    for p in paths:
+        for r in csv.DictReader(open(p, encoding="utf-8")):
+            key = (r["method"], r["protocol"], r["cond"], r["true"])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(dict(method=r["method"], protocol=r["protocol"], cond=r["cond"], true=r["true"], n=int(r["n_true"]),
+                            v=[float(r["pred_" + c]) if r.get("pred_" + c, "") != "" else 0.0 for c in CONF_CLS]))
+    return out
+
+
 def collect_stain(reports):
     """reports/*/stain_jitter_*/analysis/{per_run_sigma,ensemble}.csv (스키마 밖 분석표)를 읽는다. 숫자 열만 담는다."""
     sig, ens = [], []
@@ -285,7 +306,8 @@ def main():
     rotation = collect_rotation(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
     loss = collect_loss(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
     stain = collect_stain(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
-    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation, stain=stain, loss=loss),
+    rconf = collect_confusion(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
+    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation, stain=stain, loss=loss, rconf=rconf),
               open(out, "w", encoding="utf-8"), ensure_ascii=False, allow_nan=False)
     print(f"{len(runs)} legacy runs + {len(v2['runs'])} v2 runs + {len(rotation)} rotation evals + {len(loss)} loss(val) rows -> {out}")
 
