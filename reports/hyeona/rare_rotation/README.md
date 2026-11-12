@@ -1,4 +1,4 @@
-# 희소 클래스 돌리기: Balanced Softmax·CE 평가 결과
+# 희소 클래스 돌리기: Balanced Softmax·CE·WCE·CB 평가 결과
 
 `code/v2/train.py`로 학습한 뒤 `code/bomin/ext_val/eval_extval.py`로 평가한 run별 JSON이다. 해석과 표는 `docs/experiments/rare_rotation_20261111/README.md`.
 
@@ -6,11 +6,13 @@
 |---|---|
 | `balanced_softmax_P2-cos/` | Balanced Softmax 27개(9클래스 × 시드 11·22·33) 평가 JSON |
 | `ce_P2-cos/` | CE 기준선 27개 평가 JSON |
-| `summary_{ext_val,val_select,val_select_cs}.csv` | 위 두 폴더와 `reports/bomin/rare_rotation/ldam_drw_P2-cos/`를 `summarize.py`로 요약한 표 (평가별, 방법별 9클래스 recall·평균) |
+| `wce_P2-cos/` | Weighted CE 27개 평가 JSON (job 218984~218986) |
+| `cb_P2-cos/` | Class-Balanced 27개 평가 JSON (job 218987~218989) |
+| `summary_{ext_val,val_select,val_select_cs}.csv` | 위 네 폴더와 `reports/bomin/rare_rotation/ldam_drw_P2-cos/`를 `summarize.py`로 요약한 표 (평가별, 방법별 9클래스 recall·평균) |
 
-학습 기록은 `results/hyeona/balanced_softmax/`와 `results/hyeona/ce/`(P2-cos, `*_0050_*`)에 있다.
+학습 기록은 `results/hyeona/balanced_softmax/`와 `results/hyeona/ce/`(P2-cos, `*_0050_*`)에 있다. WCE·CB의 학습 run.json은 아직 올리지 않았다(서버 `results/hyeona/{wce,cb}/`에 있음).
 모두 마지막 체크포인트(update 4200)이며 평가는 원래 val, 색 변화 val, 추가 val(`ext_val`)이다. 최종 test가 아니다.
 점수 파일(`logits/*.npz`)과 체크포인트는 서버에만 있고 올리지 않았다.
 이 조건에서 `tum_*` 열은 TUM 클래스 값이며 희소 클래스 성능이 아니다.
 
-재현: `python3 code/bomin/rare_rotation/summarize.py --json-dir reports/hyeona/rare_rotation/balanced_softmax_P2-cos reports/hyeona/rare_rotation/ce_P2-cos reports/bomin/rare_rotation/ldam_drw_P2-cos --split ext_val --baseline "ce P2-cos"`
+재현: `python3 code/bomin/rare_rotation/summarize.py --json-dir reports/hyeona/rare_rotation/balanced_softmax_P2-cos reports/hyeona/rare_rotation/ce_P2-cos reports/hyeona/rare_rotation/wce_P2-cos reports/hyeona/rare_rotation/cb_P2-cos reports/bomin/rare_rotation/ldam_drw_P2-cos --split ext_val --baseline "ce P2-cos"`
