@@ -229,6 +229,23 @@ def collect_confusion(reports):
     return out
 
 
+def collect_examples(reports):
+    """reports/<작성자>/confusion/examples/examples.csv 와 같은 폴더의 썸네일(jpg)을 읽는다 (헷갈린 사진 미리보기).
+    ext_val 사진만 있다. 썸네일은 data URI로 payload에 넣고, 원본 이미지 번호(source_index)와 숫자만 담는다."""
+    import base64
+    out = []
+    for p in sorted(glob.glob(os.path.join(reports, "*", "confusion", "examples", "examples.csv"))):
+        base = os.path.dirname(p)
+        for r in csv.DictReader(open(p, encoding="utf-8")):
+            f = os.path.join(base, f"{r['method']}_{r['protocol']}", f"{r['true']}_as_{r['pred']}_{r['k']}.jpg")
+            if not os.path.exists(f):
+                continue
+            out.append(dict(method=r["method"], protocol=r["protocol"], true=r["true"], pred=r["pred"], k=int(r["k"]),
+                            si=int(r["source_index"]), sw=int(r["seeds_wrong"]), ns=int(r["n_seeds"]), nc=int(r["n_candidates"]),
+                            img="data:image/jpeg;base64," + base64.b64encode(open(f, "rb").read()).decode()))
+    return out
+
+
 def collect_stain(reports):
     """reports/*/stain_jitter_*/analysis/{per_run_sigma,ensemble}.csv (스키마 밖 분석표)를 읽는다. 숫자 열만 담는다."""
     sig, ens = [], []
@@ -307,7 +324,8 @@ def main():
     loss = collect_loss(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
     stain = collect_stain(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
     rconf = collect_confusion(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
-    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation, stain=stain, loss=loss, rconf=rconf),
+    rex = collect_examples(os.path.join(os.path.dirname(os.path.abspath(root)), "reports"))
+    json.dump(dict(reference=REFERENCE, demo=bool(csvs), status=status, runs=runs, v2=v2, rotation=rotation, stain=stain, loss=loss, rconf=rconf, rex=rex),
               open(out, "w", encoding="utf-8"), ensure_ascii=False, allow_nan=False)
     print(f"{len(runs)} legacy runs + {len(v2['runs'])} v2 runs + {len(rotation)} rotation evals + {len(loss)} loss(val) rows -> {out}")
 
