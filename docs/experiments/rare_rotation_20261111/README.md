@@ -33,7 +33,9 @@ TUM 하나만 희소(50장)로 만들어 비교하면 결론이 TUM에만 맞을
 | LDAM-DRW | 보민 | 학습·평가 27 run 완료 | PR #28, `reports/bomin/rare_rotation/ldam_drw_P2-cos/` |
 | Balanced Softmax | 현아 | 학습·평가 27 run 완료 (코드는 PR #27) | `results/hyeona/balanced_softmax/`, `reports/hyeona/rare_rotation/balanced_softmax_P2-cos/` |
 | CE 기준선 | 현아 | 학습·평가 27 run 완료 | `results/hyeona/ce/`, `reports/hyeona/rare_rotation/ce_P2-cos/` |
-| WCE, CB | 현아 | 이 틀로는 아직 안 돌림 (TUM 50장 결과만 있음) | 팀과 포함 여부 협의 필요 |
+| WCE, CB | 현아 | 비교표에 포함하기로 함(시드 3개). 서버 job 제출·진행 중 | 결과가 올라오면 대시보드 ⑤에 채워짐 |
+| LDAM-DRW + 색 증강(sj_strong) | 보민 | 보민 계정에서 실행 완료, 업로드 대기 | 대시보드에 "결과 대기" 줄 |
+| Balanced Softmax + 색 증강(sj_strong) | 현아 | 9클래스 × 3시드 = 27 run 요청 수락, 제출 예정 | `configs/protocol_p2_cos_sj_strong.json` |
 | ARCE, CE+DRW | 보민 | TUM 50장 별도 실험만 있음 (희소 9클래스 틀은 미실행) | PR #26 |
 
 방법 이름 `balanced_softmax`는 `code/v2/ids.py`의 `METHODS`에 등록됐고, 설명서는 `docs/BALANCED_SOFTMAX_V2.md`다. 학습 손실은 `CE(30·cos + log n_c, y)`(τ=1 고정), 평가는 보정 없는 원래 점수를 쓴다.
@@ -81,16 +83,24 @@ Balanced Softmax 대비 LDAM-DRW 비교는 희소 recall 차이가 +2.65%p(BS가
 | #27 | 현아: v2에 `balanced_softmax` 추가 (공통 코드, 팀원 리뷰 요청 필요) |
 | #28 | 보민: LDAM-DRW 희소 클래스 27 run, 요약 스크립트가 run별 JSON을 읽도록 수정 |
 
-## 6. 아직 정해지지 않은 것
+## 6. 정해진 것과 남은 것
 
-- CE 기준선의 선택·평가 기준(마지막 체크포인트 고정, val 기준 선택)을 팀이 확정해야 한다.
-- Balanced Softmax의 τ를 1로 고정할지, cosine head 외에 linear head 버전을 따로 볼지.
-- WCE·CB를 희소 9클래스 틀에 포함할지.
-- 추가 val(ext_val)의 사용 이력을 정리하고, 최종 보고에서 쓸 독립 평가 자료를 정할지. 지금 ext_val은 탐색용이다.
-- #27(공통 코드)에 대한 팀원 리뷰가 아직 없다.
+정해진 것 (2026-11-12 팀 대화):
+- Balanced Softmax τ=1 고정, 분류층은 cosine head로 고정한다.
+- CE 기준 묶음은 현아 것을 쓴다. 보민 계정의 CE 27개는 audit 기록으로 둔다(같은 설정 재실행, 평균 차이 약 0.2%p).
+- WCE·CB도 비교표에 넣는다(시드 3개).
+- 시드 5개는 최종 후보 2개에만 쓴다.
+- #27(공통 코드)은 보민이 리뷰했다.
+
+남은 것:
+- 최종 후보 2개를 고른다. WCE·CB와 색 증강 결과가 나온 뒤에 정한다.
+- ext_val의 사용 이력을 정리하고, 최종 보고에서 쓸 독립 평가 자료를 정한다. 지금 ext_val은 탐색용이다.
+- 색 변형 자료(val_select_cs)는 참고용이다. 색 증강으로 학습한 모델에는 공정한 비교가 아니므로 결론에 쓰지 않는다.
+- 클래스별 평가 장수와 혼동행렬은 현재 평가 JSON에 없어 대시보드에 못 올렸다. 평가 코드가 저장하도록 확인한 뒤 새 run부터 채운다.
 
 ## 7. 다음 할 일
 
-1. 위 §6의 합의 사항(선택 규칙, τ, WCE·CB 포함 여부, 시드를 5개로 늘릴지)을 팀과 정리한다.
-2. WCE·CB를 이 틀로 돌릴지 정해지면 같은 방식으로 27 run씩 돌려 표에 추가한다.
-3. 최종 후보가 정해지면 5시드로 늘리고, 독립 평가 자료의 사용 기준을 정한 뒤 최종 평가한다.
+1. WCE·CB job이 끝나면 평가 JSON만 `reports/hyeona/rare_rotation/`에 올린다.
+2. Balanced Softmax + 색 증강 27 run(`protocol_p2_cos_sj_strong.json`)을 3그룹으로 나눠 제출한다. 끝나면 같은 방식으로 올린다.
+3. 보민의 LDAM-DRW + 색 증강 결과가 올라오면 대시보드 줄이 자동으로 채워진다.
+4. 후보 2개가 정해지면 5시드로 늘리고, 독립 평가 자료의 사용 기준을 정한 뒤 최종 평가한다.
