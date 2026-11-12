@@ -6,6 +6,8 @@
 평가 자료: ext_val(공식 test의 절반, 탐색용)만 쓴다. ext_test는 읽지 않는다 (ext_split.json의 ext_val 목록에 없는 사진은 쓰지 않음).
 입력: eval_extval.py가 남긴 <logits-root>/<방법>_<프로토콜>/logits/<run_id>.npz (키 ext_val, ext_val__labels).
 출력(--out): <방법>_<프로토콜>/<T>_as_<P>_<k>.jpg 와 examples.csv (사진 번호 source_index, 몇 개 시드에서 틀렸는지, 후보 수).
+기준 사진(--refs N): 클래스마다 "원래 이렇게 생겼다"를 보여 주는 사진을 ext_val에서 고정 시드 무작위로 N장 뽑는다.
+        모델 예측과 무관하다(맞힌 사진만 고르는 등의 선택을 하지 않음). refs/<클래스>_<k>.jpg 와 refs.csv. --refs-only면 logits 없이 이것만 만든다.
 GPU 노드에서 sbatch로 돌린다 (code/hyeona/misclassified_examples.sbatch). master 노드에서는 돌리지 않는다.
 """
 import argparse
@@ -51,9 +53,17 @@ def load_logits(root, method, protocol, cond):
     return out, labels
 
 
+def select_refs(labels, cls, n, rng):
+    """cls 클래스 사진 중 n장을 무작위로 고른다(모델 예측과 무관). 위치 목록을 돌려준다."""
+    cand = np.flatnonzero(np.asarray(labels) == cls)
+    return sorted(int(i) for i in rng.permutation(cand)[:n])
+
+
 def get_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--logits-root", required=True, help="예: /data/$USER/rare_rotation_extval")
+    p.add_argument("--logits-root", default=None, help="예: /data/$USER/rare_rotation_extval (--refs-only면 불필요)")
+    p.add_argument("--refs", type=int, default=3, help="클래스마다 기준 사진 장수(0이면 안 만듦)")
+    p.add_argument("--refs-only", action="store_true", help="기준 사진만 만든다")
     p.add_argument("--methods", nargs="+", default=["ce:P2-cos", "balanced_softmax:P2-cos"], help="방법:프로토콜")
     p.add_argument("--pairs", nargs="+", default=["STR:MUS", "MUS:STR", "TUM:NORM", "NORM:TUM", "LYM:DEB", "DEB:MUS"], help="진짜:예측")
     p.add_argument("--n", type=int, default=4)
@@ -89,9 +99,30 @@ def main():
     store = ImageStore(m, a.pool_root)
     arr, _ = build_cache(store, ev.ids, a.cache_root, m.meta["image_shape"])
     ev.attach(arr)
+    if not a.refs_only and not a.logits_root:
+        raise SystemExit("--logits-root가 필요합니다 (기준 사진만 만들려면 --refs-only)")
     os.makedirs(a.out, exist_ok=True)
+
+    def save_thumb(i, path):
+        img = np.asarray(arr[i])
+        if img.shape[0] == 3 and img.shape[-1] != 3:
+            img = img.transpose(1, 2, 0)
+        Image.fromarray(img).resize((a.size, a.size), Image.LANCZOS).save(path, quality=85)
+
+    if a.refs > 0:
+        os.makedirs(os.path.join(a.out, "refs"), exist_ok=True)
+        ref_rows = []
+        for c, name in enumerate(CLASS_NAMES):
+            for k, i in enumerate(select_refs(ev.labels, c, a.refs, np.random.default_rng([a.seed, 1000 + c])), 1):
+                save_thumb(i, os.path.join(a.out, "refs", f"{name}_{k}.jpg"))
+                ref_rows.append(dict(cls=name, k=k, source_index=m.by_id[ev.ids[i]]["source_index"]))
+        with open(os.path.join(a.out, "refs.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=["cls", "k", "source_index"])
+            w.writeheader()
+            w.writerows(ref_rows)
+        print(f"기준 사진 {len(ref_rows)}장 저장", flush=True)
     rows = []
-    for mp in a.methods:
+    for mp in ([] if a.refs_only else a.methods):
         method, protocol = mp.split(":")
         for pair in a.pairs:
             t, p_ = pair.split(":")
@@ -107,17 +138,15 @@ def main():
             d = os.path.join(a.out, f"{method}_{protocol}")
             os.makedirs(d, exist_ok=True)
             for k, (i, w) in enumerate(zip(idx, wrong), 1):
-                img = np.asarray(arr[i])
-                if img.shape[0] == 3 and img.shape[-1] != 3:
-                    img = img.transpose(1, 2, 0)
-                Image.fromarray(img).resize((a.size, a.size), Image.LANCZOS).save(os.path.join(d, f"{t}_as_{p_}_{k}.jpg"), quality=85)
+                save_thumb(i, os.path.join(d, f"{t}_as_{p_}_{k}.jpg"))
                 rows.append(dict(method=method, protocol=protocol, true=t, pred=p_, k=k, source_index=m.by_id[ev.ids[i]]["source_index"],
                                  seeds_wrong=w, n_seeds=len(preds), n_candidates=n_cand))
             print(f"{method} {protocol} {t}->{p_}: 후보 {n_cand}장 중 {len(idx)}장 저장", flush=True)
-    with open(os.path.join(a.out, "examples.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["method", "protocol", "true", "pred", "k", "source_index", "seeds_wrong", "n_seeds", "n_candidates"])
-        w.writeheader()
-        w.writerows(rows)
+    if not a.refs_only:
+        with open(os.path.join(a.out, "examples.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=["method", "protocol", "true", "pred", "k", "source_index", "seeds_wrong", "n_seeds", "n_candidates"])
+            w.writeheader()
+            w.writerows(rows)
     print(f"저장: {a.out} ({len(rows)}장)")
 
 
