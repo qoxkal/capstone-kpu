@@ -6,7 +6,7 @@
 |---|---|
 | `balanced_softmax_P2-cos/` | Balanced Softmax 27개(9클래스 × 시드 11·22·33) 평가 JSON |
 | `ce_P2-cos/` | CE 기준선 27개 평가 JSON |
-| `balanced_softmax_P2-cos-sj-strong/` | Balanced Softmax + 색 증강(sj_strong) 27개 평가 JSON (job 219106~219108) |
+| `balanced_softmax_P2-cos-sj-strong/` | Balanced Softmax + 색 증강(sj_strong) 45개 평가 JSON (시드 11·22·33은 job 219106~219108, 시드 44·55는 job 219158~219160). 선택 규칙 2단계(후보 5시드)용 |
 | `wce_P2-cos/` | Weighted CE 27개 평가 JSON (job 218984~218986) |
 | `cb_P2-cos/` | Class-Balanced 27개 평가 JSON (job 218987~218989) |
 | `summary_{ext_val,val_select,val_select_cs}.csv` | 위 다섯 폴더와 `reports/bomin/rare_rotation/{ldam_drw_P2-cos,ldam_drw_P2-cos-sj-strong,ce_drw_P2-cos}/`를 `summarize.py`로 요약한 표 (평가별, 방법별 9클래스 recall·평균) |
@@ -17,3 +17,6 @@
 이 조건에서 `tum_*` 열은 TUM 클래스 값이며 희소 클래스 성능이 아니다.
 
 재현: `python3 code/bomin/rare_rotation/summarize.py --json-dir reports/hyeona/rare_rotation/balanced_softmax_P2-cos reports/hyeona/rare_rotation/ce_P2-cos reports/hyeona/rare_rotation/wce_P2-cos reports/hyeona/rare_rotation/cb_P2-cos reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong reports/bomin/rare_rotation/ldam_drw_P2-cos reports/bomin/rare_rotation/ldam_drw_P2-cos-sj-strong reports/bomin/rare_rotation/ce_drw_P2-cos --split ext_val --baseline "ce P2-cos"`
+
+표의 기본 비교(`summary_*.csv`, 대시보드)는 모든 방법에 있는 시드 11·22·33만 쓴다. 시드 44·55는 최종 후보 2개의 5시드 비교(선택 규칙 2단계)에만 쓴다.
+혼동행렬과 클래스별 평가 장수(`n_true`)는 `reports/hyeona/confusion/`에 있다 (`code/bomin/ext_val/confusion.py`, ext_val 기준, 탐색용).

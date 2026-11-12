@@ -47,6 +47,16 @@ class Dashboard(unittest.TestCase):
             self.assertIn(r["cls"], ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"])
         self.assertIn("희소 클래스 돌리기", open(site, encoding="utf-8").read())
 
+    def test_confusion_payload_is_numbers_only(self):
+        """혼동행렬(rconf)은 장수와 비율 숫자만 담고, 행마다 합이 100%에 가깝다."""
+        _, _, runs = self.build(os.path.join(F.ROOT, "results"))
+        d = json.load(open(runs, encoding="utf-8"))
+        self.assertGreater(len(d["rconf"]), 0)
+        for r in d["rconf"]:
+            self.assertEqual(set(r), {"method", "protocol", "cond", "true", "n", "v"})
+            self.assertEqual(len(r["v"]), 9)
+            self.assertAlmostEqual(sum(r["v"]), 100.0, delta=0.5)
+
     def test_mixed_build_and_viz_names(self):
         res = os.path.join(self.tmp, "results")
         F.copy_legacy_results(res)  # 저장소의 legacy 결과만 (실제 v2 run은 빼고)
