@@ -28,15 +28,19 @@ TUM 하나만 희소(50장)로 만들어 비교하면 결론이 TUM에만 맞을
 
 ## 3. 방법별 진행 (희소 9클래스 × 시드 3)
 
-| 방법 | 담당 | 상태 (2026-11-11 22:36) | 근거 |
+| 방법 | 담당 | 상태 (2026-11-12 16:40) | 근거 |
 |---|---|---|---|
 | LDAM-DRW | 보민 | 학습·평가 27 run 완료 | PR #28, `reports/bomin/rare_rotation/ldam_drw_P2-cos/` |
 | Balanced Softmax | 현아 | 학습·평가 27 run 완료 (코드는 PR #27) | `results/hyeona/balanced_softmax/`, `reports/hyeona/rare_rotation/balanced_softmax_P2-cos/` |
 | CE 기준선 | 현아 | 학습·평가 27 run 완료 | `results/hyeona/ce/`, `reports/hyeona/rare_rotation/ce_P2-cos/` |
-| WCE, CB | 현아 | 비교표에 포함하기로 함(시드 3개). 서버 job 제출·진행 중 | 결과가 올라오면 대시보드 ⑤에 채워짐 |
-| LDAM-DRW + 색 증강(sj_strong) | 보민 | 보민 계정에서 실행 완료, 업로드 대기 | 대시보드에 "결과 대기" 줄 |
-| Balanced Softmax + 색 증강(sj_strong) | 현아 | 9클래스 × 3시드 = 27 run 요청 수락, 제출 예정 | `configs/protocol_p2_cos_sj_strong.json` |
-| ARCE, CE+DRW | 보민 | TUM 50장 별도 실험만 있음 (희소 9클래스 틀은 미실행) | PR #26 |
+| WCE | 현아 | 학습·평가 27 run 완료 (job 218984~218986) | `reports/hyeona/rare_rotation/wce_P2-cos/` |
+| CB | 현아 | 학습·평가 27 run 완료 (job 218987~218989) | `reports/hyeona/rare_rotation/cb_P2-cos/` |
+| LDAM-DRW + 색 증강(sj_strong) | 보민 | 27 run 완료 | PR #38, `reports/bomin/rare_rotation/ldam_drw_P2-cos-sj-strong/` |
+| Balanced Softmax + 색 증강(sj_strong) | 현아 | 27 run 완료 (job 219106~219108) | PR #42, `reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/` |
+| CE+DRW | 보민 | 27 run 완료 | PR #40, `reports/bomin/rare_rotation/ce_drw_P2-cos/` |
+| ARCE | 보민 | TUM 50장 별도 실험만 있음 (희소 9클래스 틀은 미실행) | PR #26 |
+
+9클래스 평균 희소 recall과 희소 외 F1(`ext_val`, 탐색용, 시드 3개): CE 80.8/91.0, CB 83.9/91.8, CE+DRW 84.2/91.2, WCE 85.4/91.5, LDAM-DRW+색 증강 86.0/92.5, LDAM-DRW 86.4/91.3, Balanced Softmax 89.1/91.9, Balanced Softmax+색 증강 89.6/92.9. 최종 선택은 이 표로 하지 않고 별도 선택 규칙(PR #44)으로 정한다.
 
 방법 이름 `balanced_softmax`는 `code/v2/ids.py`의 `METHODS`에 등록됐고, 설명서는 `docs/BALANCED_SOFTMAX_V2.md`다. 학습 손실은 `CE(30·cos + log n_c, y)`(τ=1 고정), 평가는 보정 없는 원래 점수를 쓴다.
 
