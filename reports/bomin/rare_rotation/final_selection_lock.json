@@ -1,0 +1,624 @@
+{
+ "schema": "rare_rotation_final_selection_lock",
+ "locked_at": "2026-11-12T23:53:13+09:00",
+ "rule_file": "results/analysis/rare_rotation_selection_rule.md",
+ "rule_git_blob": "36d9587bf0b77527552916ff5067aa29d23090e1",
+ "rule_status": "확정 2026-11-12, 보민·현아·철민 확인 (main 4dd39be)",
+ "split_used": "ext_val",
+ "seeds": [
+  11,
+  22,
+  33,
+  44,
+  55
+ ],
+ "candidates": {
+  "balanced_softmax P2-cos": {
+   "mean_rare_recall": 0.89,
+   "mean_non_rare_macro_f1": 0.919
+  },
+  "balanced_softmax P2-cos-sj-strong": {
+   "mean_rare_recall": 0.896,
+   "mean_non_rare_macro_f1": 0.93
+  }
+ },
+ "ce_reference": {
+  "method": "ce P2-cos (hyeona, seeds 11 22 33)",
+  "mean_non_rare_macro_f1": 0.91
+ },
+ "criteria": {
+  "c1_rare_recall": "BS+stain 89.6 > BS 89.0 (%, 5시드 평균)",
+  "c2_non_rare_f1_vs_ce": "둘 다 CE(91.0)보다 높음 -> 둘 다 통과",
+  "c3_tie": "희소 recall 차이 +0.59%p, paired t p=0.458 (45쌍) -> 유의하지 않음 -> 희소 외 F1이 높은 쪽(BS+stain 93.0 vs 91.9)"
+ },
+ "decision": "balanced_softmax P2-cos-sj-strong (Balanced Softmax + HED stain jitter strong)",
+ "test_status": "이 잠금 파일을 만들 때까지 ext_test(공식 test의 안 연 절반)와 공식 test 전체는 어느 방법에 대해서도 열지 않았다",
+ "computed_with": "python code/bomin/rare_rotation/summarize.py --json-dir <위 3개 후보 폴더> --split ext_val --seeds 11 22 33 44 55 --baseline \"balanced_softmax P2-cos\"",
+ "inputs": [
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_adi_0050_s11_r101_A_P2-cos_c40632c943.json",
+   "run_id": "balanced_softmax_adi_0050_s11_r101_A_P2-cos_c40632c943",
+   "sha256": "34919880fa7c4a4f497aa30fb8216957f71f3b3a9cd00752899a93e84783237c"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_adi_0050_s22_r101_A_P2-cos_a9297c2a3e.json",
+   "run_id": "balanced_softmax_adi_0050_s22_r101_A_P2-cos_a9297c2a3e",
+   "sha256": "6985953594837bc304ce6d0eada00b988116185606a4b8c283056c85e98f2372"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_adi_0050_s33_r101_A_P2-cos_7f4e4ec654.json",
+   "run_id": "balanced_softmax_adi_0050_s33_r101_A_P2-cos_7f4e4ec654",
+   "sha256": "ac90c9a051fc488a3735e08cfb9e4a1a216487fba7c29a9cacdf05fd84ff90a1"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_back_0050_s11_r101_A_P2-cos_3e608ca1e1.json",
+   "run_id": "balanced_softmax_back_0050_s11_r101_A_P2-cos_3e608ca1e1",
+   "sha256": "aa27e2cb7187bb98f53b2112e0a68ae9295cb943d504f985b7da74828506e39d"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_back_0050_s22_r101_A_P2-cos_47a2dda87e.json",
+   "run_id": "balanced_softmax_back_0050_s22_r101_A_P2-cos_47a2dda87e",
+   "sha256": "8576f653c06f1c9f4bae913d11811808549842c2e7823adc1024a879cd6aaf99"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_back_0050_s33_r101_A_P2-cos_2a0e8bc1e7.json",
+   "run_id": "balanced_softmax_back_0050_s33_r101_A_P2-cos_2a0e8bc1e7",
+   "sha256": "0fba46d928cd017688fa76cb126ba1b00e17bd1eebb7e912fc1faadb84bab2fa"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_deb_0050_s11_r101_A_P2-cos_9352c3058a.json",
+   "run_id": "balanced_softmax_deb_0050_s11_r101_A_P2-cos_9352c3058a",
+   "sha256": "368b1f6e077acea2ac467a15c2ecd7fc047171ebdafd99403e0e50d4d3f0fb45"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_deb_0050_s22_r101_A_P2-cos_a5de1365b9.json",
+   "run_id": "balanced_softmax_deb_0050_s22_r101_A_P2-cos_a5de1365b9",
+   "sha256": "a273fa305cff04c37a2e98fdca93814e220c4ff018802517328bb81d02ca5a89"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_deb_0050_s33_r101_A_P2-cos_c3ad39d357.json",
+   "run_id": "balanced_softmax_deb_0050_s33_r101_A_P2-cos_c3ad39d357",
+   "sha256": "b3f004540b28e3e84772564fbea07709507aaeafba19a9cf1f908c67ccc4a178"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_lym_0050_s11_r101_A_P2-cos_581c7dccab.json",
+   "run_id": "balanced_softmax_lym_0050_s11_r101_A_P2-cos_581c7dccab",
+   "sha256": "2595774fe3dde3dcac2457af6d95edaa73cc0b6668b5ec925485da5c49c68596"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_lym_0050_s22_r101_A_P2-cos_ff92a00a2e.json",
+   "run_id": "balanced_softmax_lym_0050_s22_r101_A_P2-cos_ff92a00a2e",
+   "sha256": "434e93eb9b16d77477af4a62a98f7e472bcf312da8aab7f8cf7c241db5a32808"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_lym_0050_s33_r101_A_P2-cos_12428ae926.json",
+   "run_id": "balanced_softmax_lym_0050_s33_r101_A_P2-cos_12428ae926",
+   "sha256": "5a3c0cc87858046f31cd065178abfc11ffbb004b1ac85716991be46ed15bc7e6"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_muc_0050_s11_r101_A_P2-cos_b6e0273197.json",
+   "run_id": "balanced_softmax_muc_0050_s11_r101_A_P2-cos_b6e0273197",
+   "sha256": "d5c026400a7e7f5f002f6c652bbbe087514660a1dd35dc1064ecfc546d18d89d"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_muc_0050_s22_r101_A_P2-cos_6c48225b74.json",
+   "run_id": "balanced_softmax_muc_0050_s22_r101_A_P2-cos_6c48225b74",
+   "sha256": "f248103209493038c69c0dd58c1d58bd53aa224f0a04fb36c66a32cb3964f703"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_muc_0050_s33_r101_A_P2-cos_bb6802e2d0.json",
+   "run_id": "balanced_softmax_muc_0050_s33_r101_A_P2-cos_bb6802e2d0",
+   "sha256": "4481d454c790c173afb67247ef67dc2a539df49550bd2fa3d63a3c407fa7d2d7"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_mus_0050_s11_r101_A_P2-cos_3d2daa9457.json",
+   "run_id": "balanced_softmax_mus_0050_s11_r101_A_P2-cos_3d2daa9457",
+   "sha256": "ab89fbc7219234aba6efd53c9773d42429786828ee03ab0e1e597a97d691c779"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_mus_0050_s22_r101_A_P2-cos_136e103df4.json",
+   "run_id": "balanced_softmax_mus_0050_s22_r101_A_P2-cos_136e103df4",
+   "sha256": "9df9a5744eb84def729435313a977c68c903353f96ab16964f606cfd1be04a90"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_mus_0050_s33_r101_A_P2-cos_c9e475a30c.json",
+   "run_id": "balanced_softmax_mus_0050_s33_r101_A_P2-cos_c9e475a30c",
+   "sha256": "82f8370e8f31351688a42cae8d54b534dd450f76f3b2cbb2e03c1ebb3513b7a6"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_norm_0050_s11_r101_A_P2-cos_0413561724.json",
+   "run_id": "balanced_softmax_norm_0050_s11_r101_A_P2-cos_0413561724",
+   "sha256": "863da56bc5bfe2e9ccefec4292ec28d6095fc592845541bc8bf431bec633feb1"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_norm_0050_s22_r101_A_P2-cos_501d1041a7.json",
+   "run_id": "balanced_softmax_norm_0050_s22_r101_A_P2-cos_501d1041a7",
+   "sha256": "25371af145afe85f867d65ada4fedc197e409cd15cfcbb2c84e2eecddacf1b08"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_norm_0050_s33_r101_A_P2-cos_56a638595c.json",
+   "run_id": "balanced_softmax_norm_0050_s33_r101_A_P2-cos_56a638595c",
+   "sha256": "d780fa5d2636e9ec3c2eb0d68e6f27994414d6b94145815bb5ed11537a8a0558"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_str_0050_s11_r101_A_P2-cos_6c0767d1c5.json",
+   "run_id": "balanced_softmax_str_0050_s11_r101_A_P2-cos_6c0767d1c5",
+   "sha256": "4492b4963c84a11541dd1cded0b116dbbe5211e61831b1ca7f420f638423b9a8"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_str_0050_s22_r101_A_P2-cos_2dc5095e56.json",
+   "run_id": "balanced_softmax_str_0050_s22_r101_A_P2-cos_2dc5095e56",
+   "sha256": "28aa5d0cf255ce3e546d147e78bf79960ce1facad08cf92357a7c4a9a3ce097f"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_str_0050_s33_r101_A_P2-cos_2c2cce26ba.json",
+   "run_id": "balanced_softmax_str_0050_s33_r101_A_P2-cos_2c2cce26ba",
+   "sha256": "309a5f77dbe6f3aa1f2ba7952f83b4f06b78c872eb42bc21ae9af09325ae31eb"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_tum_0050_s11_r101_A_P2-cos_a7acdcc519.json",
+   "run_id": "balanced_softmax_tum_0050_s11_r101_A_P2-cos_a7acdcc519",
+   "sha256": "bc520b80c73fdf0b9a4c75a4307f8f66068069a27c79469d7d27035424ddd34e"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_tum_0050_s22_r101_A_P2-cos_fa5d5e2cbf.json",
+   "run_id": "balanced_softmax_tum_0050_s22_r101_A_P2-cos_fa5d5e2cbf",
+   "sha256": "0ec67d8fd01c6d35d6a6b8455690b63dba9c1cefb2bfc0426ec4b4de5b3ca713"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_tum_0050_s33_r101_A_P2-cos_84b845e8bf.json",
+   "run_id": "balanced_softmax_tum_0050_s33_r101_A_P2-cos_84b845e8bf",
+   "sha256": "86e5a9b84caed0a651979770261169090d1e15bffdce07d1c8dec4097e457c2e"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_adi_0050_s44_r101_A_P2-cos_df86dfb9ba.json",
+   "run_id": "balanced_softmax_adi_0050_s44_r101_A_P2-cos_df86dfb9ba",
+   "sha256": "ea1381c00e2dd244b6d97a70a09a848f65f67b866b4cc653f6b9a852434857f4"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_adi_0050_s55_r101_A_P2-cos_a68c67c0b9.json",
+   "run_id": "balanced_softmax_adi_0050_s55_r101_A_P2-cos_a68c67c0b9",
+   "sha256": "0afcda27327ab6af10e916264fe07200ac9c8981a8014fbcdd109a3510bf4d25"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_back_0050_s44_r101_A_P2-cos_378eaab133.json",
+   "run_id": "balanced_softmax_back_0050_s44_r101_A_P2-cos_378eaab133",
+   "sha256": "0d10d6a57bb595187507bdeee37cbee955df2ebddbb224b12b5b22d60f24832b"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_back_0050_s55_r101_A_P2-cos_39f0f45096.json",
+   "run_id": "balanced_softmax_back_0050_s55_r101_A_P2-cos_39f0f45096",
+   "sha256": "8335e3a90c0588961dc2009885476a3ed78a7d3777a2db43eea095d000a2c74e"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_deb_0050_s44_r101_A_P2-cos_cb4a5740f7.json",
+   "run_id": "balanced_softmax_deb_0050_s44_r101_A_P2-cos_cb4a5740f7",
+   "sha256": "7adf405f798b72abd58a39ca880097d68d46a2c7786f7d76ae590d283ce7a20c"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_deb_0050_s55_r101_A_P2-cos_7b1998195e.json",
+   "run_id": "balanced_softmax_deb_0050_s55_r101_A_P2-cos_7b1998195e",
+   "sha256": "d228ad09e48aeb4ebcd3ec8d17a40709427db67ba6b385e2edaaa1f37fb309dd"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_lym_0050_s44_r101_A_P2-cos_e22603918b.json",
+   "run_id": "balanced_softmax_lym_0050_s44_r101_A_P2-cos_e22603918b",
+   "sha256": "137198d51fb1d1b40a29262d761687c2f139b8b8296fe72b79bade1916254a4c"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_lym_0050_s55_r101_A_P2-cos_4a964e148c.json",
+   "run_id": "balanced_softmax_lym_0050_s55_r101_A_P2-cos_4a964e148c",
+   "sha256": "f36f40fda3bfc2a07f2cadaf035c8e22f862b43b7a3f2cf9f59f9ab258533977"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_muc_0050_s44_r101_A_P2-cos_3a8c19d637.json",
+   "run_id": "balanced_softmax_muc_0050_s44_r101_A_P2-cos_3a8c19d637",
+   "sha256": "62d16aaa6ea36af6fff299bbe4ae5fd47def1640a207f6019869c41499dbc1e3"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_muc_0050_s55_r101_A_P2-cos_41d2491a9c.json",
+   "run_id": "balanced_softmax_muc_0050_s55_r101_A_P2-cos_41d2491a9c",
+   "sha256": "b1e5bb6a8d6c9178d702ec96ada0cec06cd9998ff22f6a6ed1ce861ecbbdde49"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_mus_0050_s44_r101_A_P2-cos_b8598f5f26.json",
+   "run_id": "balanced_softmax_mus_0050_s44_r101_A_P2-cos_b8598f5f26",
+   "sha256": "3c2e6134b0cc605b886a75c0a757ff30b1b70d210b7013bb2ddd34ddb6f72c42"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_mus_0050_s55_r101_A_P2-cos_218ecc02c2.json",
+   "run_id": "balanced_softmax_mus_0050_s55_r101_A_P2-cos_218ecc02c2",
+   "sha256": "60b62d29331cc56f0734044992507f6a2921f0542a5b8a9fbcfd3959d7847774"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_norm_0050_s44_r101_A_P2-cos_55d76c3a29.json",
+   "run_id": "balanced_softmax_norm_0050_s44_r101_A_P2-cos_55d76c3a29",
+   "sha256": "2cf169212fa714782cf03585cef6a4e25a6bfc6ee67ff6114b8f7c1294cc3530"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_norm_0050_s55_r101_A_P2-cos_2029b55fd3.json",
+   "run_id": "balanced_softmax_norm_0050_s55_r101_A_P2-cos_2029b55fd3",
+   "sha256": "87f4dfd0ff32c13926ce738847c833d3827b0d9e73067306c24010633a45cbb1"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_str_0050_s44_r101_A_P2-cos_da652d8c9c.json",
+   "run_id": "balanced_softmax_str_0050_s44_r101_A_P2-cos_da652d8c9c",
+   "sha256": "cb2a082d3072185843be32ed0208b0ac161bb8b4310b258c8150335bf39c7919"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_str_0050_s55_r101_A_P2-cos_b99fa42561.json",
+   "run_id": "balanced_softmax_str_0050_s55_r101_A_P2-cos_b99fa42561",
+   "sha256": "e292fd50774ad3c09b194fc52cfa6d5be9a1caf45490993eaa540cf515d1b015"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_tum_0050_s44_r101_A_P2-cos_97bc013dd5.json",
+   "run_id": "balanced_softmax_tum_0050_s44_r101_A_P2-cos_97bc013dd5",
+   "sha256": "558cc0799e7de9c8442debbe78cc53004272f182ca3ab2f419943881d32ee9e6"
+  },
+  {
+   "file": "reports/bomin/rare_rotation/balanced_softmax_P2-cos/balanced_softmax_tum_0050_s55_r101_A_P2-cos_1e47fbaf01.json",
+   "run_id": "balanced_softmax_tum_0050_s55_r101_A_P2-cos_1e47fbaf01",
+   "sha256": "b10143096ea22bf561c1f0f2e24b97914ba1f2dda2aab143cb52c50b622db04f"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_adi_0050_s11_r101_A_P2-cos-sj-strong_490e665896.json",
+   "run_id": "balanced_softmax_adi_0050_s11_r101_A_P2-cos-sj-strong_490e665896",
+   "sha256": "17fb000c674b109afe6fcb83a01dd28acb4cfe2f452f2942dd10ceb7818e94cd"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_adi_0050_s22_r101_A_P2-cos-sj-strong_8f18074690.json",
+   "run_id": "balanced_softmax_adi_0050_s22_r101_A_P2-cos-sj-strong_8f18074690",
+   "sha256": "80f026e331fea43d2d3de91b8a6400b1766341679b80c9a8b85d9538aab778b9"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_adi_0050_s33_r101_A_P2-cos-sj-strong_41338b64c7.json",
+   "run_id": "balanced_softmax_adi_0050_s33_r101_A_P2-cos-sj-strong_41338b64c7",
+   "sha256": "15c6f2568fa17dac624350243454ca5e6131f4d2a1aeed7a6dc003db0b766eff"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_adi_0050_s44_r101_A_P2-cos-sj-strong_4be2847fa8.json",
+   "run_id": "balanced_softmax_adi_0050_s44_r101_A_P2-cos-sj-strong_4be2847fa8",
+   "sha256": "961c5bc70bb9c5f3d95348ac0f20ab97edc32262a4263f83b213a5b86f8f8d42"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_adi_0050_s55_r101_A_P2-cos-sj-strong_a1b68e2d42.json",
+   "run_id": "balanced_softmax_adi_0050_s55_r101_A_P2-cos-sj-strong_a1b68e2d42",
+   "sha256": "f3f65b3657e4857884eace9afeeb231733263895c4a28c7ec4b00c740b8a745f"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_back_0050_s11_r101_A_P2-cos-sj-strong_5cdca3b2e7.json",
+   "run_id": "balanced_softmax_back_0050_s11_r101_A_P2-cos-sj-strong_5cdca3b2e7",
+   "sha256": "f94ab0020160e6533ab641caf03acca3bdb20023a1f8502c08d8d185dd72b6ff"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_back_0050_s22_r101_A_P2-cos-sj-strong_221390005f.json",
+   "run_id": "balanced_softmax_back_0050_s22_r101_A_P2-cos-sj-strong_221390005f",
+   "sha256": "8edda2c25cb30574cde2f5fba1f685d00a2cd958d5ec63fb966974f36cde37a6"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_back_0050_s33_r101_A_P2-cos-sj-strong_4b62cea310.json",
+   "run_id": "balanced_softmax_back_0050_s33_r101_A_P2-cos-sj-strong_4b62cea310",
+   "sha256": "bf2b53f149fac305350d29656d4c7531ee7e910672b89c7471c9a7b9e79f9348"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_back_0050_s44_r101_A_P2-cos-sj-strong_c97a1b80e8.json",
+   "run_id": "balanced_softmax_back_0050_s44_r101_A_P2-cos-sj-strong_c97a1b80e8",
+   "sha256": "93cf8a9c09f04a9e6e26c2067857d5c37f14abd6a5d4d08dfadc8395c7a094ad"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_back_0050_s55_r101_A_P2-cos-sj-strong_ce136a537e.json",
+   "run_id": "balanced_softmax_back_0050_s55_r101_A_P2-cos-sj-strong_ce136a537e",
+   "sha256": "46ceeb120fae311ff35f98835a94e4382456693052efc2e310c1f1e54e0bb9de"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_deb_0050_s11_r101_A_P2-cos-sj-strong_18c1a34e5d.json",
+   "run_id": "balanced_softmax_deb_0050_s11_r101_A_P2-cos-sj-strong_18c1a34e5d",
+   "sha256": "7e894f1901380333f389f155662b9bf9025af7a105a43261358f06be301692e0"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_deb_0050_s22_r101_A_P2-cos-sj-strong_bb8c12a06a.json",
+   "run_id": "balanced_softmax_deb_0050_s22_r101_A_P2-cos-sj-strong_bb8c12a06a",
+   "sha256": "3047e25a0dcf2b232c78546922b055e0bc13a8010e318444452bd95ac756f930"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_deb_0050_s33_r101_A_P2-cos-sj-strong_8381f5bead.json",
+   "run_id": "balanced_softmax_deb_0050_s33_r101_A_P2-cos-sj-strong_8381f5bead",
+   "sha256": "9d63f421556a0e74896d79ca93945019c866a0fdf58adfa22a39bfaf60188866"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_deb_0050_s44_r101_A_P2-cos-sj-strong_1ee3bae360.json",
+   "run_id": "balanced_softmax_deb_0050_s44_r101_A_P2-cos-sj-strong_1ee3bae360",
+   "sha256": "64192fcea1c0139f14d410a44b23b5a78f8729a65946314ee2f7432d552871e6"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_deb_0050_s55_r101_A_P2-cos-sj-strong_2970da586e.json",
+   "run_id": "balanced_softmax_deb_0050_s55_r101_A_P2-cos-sj-strong_2970da586e",
+   "sha256": "3a600e55dbd14c2f45fc466a23f0a6a9a32e41ed392e92d9bc54b432adf6fa29"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_lym_0050_s11_r101_A_P2-cos-sj-strong_1764673c61.json",
+   "run_id": "balanced_softmax_lym_0050_s11_r101_A_P2-cos-sj-strong_1764673c61",
+   "sha256": "fbef8270f0b2ee4958bbd7d3424cf076f33fef6609676a46c6aea6020a5a0b6b"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_lym_0050_s22_r101_A_P2-cos-sj-strong_956215d28b.json",
+   "run_id": "balanced_softmax_lym_0050_s22_r101_A_P2-cos-sj-strong_956215d28b",
+   "sha256": "d15c00ec4572371efc04e2cefaceb3598d7249a8783ec84d60de2f9e94e57cff"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_lym_0050_s33_r101_A_P2-cos-sj-strong_9c7ab5a7fd.json",
+   "run_id": "balanced_softmax_lym_0050_s33_r101_A_P2-cos-sj-strong_9c7ab5a7fd",
+   "sha256": "fc6af5862af6ccf14bf69466935f84c54fb5fdfff2ba19284137b0a0c16923c1"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_lym_0050_s44_r101_A_P2-cos-sj-strong_bc40ce2014.json",
+   "run_id": "balanced_softmax_lym_0050_s44_r101_A_P2-cos-sj-strong_bc40ce2014",
+   "sha256": "46ca4e1c72e7fdc41cfbbecb210e6edd1f4a88a2202da262a396a8ae6a915670"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_lym_0050_s55_r101_A_P2-cos-sj-strong_106a276510.json",
+   "run_id": "balanced_softmax_lym_0050_s55_r101_A_P2-cos-sj-strong_106a276510",
+   "sha256": "6287ca7553419e8c4601c7936b6d7ad5ed4510a74b1cb9f972b7248e04454cbf"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_muc_0050_s11_r101_A_P2-cos-sj-strong_003eb9f950.json",
+   "run_id": "balanced_softmax_muc_0050_s11_r101_A_P2-cos-sj-strong_003eb9f950",
+   "sha256": "66fdc80280bbffebd918e8713e9c0f2022f110935b4db569a30a1f650b67275e"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_muc_0050_s22_r101_A_P2-cos-sj-strong_744a1f9c08.json",
+   "run_id": "balanced_softmax_muc_0050_s22_r101_A_P2-cos-sj-strong_744a1f9c08",
+   "sha256": "a2f9aa5608c19a9acd7250dff464efdb75e297c91933564a007d7c50c68ed545"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_muc_0050_s33_r101_A_P2-cos-sj-strong_51a0fec7b7.json",
+   "run_id": "balanced_softmax_muc_0050_s33_r101_A_P2-cos-sj-strong_51a0fec7b7",
+   "sha256": "240efcf7b2b95661e1b6246166dd5250ca065bfad5aaa750c3b7e71bf35b5edb"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_muc_0050_s44_r101_A_P2-cos-sj-strong_4248b143cb.json",
+   "run_id": "balanced_softmax_muc_0050_s44_r101_A_P2-cos-sj-strong_4248b143cb",
+   "sha256": "c1852f14092459e7f54497b6024a4579b84f21220ad21ffb1c0ec6854f62664d"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_muc_0050_s55_r101_A_P2-cos-sj-strong_0771922ea3.json",
+   "run_id": "balanced_softmax_muc_0050_s55_r101_A_P2-cos-sj-strong_0771922ea3",
+   "sha256": "52d79338f11990f641af7b4c198b11832a82ea9d24c51bb2ad3c31d75c250aa3"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_mus_0050_s11_r101_A_P2-cos-sj-strong_7642e6ee54.json",
+   "run_id": "balanced_softmax_mus_0050_s11_r101_A_P2-cos-sj-strong_7642e6ee54",
+   "sha256": "632ca05214e0d5d1e765f2d25ddf13ea4ae4a88b38f7564d67edde228c97ee35"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_mus_0050_s22_r101_A_P2-cos-sj-strong_3bbedef07b.json",
+   "run_id": "balanced_softmax_mus_0050_s22_r101_A_P2-cos-sj-strong_3bbedef07b",
+   "sha256": "791182df199947990cd0694bf1dd620e72c30e5ed9f2b146307477e791e343b2"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_mus_0050_s33_r101_A_P2-cos-sj-strong_2bd0adfb23.json",
+   "run_id": "balanced_softmax_mus_0050_s33_r101_A_P2-cos-sj-strong_2bd0adfb23",
+   "sha256": "99bb6b6f3bc4131f90286f1d11e9f25e1bc55decb711c15aa3f55c39e286d99a"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_mus_0050_s44_r101_A_P2-cos-sj-strong_807a50e309.json",
+   "run_id": "balanced_softmax_mus_0050_s44_r101_A_P2-cos-sj-strong_807a50e309",
+   "sha256": "e7bad8c611ac6dca4e528fa1bf011d5e7ea23661f8ab6b767c348dcd72bdbfdb"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_mus_0050_s55_r101_A_P2-cos-sj-strong_8597d18115.json",
+   "run_id": "balanced_softmax_mus_0050_s55_r101_A_P2-cos-sj-strong_8597d18115",
+   "sha256": "3b4e65cfbf27efd5948f4a7bed541131c2c76d1cf800b5b756f338389112a830"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_norm_0050_s11_r101_A_P2-cos-sj-strong_d27b733464.json",
+   "run_id": "balanced_softmax_norm_0050_s11_r101_A_P2-cos-sj-strong_d27b733464",
+   "sha256": "1f256a96ba2367fb985ca02fb51e75526e934fe6625846728d4154d54bd5640f"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_norm_0050_s22_r101_A_P2-cos-sj-strong_cdf53673ad.json",
+   "run_id": "balanced_softmax_norm_0050_s22_r101_A_P2-cos-sj-strong_cdf53673ad",
+   "sha256": "e2102c0e7363022ad3ef78b974fbe0895d8d167ae7393bd5b58dfd2188b7f362"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_norm_0050_s33_r101_A_P2-cos-sj-strong_3d091e22bc.json",
+   "run_id": "balanced_softmax_norm_0050_s33_r101_A_P2-cos-sj-strong_3d091e22bc",
+   "sha256": "b05d08fb545ac14ae4afb3e86094d1fbc1ad0f60704b6774b48e1ed5af8c4d3b"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_norm_0050_s44_r101_A_P2-cos-sj-strong_a7d5c18744.json",
+   "run_id": "balanced_softmax_norm_0050_s44_r101_A_P2-cos-sj-strong_a7d5c18744",
+   "sha256": "fd49a8489c55a07ab45671a16916e073b1215ef2aed870aa35a604972360ed29"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_norm_0050_s55_r101_A_P2-cos-sj-strong_5b9efbfb8f.json",
+   "run_id": "balanced_softmax_norm_0050_s55_r101_A_P2-cos-sj-strong_5b9efbfb8f",
+   "sha256": "2798bbd827a2fd2fde7153c1992c51fc7f6a915dbf39ec774d02fb0ee0d23221"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_str_0050_s11_r101_A_P2-cos-sj-strong_3e1cc417e4.json",
+   "run_id": "balanced_softmax_str_0050_s11_r101_A_P2-cos-sj-strong_3e1cc417e4",
+   "sha256": "941d6e89035f8ea0b8468d2f79708771e609650fc8bd9681182967f1f5494586"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_str_0050_s22_r101_A_P2-cos-sj-strong_72dfa7ba56.json",
+   "run_id": "balanced_softmax_str_0050_s22_r101_A_P2-cos-sj-strong_72dfa7ba56",
+   "sha256": "3ded11beaaa78f26a0851de762570c70b5d6d1f37a5e7d8b6c7f37dbbf609c64"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_str_0050_s33_r101_A_P2-cos-sj-strong_9b134cbb99.json",
+   "run_id": "balanced_softmax_str_0050_s33_r101_A_P2-cos-sj-strong_9b134cbb99",
+   "sha256": "fdea32ea3122496574a7e4f99e096ac38274f910651327e4b6f4b7c9a5fd2156"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_str_0050_s44_r101_A_P2-cos-sj-strong_7b2d5def0d.json",
+   "run_id": "balanced_softmax_str_0050_s44_r101_A_P2-cos-sj-strong_7b2d5def0d",
+   "sha256": "89ac21849485944e81e41754a50c14a871f8142dfbf31c3a0bc780e83156005c"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_str_0050_s55_r101_A_P2-cos-sj-strong_2263221093.json",
+   "run_id": "balanced_softmax_str_0050_s55_r101_A_P2-cos-sj-strong_2263221093",
+   "sha256": "41f009c24eb0f914136221d43c0718390fd39ccec1dad4cd9696a628d35da28c"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_tum_0050_s11_r101_A_P2-cos-sj-strong_2b62c483e8.json",
+   "run_id": "balanced_softmax_tum_0050_s11_r101_A_P2-cos-sj-strong_2b62c483e8",
+   "sha256": "8f7256389c2f2f895a0db98272c09d36232ae67c009efeb4dd0f75e08de5e7f4"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_tum_0050_s22_r101_A_P2-cos-sj-strong_10eb9c2a0b.json",
+   "run_id": "balanced_softmax_tum_0050_s22_r101_A_P2-cos-sj-strong_10eb9c2a0b",
+   "sha256": "30a1b5bf5654056aa815266cfb2800e0d11599f00942486a111c5c615e8086a5"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_tum_0050_s33_r101_A_P2-cos-sj-strong_7298de4ab1.json",
+   "run_id": "balanced_softmax_tum_0050_s33_r101_A_P2-cos-sj-strong_7298de4ab1",
+   "sha256": "3ae975026872318ec1b094fca77b90b678e1b15a9d3e2b871712b1412fb1f6b9"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_tum_0050_s44_r101_A_P2-cos-sj-strong_648af99bd1.json",
+   "run_id": "balanced_softmax_tum_0050_s44_r101_A_P2-cos-sj-strong_648af99bd1",
+   "sha256": "a4e45a4c28fc3497f7f4df03e899dea535e1e6ba7c05511bd1ba4149f1abcecb"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/balanced_softmax_P2-cos-sj-strong/balanced_softmax_tum_0050_s55_r101_A_P2-cos-sj-strong_c3e05681b8.json",
+   "run_id": "balanced_softmax_tum_0050_s55_r101_A_P2-cos-sj-strong_c3e05681b8",
+   "sha256": "1457e5abba89856eaf45471446e3c07048e0a38a5e4f24a6c402f7bb86bba90e"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_adi_0050_s11_r101_A_P2-cos_0f54f39a2e.json",
+   "run_id": "ce_adi_0050_s11_r101_A_P2-cos_0f54f39a2e",
+   "sha256": "1f227fb9d4751f46f28e140d0daebea0a2dbd7b57c975c3c52a163a079ec84a7"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_adi_0050_s22_r101_A_P2-cos_b7aed81edf.json",
+   "run_id": "ce_adi_0050_s22_r101_A_P2-cos_b7aed81edf",
+   "sha256": "1f5ed4d9005a8b97ee73143b043fbec7233193925e8c12f139a4eddb95d8f7cc"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_adi_0050_s33_r101_A_P2-cos_5887be2dde.json",
+   "run_id": "ce_adi_0050_s33_r101_A_P2-cos_5887be2dde",
+   "sha256": "6ba6348ae652013e7125d9a21a62fe50e085b7fcd79653e39c224cda8a3ab4ad"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_back_0050_s11_r101_A_P2-cos_ac31dc3965.json",
+   "run_id": "ce_back_0050_s11_r101_A_P2-cos_ac31dc3965",
+   "sha256": "c80b2e6e7bef5cbe2e7c0ed0d6a4cbdaca820fb9c0d7ba465d80a9bd1a08e2e3"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_back_0050_s22_r101_A_P2-cos_2f3e35309e.json",
+   "run_id": "ce_back_0050_s22_r101_A_P2-cos_2f3e35309e",
+   "sha256": "4e04f2c04062bb0ebc4b66d862447c1ba35dd333b1c047e354cbb5c069176c18"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_back_0050_s33_r101_A_P2-cos_f510833b11.json",
+   "run_id": "ce_back_0050_s33_r101_A_P2-cos_f510833b11",
+   "sha256": "9bcdfbb708bc353bc79be82147835cab2ece03769202fbe0fa126b8312b3198e"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_deb_0050_s11_r101_A_P2-cos_4ae9950dae.json",
+   "run_id": "ce_deb_0050_s11_r101_A_P2-cos_4ae9950dae",
+   "sha256": "181b9f4a42e8e73c659128d29d6e7f77d6b4689b7b5488f758a3711704c8a747"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_deb_0050_s22_r101_A_P2-cos_716b39b2ae.json",
+   "run_id": "ce_deb_0050_s22_r101_A_P2-cos_716b39b2ae",
+   "sha256": "f2e0f83ca281ce4261bd1df8390d74e38f033701d70a9be4ae8d9e7972dc6278"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_deb_0050_s33_r101_A_P2-cos_9876ae110b.json",
+   "run_id": "ce_deb_0050_s33_r101_A_P2-cos_9876ae110b",
+   "sha256": "a5ed4584267541f287c13e52f1b36af9bf087186160c3c0f74af0ed6a39f616a"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_lym_0050_s11_r101_A_P2-cos_f23515f04c.json",
+   "run_id": "ce_lym_0050_s11_r101_A_P2-cos_f23515f04c",
+   "sha256": "1fe89d5591870029a867c708fa3e688099e21fff1f7f308e946e597398f9421e"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_lym_0050_s22_r101_A_P2-cos_cfd696f2d8.json",
+   "run_id": "ce_lym_0050_s22_r101_A_P2-cos_cfd696f2d8",
+   "sha256": "1d408e0fecbdbd986f3f5bc41a5dc0522acafddaf32b0dba3a1a0dc8d1f7c6fa"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_lym_0050_s33_r101_A_P2-cos_988f31b6af.json",
+   "run_id": "ce_lym_0050_s33_r101_A_P2-cos_988f31b6af",
+   "sha256": "9aad351050cfd6ea93d273b1bfca0a8c93c32bd3463d295d990a4dd9191b9987"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_muc_0050_s11_r101_A_P2-cos_dfc53a0544.json",
+   "run_id": "ce_muc_0050_s11_r101_A_P2-cos_dfc53a0544",
+   "sha256": "9e6eeff232cb3dd7af084bf4649a76bfc034056140d21d1e865621d9d019b00d"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_muc_0050_s22_r101_A_P2-cos_d65c69896c.json",
+   "run_id": "ce_muc_0050_s22_r101_A_P2-cos_d65c69896c",
+   "sha256": "69808887210fad4ae46ca75e67f735329d19deb0967afe8a3e89f874141b0e69"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_muc_0050_s33_r101_A_P2-cos_176417fccb.json",
+   "run_id": "ce_muc_0050_s33_r101_A_P2-cos_176417fccb",
+   "sha256": "05c5e12f4625fbbec86ed5317f6aaef5ee5ce474f3db5af19e9b1483b5d56bbd"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_mus_0050_s11_r101_A_P2-cos_a1d69a81b2.json",
+   "run_id": "ce_mus_0050_s11_r101_A_P2-cos_a1d69a81b2",
+   "sha256": "a2967343a921ca231d0727a0eed19154a6551bd3d86934fde24fbb664640f31c"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_mus_0050_s22_r101_A_P2-cos_7ea1e07838.json",
+   "run_id": "ce_mus_0050_s22_r101_A_P2-cos_7ea1e07838",
+   "sha256": "4850a62c887d29401f7a60f22c974a1b7e69c2b54a555045e66a89d6758f1b4f"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_mus_0050_s33_r101_A_P2-cos_64dd162b62.json",
+   "run_id": "ce_mus_0050_s33_r101_A_P2-cos_64dd162b62",
+   "sha256": "641592843e0522c35ea2e3bab6a4aef26f044de0fb5fc0b8abe7d9edbd3b47d2"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_norm_0050_s11_r101_A_P2-cos_7b18c57c89.json",
+   "run_id": "ce_norm_0050_s11_r101_A_P2-cos_7b18c57c89",
+   "sha256": "114a6999ee82295655a53c6be2db09523a3789abf2ecc9b5fb9a34916a5bcc24"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_norm_0050_s22_r101_A_P2-cos_a11f4a24a8.json",
+   "run_id": "ce_norm_0050_s22_r101_A_P2-cos_a11f4a24a8",
+   "sha256": "018ec18054b2147700b0c0ec600d8816f0930fe8a60f12f8686b34dfc7749b5a"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_norm_0050_s33_r101_A_P2-cos_80ec277dfc.json",
+   "run_id": "ce_norm_0050_s33_r101_A_P2-cos_80ec277dfc",
+   "sha256": "cca8a28eace2339cca81aa16c7f599070b2d498a369053466e4b2d2584eab9e3"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_str_0050_s11_r101_A_P2-cos_9d9ef4d2ef.json",
+   "run_id": "ce_str_0050_s11_r101_A_P2-cos_9d9ef4d2ef",
+   "sha256": "8ec12ebb4e9b4130421243e621fabd9fbb496dd321ea367c95f9621202fb30fe"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_str_0050_s22_r101_A_P2-cos_2d801ae144.json",
+   "run_id": "ce_str_0050_s22_r101_A_P2-cos_2d801ae144",
+   "sha256": "7592f88028ee32c095ed29eb129c531cdbbc9820716a4f0b7ab7cc9d36e7af20"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_str_0050_s33_r101_A_P2-cos_e6629fcc1a.json",
+   "run_id": "ce_str_0050_s33_r101_A_P2-cos_e6629fcc1a",
+   "sha256": "2754b747a04448716ec0e29bb8e5edb9888eaef0c66e7b982e09241966cd2be7"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_tum_0050_s11_r101_A_P2-cos_0eca855281.json",
+   "run_id": "ce_tum_0050_s11_r101_A_P2-cos_0eca855281",
+   "sha256": "d184b69a54eed7b59be0edce6297b1b401059029a0deec7a1f68a39d3897c623"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_tum_0050_s22_r101_A_P2-cos_2334f43759.json",
+   "run_id": "ce_tum_0050_s22_r101_A_P2-cos_2334f43759",
+   "sha256": "d46c97e716c0249c4543fd23e0272992dd7cdfe277256a5366e330daaca1ade9"
+  },
+  {
+   "file": "reports/hyeona/rare_rotation/ce_P2-cos/ce_tum_0050_s33_r101_A_P2-cos_44bdaa6360.json",
+   "run_id": "ce_tum_0050_s33_r101_A_P2-cos_44bdaa6360",
+   "sha256": "f4ecca80865637952db3f84dd45c72790e9d55e8d119b5b5141ac4005ce967fd"
+  }
+ ]
+}
