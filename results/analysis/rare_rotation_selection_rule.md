@@ -29,3 +29,12 @@ CE(기준 세트: 현아 CE), CE+DRW, LDAM-DRW, LDAM-DRW + stain, Balanced Softm
 
 ## 참고: 지금까지 본 3시드 결과 (탐색용, 이 규칙을 정하기 전)
 ext_val에서 Balanced Softmax + stain의 9클래스 평균 희소 recall은 Balanced Softmax보다 +0.56%p로 차이가 유의하지 않았고(p=0.48), 희소 외 F1은 +1.00%p였다. 원래 val(`val_select`)에서는 방향이 반대였다(희소 recall −0.41%p, p=0.21). 기준 3(동점 처리)이 적용되는 상황이며, 2단계에서 시드를 늘린 뒤 다시 판단한다.
+
+## 2단계 결과와 선택 (잠금, 2026-11-12)
+규칙 확정(main 4dd39be) 뒤 시드 44·55를 포함해 계산했다. 자세한 수치와 입력 파일 해시는 `reports/bomin/rare_rotation/final_selection_lock.json`.
+
+- 희소 recall(5시드 평균): Balanced Softmax + stain 89.6% / Balanced Softmax 89.0%
+- 기준 2: 둘 다 희소 외 F1이 CE(91.0%)보다 높아 통과
+- 기준 3: 희소 recall 차이 +0.59%p, p=0.458(45쌍)로 유의하지 않음 → 희소 외 F1이 높은 쪽(93.0% vs 91.9%)
+- **최종 방법: Balanced Softmax + HED stain jitter (`balanced_softmax`, `P2-cos-sj-strong`)**
+- 이 시점까지 ext_test와 공식 test 전체는 어느 방법에 대해서도 열지 않았다.
