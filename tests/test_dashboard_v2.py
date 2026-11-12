@@ -70,6 +70,16 @@ class Dashboard(unittest.TestCase):
         html = open(site, encoding="utf-8").read()
         self.assertIn("CC BY 4.0", html)
 
+    def test_reference_photos_are_ext_val_thumbnails_only(self):
+        """클래스별 기준 사진(rref)은 번호·클래스·썸네일 data URI만 담는다."""
+        _, site, runs = self.build(os.path.join(F.ROOT, "results"))
+        d = json.load(open(runs, encoding="utf-8"))
+        self.assertEqual(len(d["rref"]), 27)
+        for r in d["rref"]:
+            self.assertEqual(set(r), {"cls", "k", "si", "img"})
+            self.assertTrue(r["img"].startswith("data:image/jpeg;base64,"))
+            self.assertLess(len(r["img"]), 40000)
+
     def test_mixed_build_and_viz_names(self):
         res = os.path.join(self.tmp, "results")
         F.copy_legacy_results(res)  # 저장소의 legacy 결과만 (실제 v2 run은 빼고)
