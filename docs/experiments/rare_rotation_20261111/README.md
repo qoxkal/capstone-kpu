@@ -104,7 +104,8 @@ Balanced Softmax 대비 LDAM-DRW 비교는 희소 recall 차이가 +2.65%p(BS가
 
 ## 7. 다음 할 일
 
-1. WCE·CB job이 끝나면 평가 JSON만 `reports/hyeona/rare_rotation/`에 올린다.
-2. Balanced Softmax + 색 증강 27 run(`protocol_p2_cos_sj_strong.json`)을 3그룹으로 나눠 제출한다. 끝나면 같은 방식으로 올린다.
-3. 보민의 LDAM-DRW + 색 증강 결과가 올라오면 대시보드 줄이 자동으로 채워진다.
-4. 후보 2개가 정해지면 5시드로 늘리고, 독립 평가 자료의 사용 기준을 정한 뒤 최종 평가한다.
+1. 선택 규칙(`results/analysis/rare_rotation_selection_rule.md`)은 초안이다. 팀이 확정하면 맨 위 줄을 "확정 (날짜, 확인한 사람)"으로 바꾼다.
+2. 보민의 Balanced Softmax 시드 44·55가 올라오면, 현아의 BS + 색 증강 시드 44·55(올라와 있음)와 함께 후보 2개를 5시드(45쌍)로 비교한다(선택 규칙 2단계).
+3. 2단계 결과로 최종 1개를 정한 뒤, 독립 평가 자료(`ext_test`) 사용 기준을 정하고 한 번만 평가한다.
+4. BS + 색 증강과 시드 44·55의 학습 기록(`run.json`)을 `results/`에 올린다.
+5. 혼동행렬(`reports/*/confusion/`)과 클래스별 평가 장수는 대시보드 ⑤ "오분류 방향"에서 본다. ext_val 기준이라 해석에만 쓴다.
