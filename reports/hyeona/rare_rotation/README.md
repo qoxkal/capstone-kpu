@@ -11,7 +11,7 @@
 | `cb_P2-cos/` | Class-Balanced 27개 평가 JSON (job 218987~218989) |
 | `summary_{ext_val,val_select,val_select_cs}.csv` | 위 다섯 폴더와 `reports/bomin/rare_rotation/{ldam_drw_P2-cos,ldam_drw_P2-cos-sj-strong,ce_drw_P2-cos}/`를 `summarize.py`로 요약한 표 (평가별, 방법별 9클래스 recall·평균) |
 
-학습 기록은 `results/hyeona/{balanced_softmax,ce,wce,cb}/`(P2-cos, `*_0050_*`)에 있다. WCE·CB는 TUM 외 8개 클래스 × 3시드(각 24개)이고, TUM은 예전에 학습한 기록을 그대로 썼다. BS + 색 증강(sj_strong)과 시드 44·55의 학습 기록은 아직 올리지 않았다.
+학습 기록은 `results/hyeona/{balanced_softmax,ce,wce,cb}/`(P2-cos, `*_0050_*`)에 있다. WCE·CB는 TUM 외 8개 클래스 × 3시드(각 24개)이고, TUM은 예전에 학습한 기록을 그대로 썼다. BS + 색 증강(sj_strong)은 9클래스 × 시드 5개(11·22·33·44·55) 45개가 `results/hyeona/balanced_softmax/`(`*_P2-cos-sj-strong_*`)에 있다.
 모두 마지막 체크포인트(update 4200)이며 평가는 원래 val, 색 변화 val, 추가 val(`ext_val`)이다. 최종 test가 아니다.
 점수 파일(`logits/*.npz`)과 체크포인트는 서버에만 있고 올리지 않았다.
 이 조건에서 `tum_*` 열은 TUM 클래스 값이며 희소 클래스 성능이 아니다.
