@@ -107,5 +107,5 @@ Balanced Softmax 대비 LDAM-DRW 비교는 희소 recall 차이가 +2.65%p(BS가
 1. 선택 규칙(`results/analysis/rare_rotation_selection_rule.md`)은 초안이다. 팀이 확정하면 맨 위 줄을 "확정 (날짜, 확인한 사람)"으로 바꾼다.
 2. 보민의 Balanced Softmax 시드 44·55가 올라오면, 현아의 BS + 색 증강 시드 44·55(올라와 있음)와 함께 후보 2개를 5시드(45쌍)로 비교한다(선택 규칙 2단계).
 3. 2단계 결과로 최종 1개를 정한 뒤, 독립 평가 자료(`ext_test`) 사용 기준을 정하고 한 번만 평가한다.
-4. BS + 색 증강과 시드 44·55의 학습 기록(`run.json`)을 `results/`에 올린다.
+4. (완료) BS + 색 증강 시드 11~55 학습 기록 45개를 `results/hyeona/balanced_softmax/`에 올렸다. 보민의 BS 시드 44·55는 보민 계정에서 올린다.
 5. 혼동행렬(`reports/*/confusion/`)과 클래스별 평가 장수는 대시보드 ⑤ "오분류 방향"에서 본다. ext_val 기준이라 해석에만 쓴다.
