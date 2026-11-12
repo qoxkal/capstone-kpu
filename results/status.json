@@ -4,7 +4,7 @@
     "role": "손실 함수 (CE, Weighted CE, CB, Balanced Softmax) · v2 데이터 환경",
     "updated": "2026-11-12",
     "done": [
-      "[희소 클래스 돌리기] Balanced Softmax·CE 기준선 9개 클래스 × 시드 3개(각 27 run) 학습·평가 완료. 추가 val 희소 recall 9개 평균 CE 80.8, LDAM-DRW 86.4, Balanced Softmax 89.1 (탐색용, 최종 test 아님). reports/hyeona/rare_rotation 참고",
+      "[희소 클래스 돌리기] 9개 클래스 × 시드 3개로 CE·WCE·CB·Balanced Softmax·BS+색 증강(sj_strong) 학습·평가 완료(각 27 run), BS+색 증강은 시드 44·55도 완료. 추가 val(탐색용, 최종 test 아님) 희소 recall 9개 평균: CE 80.8, CB 83.9, CE+DRW 84.2, WCE 85.4, LDAM-DRW 86.4, BS 89.1, BS+색 증강 89.6. 혼동행렬·클래스별 평가 장수도 정리. reports/hyeona/rare_rotation, reports/hyeona/confusion 참고",
       "[v2] Balanced Softmax(`balanced_softmax`)를 v2 공통 학습에 추가 (PR #27, 팀원 리뷰 요청 필요). GPU smoke 140 update 통과",
       "[cosine] WCE·CB × base/light/strong × 5시드: 학습 30개 및 검증 3종 평가 완료. 원래 val 성적과 run.json 대조 완료. reports/hyeona/stain_jitter_20261107 참고 (최종 test 아님)",
       "[v2] WCE·CB 본 학습 10개 완료 (TUM 50장, 부분집합 r101, 시드 11~55). 학습만 끝난 기록이고 test는 열지 않음 (PR #12)",
@@ -16,7 +16,8 @@
     ],
     "running": [],
     "next": [
-      "팀과 최종 선택 규칙·평가 자료 사용 기준 정리 (τ, head, 시드 5개 확대, WCE·CB 포함 여부)",
+      "선택 규칙 확정(팀)과 후보 2개(BS, BS+색 증강) 5시드 비교: 보민의 BS 시드 44·55 결과를 기다리는 중",
+      "BS+색 증강과 시드 44·55의 학습 기록(run.json) 업로드",
       "공통 환경 재현용 결과·설정 전달 및 보고서 정리"
     ]
   },
