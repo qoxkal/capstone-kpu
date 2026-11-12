@@ -57,6 +57,19 @@ class Dashboard(unittest.TestCase):
             self.assertEqual(len(r["v"]), 9)
             self.assertAlmostEqual(sum(r["v"]), 100.0, delta=0.5)
 
+    def test_example_photos_are_ext_val_thumbnails_only(self):
+        """헷갈린 사진(rex)은 jpg 썸네일 data URI와 번호·숫자만 담고, 경로·해시는 담지 않는다."""
+        _, site, runs = self.build(os.path.join(F.ROOT, "results"))
+        d = json.load(open(runs, encoding="utf-8"))
+        self.assertGreater(len(d["rex"]), 0)
+        for r in d["rex"]:
+            self.assertEqual(set(r), {"method", "protocol", "true", "pred", "k", "si", "sw", "ns", "nc", "img"})
+            self.assertTrue(r["img"].startswith("data:image/jpeg;base64,"))
+            self.assertLess(len(r["img"]), 40000)           # 112px 썸네일 하나는 수십 KB를 넘지 않는다
+            self.assertEqual(r["sw"], r["ns"])             # 시드 모두가 틀린 사진만
+        html = open(site, encoding="utf-8").read()
+        self.assertIn("CC BY 4.0", html)
+
     def test_mixed_build_and_viz_names(self):
         res = os.path.join(self.tmp, "results")
         F.copy_legacy_results(res)  # 저장소의 legacy 결과만 (실제 v2 run은 빼고)
