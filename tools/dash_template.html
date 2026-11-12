@@ -648,17 +648,22 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
 
   /* ---------- 희소 클래스 돌리기: 클래스 하나만 50장으로 줄이고(나머지 1000장) 그 클래스 recall을 본다 ---------- */
   var ROT = D.rotation || [];
+  ROT.forEach(function(r){ r.key=r.method+(r.protocol&&r.protocol!=='P2-cos'?'|'+r.protocol:''); });  /* 같은 손실이라도 프로토콜(색 증강)이 다르면 다른 줄 */
   var ROT_LABEL = {ce:'CE', balanced_softmax:'Balanced Softmax', ldam_drw:'LDAM-DRW', wce:'Weighted CE', cb:'CB', ce_drw:'CE+DRW', arce:'ARCE'};
-  var ROT_ORDER = ['ce','wce','cb','ldam_drw','balanced_softmax'];
+  var ROT_SJ = {'P2-cos-sj-strong':' + 색 증강(strong)','P2-cos-sj-light':' + 색 증강(light)'};
+  var ROT_ORDER = ['ce','wce','cb','ce_drw','ldam_drw','balanced_softmax'];
+  var ROT_PLANNED = ['wce','cb','ce_drw','ldam_drw|P2-cos-sj-strong','balanced_softmax|P2-cos-sj-strong']; /* 아직 결과가 없는 줄을 미리 보여 준다. 결과가 reports에 올라오면 자동으로 채워진다 */
   var ROT_CLS = ['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
-  var ROT_SPLIT = {ext_val:'ext_val (공식 test 절반, 탐색용)', val_select:'val_select', val_select_cs:'val_select_cs (색 변형)'};
-  function rotLabel(m){ return ROT_LABEL[m]||m; }
-  function rotMethods(){ return uniq(ROT.map(function(r){return r.method;})).sort(function(a,b){ var x=ROT_ORDER.indexOf(a), y=ROT_ORDER.indexOf(b); return (x<0?99:x)-(y<0?99:y); }); }
+  var ROT_SPLIT = {ext_val:'ext_val (공식 test 절반, 탐색용)', val_select:'val_select', val_select_cs:'val_select_cs (색 변형 · 참고용, 결론에 안 씀)'};
+  function rotLabel(k){ var a=k.split('|'); return (ROT_LABEL[a[0]]||a[0])+(a[1]?(ROT_SJ[a[1]]||' ('+a[1]+')'):''); }
+  function rotPresent(){ return uniq(ROT.map(function(r){return r.key;})); }
+  function rotMethods(){ var all=rotPresent(); ROT_PLANNED.forEach(function(k){ if(all.indexOf(k)<0) all.push(k); });
+    return all.sort(function(a,b){ function o(k){ var x=ROT_ORDER.indexOf(k.split('|')[0]); return (x<0?99:x)*10+(k.indexOf('|')>0?1:0); } return o(a)-o(b); }); }
   function rotVal(r,sp,k){ k=k||'rare_recall'; var v=r[sp]; return v && typeof v[k]==='number' ? v[k] : null; }
-  function rotCell(m,c,sp,k){ var v=ROT.filter(function(r){return r.method===m && r.cls===c && rotVal(r,sp,k)!==null;}).map(function(r){return rotVal(r,sp,k);}); return v.length?{m:mean(v),n:v.length}:null; }
+  function rotCell(m,c,sp,k){ var v=ROT.filter(function(r){return r.key===m && r.cls===c && rotVal(r,sp,k)!==null;}).map(function(r){return rotVal(r,sp,k);}); return v.length?{m:mean(v),n:v.length,mn:Math.min.apply(null,v),mx:Math.max.apply(null,v)}:null; }
   function rotPairs(m,sp,k){ /* 같은 (클래스, 시드)끼리 CE와 짝지은 차이(%p) */
-    var base={}; ROT.filter(function(r){return r.method==='ce' && rotVal(r,sp,k)!==null;}).forEach(function(r){ base[r.cls+'|'+r.seed]=rotVal(r,sp,k); });
-    var out=[]; ROT.filter(function(r){return r.method===m && rotVal(r,sp,k)!==null;}).forEach(function(r){ var b=base[r.cls+'|'+r.seed]; if(b!==undefined) out.push({cls:r.cls,seed:r.seed,d:(rotVal(r,sp,k)-b)*100}); });
+    var base={}; ROT.filter(function(r){return r.key==='ce' && rotVal(r,sp,k)!==null;}).forEach(function(r){ base[r.cls+'|'+r.seed]=rotVal(r,sp,k); });
+    var out=[]; ROT.filter(function(r){return r.key===m && rotVal(r,sp,k)!==null;}).forEach(function(r){ var b=base[r.cls+'|'+r.seed]; if(b!==undefined) out.push({cls:r.cls,seed:r.seed,d:(rotVal(r,sp,k)-b)*100}); });
     return out;
   }
 
@@ -691,27 +696,32 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   }
   function renderRotation(){
     if(!ROT.length) return '<h2>희소 클래스 돌리기</h2><p class="empty">아직 결과가 없다. reports/&lt;작성자&gt;/rare_rotation/ 에 평가 JSON이 있어야 한다.</p>';
-    var sp=state.rot.split, ms=rotMethods(), hasCE=ms.indexOf('ce')>=0;
+    var sp=state.rot.split, ms=rotMethods(), hasCE=ms.indexOf('ce')>=0, present=rotPresent();
     var cells={}, lo=1, hi=0;
     ms.forEach(function(m){ ROT_CLS.forEach(function(c){ var x=rotCell(m,c,sp); cells[m+'|'+c]=x; if(x){ lo=Math.min(lo,x.m); hi=Math.max(hi,x.m); } }); });
     lo=Math.floor(lo*20)/20;
     var meanOf={}; ms.forEach(function(m){ var a=ROT_CLS.map(function(c){return cells[m+'|'+c];}).filter(Boolean).map(function(x){return x.m;}); meanOf[m]=a.length?{m:mean(a),k:a.length}:null; });
-    var best=ms.slice().sort(function(a,b){ return (meanOf[b]?meanOf[b].m:-1)-(meanOf[a]?meanOf[a].m:-1); })[0];
-    var tiles='<div class="tiles">'+ms.map(function(m){
+    var best=ms.filter(function(m){return present.indexOf(m)>=0;}).sort(function(a,b){ return (meanOf[b]?meanOf[b].m:-1)-(meanOf[a]?meanOf[a].m:-1); })[0];
+    var tiles='<div class="tiles">'+ms.filter(function(m){return present.indexOf(m)>=0;}).map(function(m){
       var x=meanOf[m]; return '<div class="tile'+(m===best?' pos':'')+'"><span class="k">'+esc(rotLabel(m))+'</span><span class="v">'+(x?pct(x.m,1):'–')+'<span style="font-size:16px">%</span></span><span class="s">희소 클래스 평균 recall · 클래스 '+(x?x.k:0)+'/9</span></div>';
     }).join('')+'</div>';
     var head='<thead><tr><th></th>'+ROT_CLS.map(function(c){return '<th>'+c+'</th>';}).join('')+'<th>평균</th></tr></thead>';
     var rows=ms.map(function(m){
-      return '<tr><th scope="row">'+esc(rotLabel(m))+'</th>'+ROT_CLS.map(function(c){
+      return '<tr><th scope="row">'+esc(rotLabel(m))+(present.indexOf(m)<0?' <span class="muted" style="font-weight:400;font-size:11.5px">결과 대기</span>':'')+'</th>'+ROT_CLS.map(function(c){
         var x=cells[m+'|'+c]; if(!x) return '<td class="hc muted">–</td>';
+        var cx=cells['ce|'+c], mk=(x.mx-x.mn>=0.15?' ⚑':'')+((m!=='ce' && cx && x.m<cx.m)?' ▼':'');
         var best_c=ms.every(function(o){ var y=cells[o+'|'+c]; return !y || y.m<=x.m+1e-12; });
         var a=Math.max(0,Math.min(1,(x.m-lo)/Math.max(1e-6,1-lo)));
         var bg='color-mix(in srgb, var(--seq) '+Math.round(8+a*74)+'%, var(--solid))';
-        return '<td class="hc'+(best_c?' best':'')+'" style="background:'+bg+';color:'+(a>.62?'#fff':'var(--fg)')+'" data-tip="'+esc(rotLabel(m)+' · '+c+' 50장 · 시드 '+x.n+'개 평균 '+pct(x.m,2)+'%')+'">'+pct(x.m,1)+'</td>';
+        return '<td class="hc'+(best_c?' best':'')+'" style="background:'+bg+';color:'+(a>.62?'#fff':'var(--fg)')+'" data-tip="'+esc(rotLabel(m)+' · '+c+' 50장 · 시드 '+x.n+'개 평균 '+pct(x.m,2)+'% (시드별 '+pct(x.mn,1)+' ~ '+pct(x.mx,1)+')')+'">'+pct(x.m,1)+(mk?'<sup>'+mk.trim()+'</sup>':'')+'</td>';
       }).join('')+'<td class="hc" style="background:var(--soft);font-weight:600">'+(meanOf[m]?pct(meanOf[m].m,1):'–')+'</td></tr>';
     }).join('');
     var heat='<div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+rows+'</tbody></table></div><div class="tip"></div></div>';
     var ctl='<div class="controls"><label>평가 자료 <select id="rotSplit">'+Object.keys(ROT_SPLIT).map(function(k){return '<option value="'+k+'"'+(k===sp?' selected':'')+'>'+esc(ROT_SPLIT[k])+'</option>';}).join('')+'</select></label></div>';
+    var exc=[]; ms.forEach(function(m){ ROT_CLS.forEach(function(c){ var x=cells[m+'|'+c], cx=cells['ce|'+c]; if(!x) return;
+      if(m!=='ce' && cx && x.m<cx.m) exc.push('▼ '+c+' · '+rotLabel(m)+': 평균이 CE보다 낮다 ('+pct(cx.m,1)+' → '+pct(x.m,1)+', 시드별 '+pct(x.mn,1)+' ~ '+pct(x.mx,1)+')');
+      if(x.mx-x.mn>=0.15) exc.push('⚑ '+c+' · '+rotLabel(m)+': 시드 사이 차이가 크다 (시드별 '+pct(x.mn,1)+' ~ '+pct(x.mx,1)+')'); }); });
+    var excBox='<details style="margin-top:12px"><summary>예외로 표시된 칸 '+exc.length+'개</summary><p class="muted">▼ 평균이 CE보다 낮은 칸, ⚑ 시드 3개 사이 차이가 15%p 이상인 칸이다(기준을 정한 뒤 계산한 값이고 결과를 보고 고른 것이 아니다). 평가 자료를 바꾸면 달라진다.</p><ul class="muted" style="margin:6px 0 0;padding-left:20px">'+(exc.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')||'<li>없음</li>')+'</ul></details>';
     var diff='';
     if(hasCE){
       diff='<h2 style="margin-top:26px">CE 대비 차이</h2><p class="muted">같은 클래스·같은 시드끼리 뺀 값이다(단위 %p). 막대는 시드 평균, 검은 점은 시드 하나씩이다. 오른쪽으로 갈수록 CE보다 좋다.</p>'+rotDiffs(ms,sp,'rare_recall','줄인 클래스 recall')+
@@ -721,9 +731,9 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<p class="muted" style="margin-top:14px">CE와 같은 클래스·시드끼리 뺀 값이다(%p). 왼쪽(빨강)이면 CE보다 나머지 클래스가 더 떨어진 것이다.</p>'+rotDiffs(ms,sp,'non_rare_macro_f1','나머지 8개 macro-F1');
     } else diff='<p class="muted">CE 결과가 없어 차이를 계산하지 않았다.</p>';
     var cmp='<h2 style="margin-top:30px">평가 자료 3종 비교</h2><p class="muted">같은 모델을 세 자료로 평가한 희소 클래스 평균 recall(%)이다. 자료마다 순위가 같은지 본다. ext_val은 탐색용이다.</p>'+
-      '<div class="tablewrap"><table><thead><tr><th>방법</th>'+Object.keys(ROT_SPLIT).map(function(k){return '<th class="r">'+k+'</th>';}).join('')+'</tr></thead><tbody>'+
+      '<div class="tablewrap"><table><thead><tr><th>방법</th>'+Object.keys(ROT_SPLIT).map(function(k){return '<th class="r">'+k+(k==='val_select_cs'?' <span class="muted">(참고용)</span>':'')+'</th>';}).join('')+'</tr></thead><tbody>'+
       ms.map(function(m){ return '<tr><td>'+esc(rotLabel(m))+'</td>'+Object.keys(ROT_SPLIT).map(function(k){ var a=ROT_CLS.map(function(c){return rotCell(m,c,k);}).filter(Boolean).map(function(x){return x.m;}); return '<td class="r num">'+(a.length===9?pct(mean(a),1):'–')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
-    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 P2-cos, 마지막 체크포인트(4200 update).</p>'+tiles+ctl+heat+diff+cmp;
+    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 P2-cos, 마지막 체크포인트(4200 update).</p>'+tiles+ctl+heat+excBox+diff+cmp;
   }
 
 
@@ -773,12 +783,13 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
 
 
   /* ---------- 홈: 흐름 6단계를 타일 하나씩. 숫자는 모두 위에서 읽어 온 데이터에서 계산한다 ---------- */
-  var OPEN_DECISIONS=['BS의 τ(logit 보정 강도)','분류층(선형 / cosine)','시드 5개로 확장할지','WCE·CB를 최종 비교에 넣을지']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
+  var OPEN_DECISIONS=['최종 후보 2개 고르기 (WCE·CB·색 증강 결과가 나온 뒤)'];
+  var DONE_DECISIONS=['BS의 τ=1 고정','분류층은 cosine head로 고정','CE 기준 묶음은 현아 것 (보민 27개는 audit 기록)','WCE·CB도 비교표에 넣는다 (시드 3개)','시드 5개는 최종 후보 2개만']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
   function renderHome(){
     var v2n=V2.runs.length, v2st={}; V2.runs.forEach(function(r){ v2st[r.status]=(v2st[r.status]||0)+1; }), v2bad=V2.runs.filter(function(r){return /^invalid|^failed/.test(r.status);}).length;
     var protos=uniq(V2.runs.map(function(r){return r.protocol_id;})).filter(Boolean);
     var base=[dropMean('wce','P2-cos'),dropMean('cb','P2-cos')].filter(function(x){return x!==null;}), strong=[dropMean('wce','P2-cos-sj-strong'),dropMean('cb','P2-cos-sj-strong')].filter(function(x){return x!==null;});
-    var ms=ROT.length?rotMethods():[], mc=function(m){ var a=ROT_CLS.map(function(c){return rotCell(m,c,'ext_val');}).filter(Boolean).map(function(x){return x.m;}); return a.length===9?mean(a):null; };
+    var ms=ROT.length?rotPresent():[], mc=function(m){ var a=ROT_CLS.map(function(c){return rotCell(m,c,'ext_val');}).filter(Boolean).map(function(x){return x.m;}); return a.length===9?mean(a):null; };
     var ce=mc('ce'), bs=mc('balanced_softmax'), missing=['wce','cb'].filter(function(m){return ms.indexOf(m)<0;});
     var T=[
       {n:'①',t:'이전 실험 (legacy)',st:'완료',cls:'ok',big:RUNS.length,unit:' run',sub:'TUM '+(uniq(RUNS.map(function(r){return r.tum_n;})).filter(function(n){return n<1000;}).sort(asc).join('·')||'–')+'장 · 방법 '+uniq(RUNS.map(function(r){return fam(r.method);})).length+'종',go:'summary'},
@@ -786,7 +797,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       {n:'③',t:'cosine head',st:LOSS.length?'분석 있음':'준비 중',cls:LOSS.length?'ok':'soon',big:LOSS.length?lossRows('new','cos_ce').length:'–',unit:LOSS.length?'시드':'',sub:LOSS.length?'선형 CE vs cosine CE 짝 비교 (철민 신규 묶음, val)':'선형 vs cosine 짝 비교 화면을 만들 예정',go:LOSS.length?'cos':null},
       {n:'④',t:'염색 변형',st:STAIN.sigma.length?'분석 있음':'없음',cls:STAIN.sigma.length?'ok':'soon',big:(base.length&&strong.length)?sgn(mean(base)):'–',unit:'%p',sub:(base.length&&strong.length)?'σ=0.2에서 TUM recall 하락, WCE·CB 평균 (색 변형 없이 학습) → strong '+sgn(mean(strong))+'%p':'',go:'stain'},
       {n:'⑤',t:'희소 클래스 돌리기',st:missing.length?'진행 중':'완료',cls:missing.length?'run':'ok',big:(bs!==null&&ce!==null)?sgn((bs-ce)*100):'–',unit:'%p',sub:'Balanced Softmax − CE (ext_val, 탐색용)'+(missing.length?' · '+missing.map(rotLabel).join('·')+' 결과 아직 없음':''),go:'rotation'},
-      {n:'⑥',t:'결정',st:'팀과 정할 것',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:OPEN_DECISIONS.join(' · '),go:null}
+      {n:'⑥',t:'결정',st:'1개 남음',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:'정할 것: '+OPEN_DECISIONS.join(' · ')+' / 정함: '+DONE_DECISIONS.join(' · '),go:null}
     ];
     return '<h2>한눈에 보기</h2><p class="muted">실험이 이어진 순서대로 6단계다. 타일을 누르면 그 단계의 화면으로 간다. 숫자는 이 페이지의 데이터에서 계산한 값이다.</p>'+
       '<div class="home">'+T.map(function(t){ return '<'+(t.go?'button type="button" data-go="'+t.go+'"':'div')+' class="ht '+t.cls+'"><span class="hn">'+t.n+' '+esc(t.t)+'</span><span class="hs">'+esc(t.st)+'</span><span class="hb">'+esc(String(t.big))+'<small>'+esc(t.unit)+'</small></span><span class="hd">'+esc(t.sub)+'</span></'+(t.go?'button':'div')+'>'; }).join('')+'</div>';
