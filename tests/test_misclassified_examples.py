@@ -30,5 +30,16 @@ class SelectExamples(unittest.TestCase):
         self.assertEqual((m["method"], m["cond"], m["seed"], m["protocol"]), ("balanced_softmax", "str_0050", "11", "P2-cos-sj-strong"))
 
 
+class RefTests(unittest.TestCase):
+    def test_refs_are_random_from_the_class_and_independent_of_predictions(self):
+        labels = np.array([0, 1, 1, 1, 1, 2] * 5)
+        a = M.select_refs(labels, 1, 3, np.random.default_rng([20261112, 1001]))
+        b = M.select_refs(labels, 1, 3, np.random.default_rng([20261112, 1001]))
+        self.assertEqual(a, b)
+        self.assertEqual(len(a), 3)
+        self.assertTrue(all(labels[i] == 1 for i in a))
+        self.assertEqual(len(M.select_refs(labels, 2, 99, np.random.default_rng(0))), 5)   # 부족하면 있는 만큼
+
+
 if __name__ == "__main__":
     unittest.main()
