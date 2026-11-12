@@ -161,7 +161,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   <header>
     <span class="demo" id="demo" hidden>예시 데이터: CSV에서 불러온 결과</span>
     <h1>팀 실험 대시보드</h1>
-    <p class="muted">PathMNIST(224)에서 희소 클래스(TUM 등)의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 탐색용(ext_val) 결과는 최종 선택에 쓰지 않는다.</p>
+    <p class="muted">PathMNIST(224)에서 희소 클래스의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 처음에는 TUM을 줄여 보았고, 지금은 9개 클래스를 하나씩 50장으로 줄여 돌려 보는 &lsquo;희소 클래스 돌리기&rsquo;가 중심이다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 탐색용(ext_val) 결과는 방법을 고르는 근거로 쓰지 않고, 최종 평가용(ext_test)은 선택이 끝날 때까지 열지 않는다.</p>
     <div class="stats" id="stats"></div>
   </header>
 
@@ -724,7 +724,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
         if(!r1) return '';
         var rate=r1.v[pi], back=r2?r2.v[ti]:null, n=nOf[t]||0, cnt=Math.round(rate*n/100);
         var tiles=ex.length?ex.map(function(x){return '<figure><img src="'+x.img+'" alt="'+esc(CLS_KO[t]+' 사진을 '+CLS_KO[p]+'로 예측')+'" loading="lazy"><figcaption>#'+x.si+'</figcaption></figure>';}).join(''):'<p class="muted" style="margin:6px 0">세 시드 모두 이렇게 틀린 사진이 없다</p>';
-        return '<div class="excol"><h4>'+esc(rotLabel(m))+'</h4><p class="muted" style="margin:2px 0 6px;font-size:12.5px">'+t+' '+n+'장 중 약 <b>'+cnt+'장</b>('+rate.toFixed(1)+'%)을 '+p+'로 예측'+(back!==null?' · 반대로 '+p+'을 '+t+'로는 '+back.toFixed(1)+'%':'')+'<br>세 시드 모두 그렇게 틀린 사진 '+(ex.length?ex[0].nc:0)+'장 중 '+ex.length+'장</p><div class="extiles">'+tiles+'</div></div>';
+        return '<div class="excol"><h4>'+esc(rotLabel(m))+'</h4><p class="muted" style="margin:2px 0 6px;font-size:12.5px">'+t+' '+n+'장 중 약 <b>'+cnt+'장</b>('+rate.toFixed(1)+'%)이 '+p+' 쪽으로 예측됨'+(back!==null?' · 반대로 '+p+' 사진이 '+t+' 쪽으로 가는 비율은 '+back.toFixed(1)+'%':'')+'<br>세 시드 모두 그렇게 틀린 사진 '+(ex.length?ex[0].nc:0)+'장 중 '+ex.length+'장</p><div class="extiles">'+tiles+'</div></div>';
       }).join('');
       var refRow=[t,p].map(function(c){
         var rs=RREF.filter(function(x){return x.cls===c;}).sort(function(a,b){return a.k-b.k;});
@@ -850,8 +850,8 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
 
 
   /* ---------- 홈: 흐름 6단계를 타일 하나씩. 숫자는 모두 위에서 읽어 온 데이터에서 계산한다 ---------- */
-  var OPEN_DECISIONS=['최종 후보 2개 고르기 (WCE·CB·색 증강 결과가 나온 뒤)'];
-  var DONE_DECISIONS=['BS의 τ=1 고정','분류층은 cosine head로 고정','CE 기준 묶음은 현아 것 (보민 27개는 audit 기록)','WCE·CB도 비교표에 넣는다 (시드 3개)','시드 5개는 최종 후보 2개만']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
+  var OPEN_DECISIONS=['선택 규칙 확정 (지금은 초안)','최종 후보 2개 고르기 (규칙 확정 뒤)'];
+  var DONE_DECISIONS=['BS의 τ=1 고정','분류층은 cosine head로 고정','CE 기준 묶음은 현아 것 (보민 27개는 audit 기록)','WCE·CB도 비교표에 넣는다 (시드 3개)','시드 5개는 최종 후보 2개만','WCE·CB·색 증강 결과 확보']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
   function renderHome(){
     var v2n=V2.runs.length, v2st={}; V2.runs.forEach(function(r){ v2st[r.status]=(v2st[r.status]||0)+1; }), v2bad=V2.runs.filter(function(r){return /^invalid|^failed/.test(r.status);}).length;
     var protos=uniq(V2.runs.map(function(r){return r.protocol_id;})).filter(Boolean);
@@ -864,7 +864,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       {n:'③',t:'cosine head',st:LOSS.length?'분석 있음':'준비 중',cls:LOSS.length?'ok':'soon',big:LOSS.length?lossRows('new','cos_ce').length:'–',unit:LOSS.length?'시드':'',sub:LOSS.length?'선형 CE vs cosine CE 짝 비교 (철민 신규 묶음, val)':'선형 vs cosine 짝 비교 화면을 만들 예정',go:LOSS.length?'cos':null},
       {n:'④',t:'염색 변형',st:STAIN.sigma.length?'분석 있음':'없음',cls:STAIN.sigma.length?'ok':'soon',big:(base.length&&strong.length)?sgn(mean(base)):'–',unit:'%p',sub:(base.length&&strong.length)?'σ=0.2에서 TUM recall 하락, WCE·CB 평균 (색 변형 없이 학습) → strong '+sgn(mean(strong))+'%p':'',go:'stain'},
       {n:'⑤',t:'희소 클래스 돌리기',st:missing.length?'진행 중':'완료',cls:missing.length?'run':'ok',big:(bs!==null&&ce!==null)?sgn((bs-ce)*100):'–',unit:'%p',sub:'Balanced Softmax − CE (ext_val, 탐색용)'+(missing.length?' · '+missing.map(rotLabel).join('·')+' 결과 아직 없음':''),go:'rotation'},
-      {n:'⑥',t:'결정',st:'1개 남음',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:'정할 것: '+OPEN_DECISIONS.join(' · ')+' / 정함: '+DONE_DECISIONS.join(' · '),go:null}
+      {n:'⑥',t:'결정',st:OPEN_DECISIONS.length+'개 남음',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:'정할 것: '+OPEN_DECISIONS.join(' · ')+' / 정함: '+DONE_DECISIONS.join(' · '),go:null}
     ];
     return '<h2>한눈에 보기</h2><p class="muted">실험이 이어진 순서대로 6단계다. 타일을 누르면 그 단계의 화면으로 간다. 숫자는 이 페이지의 데이터에서 계산한 값이다.</p>'+
       '<div class="home">'+T.map(function(t){ return '<'+(t.go?'button type="button" data-go="'+t.go+'"':'div')+' class="ht '+t.cls+'"><span class="hn">'+t.n+' '+esc(t.t)+'</span><span class="hs">'+esc(t.st)+'</span><span class="hb">'+esc(String(t.big))+'<small>'+esc(t.unit)+'</small></span><span class="hd">'+esc(t.sub)+'</span></'+(t.go?'button':'div')+'>'; }).join('')+'</div>';
@@ -1010,7 +1010,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     document.getElementById('stats').innerHTML='<span><b>'+rs.length+'</b> run <span class="muted">(legacy)</span></span>'+
       '<span>방법 <b>'+fams.length+'</b>종'+(variants>fams.length?' <span class="muted">(설정 변형까지 '+variants+'개)</span>':'')+'</span>'+
       '<span>TUM 장수 <b>'+(ns.length?ns.join(', '):'–')+'</b></span>'+
-      (state.owner==='all'?'<span>작성자 <b>'+owners+'</b>명</span>':'')+
+      (state.owner==='all'?'<span>이전 실험 작성자 <b>'+owners+'</b>명</span>':'')+
       '<span>v2 <b>'+V2.runs.length+'</b> run</span>'+
       '<span>희소 클래스 돌리기 <b>'+ROT.length+'</b>건</span>';
   }
