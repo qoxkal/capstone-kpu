@@ -131,9 +131,11 @@ button.ht{cursor:pointer}button.ht:hover{border-color:var(--muted)}
 .tile .v{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .tile .s{font-size:12px;color:var(--muted)}
 .tile.pos .v{color:var(--s3)} .tile.neg .v{color:var(--neg)}
-.excard{background:var(--soft);border-radius:22px;padding:16px 20px;margin:0 0 14px}
-.excard h3{font-size:16px;margin:0 0 10px}.tcl{color:#0a6b4f;font-weight:700}.pcl{color:#b4380b;font-weight:700}
-.refrow{display:flex;flex-wrap:wrap;gap:12px 28px;padding:10px 12px;margin:0 0 12px;background:var(--soft);border-radius:12px}.refcol{min-width:0}.refcol h4{margin:0 0 6px;font-size:13px}.refrow .extiles img{width:72px;height:72px;border-radius:10px}
+.excard{background:var(--soft);border-radius:22px;padding:18px 22px 20px;margin:0 0 16px}
+.excard h3{font-size:16px;margin:0 0 14px}.tcl{color:#0a6b4f;font-weight:700}.pcl{color:#b4380b;font-weight:700}
+@media(max-width:480px){.extiles{gap:6px}.extiles img{width:80px;height:80px}.excard{padding:16px 14px 18px}}
+.exlab{font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--muted,#6e6e73);margin:0 0 8px}
+.refrow{display:flex;flex-wrap:wrap;gap:14px 36px;padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid var(--line)}.refcol{min-width:0}.refcol h4{margin:0 0 8px;font-size:13.5px}
 .excols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.excol{min-width:0}.excol h4{margin:0;font-size:14px}
 .extiles{display:flex;flex-wrap:wrap;gap:8px}.extiles figure{margin:0;text-align:center}.extiles img{width:96px;height:96px;border-radius:12px;display:block;background:var(--line)}
 .extiles figcaption{font-size:11px;color:var(--muted,#6e6e73);margin-top:3px;font-variant-numeric:tabular-nums}
@@ -727,12 +729,12 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       var refRow=[t,p].map(function(c){
         var rs=RREF.filter(function(x){return x.cls===c;}).sort(function(a,b){return a.k-b.k;});
         if(!rs.length) return '';
-        return '<div class="refcol"><h4><span class="'+(c===t?'tcl':'pcl')+'">'+esc(CLS_KO[c])+'('+c+')</span> 원래 모습</h4><div class="extiles">'+rs.map(function(x){return '<figure><img src="'+x.img+'" alt="'+esc(CLS_KO[c]+' 기준 사진')+'" loading="lazy"><figcaption>#'+x.si+'</figcaption></figure>';}).join('')+'</div></div>';
+        return '<div class="refcol"><h4><span class="'+(c===t?'tcl':'pcl')+'">'+esc(CLS_KO[c])+'('+c+')</span></h4><div class="extiles">'+rs.map(function(x){return '<figure><img src="'+x.img+'" alt="'+esc(CLS_KO[c]+' 기준 사진')+'" loading="lazy"><figcaption>#'+x.si+'</figcaption></figure>';}).join('')+'</div></div>';
       }).join('');
-      var refBox=refRow?'<div class="refrow">'+refRow+'</div>':'';
-      return '<section class="excard"><h3><span class="tcl">'+esc(CLS_KO[t])+'('+t+')</span> 사진을 <span class="pcl">'+esc(CLS_KO[p])+'('+p+')</span>로 틀립니다</h3>'+refBox+'<div class="excols">'+cols+'</div></section>';
+      var refBox=refRow?'<div class="exlab">원래 모습</div><div class="refrow">'+refRow+'</div>':'';
+      return '<section class="excard"><h3><span class="tcl">'+esc(CLS_KO[t])+'('+t+')</span> 사진을 <span class="pcl">'+esc(CLS_KO[p])+'('+p+')</span>로 틀립니다</h3>'+refBox+(refBox?'<div class="exlab">모델이 틀린 사진</div>':'')+'<div class="excols">'+cols+'</div></section>';
     }).join('');
-    return '<h2 style="margin-top:26px">헷갈린 사진 미리보기</h2><p class="muted">희소 클래스(50장만 학습)를 모델이 실제로 틀린 사진이다. 초록 글자가 진짜 클래스, 주황 글자가 모델이 예측한 클래스다. 평가 자료는 <b>ext_val(공식 test의 절반)이고 탐색용</b>이며 ext_test는 쓰지 않았다. 시드 11·22·33이 모두 같은 클래스로 틀린 사진 중에서 고정 시드 무작위로 골랐고, 가장 크게 틀린 사진 같은 것을 골라 보여 주지 않았다. 위쪽 “원래 모습”은 그 클래스의 ext_val 사진을 모델 예측과 상관없이 고정 시드 무작위로 3장 뽑은 것이다. 희소 클래스가 다른 클래스로 틀리는 것이 기본이고, STR과 MUS는 양쪽으로 틀리는 경향이 보인다. 왜 헷갈리는지는 가설이지 확인한 것이 아니다.</p>'+cards+
+    return '<h2 style="margin-top:34px">헷갈린 사진 미리보기</h2><p class="muted">희소 클래스(50장만 학습)를 모델이 실제로 틀린 사진이다. 초록 글자가 진짜 클래스, 주황 글자가 모델이 예측한 클래스다. 평가 자료는 <b>ext_val(공식 test의 절반)이고 탐색용</b>이며 ext_test는 쓰지 않았다. 시드 11·22·33이 모두 같은 클래스로 틀린 사진 중에서 고정 시드 무작위로 골랐고, 가장 크게 틀린 사진 같은 것을 골라 보여 주지 않았다. 위쪽 “원래 모습”은 그 클래스의 ext_val 사진을 모델 예측과 상관없이 고정 시드 무작위로 3장 뽑은 것이다. 희소 클래스가 다른 클래스로 틀리는 것이 기본이고, STR과 MUS는 양쪽으로 틀리는 경향이 보인다. 왜 헷갈리는지는 가설이지 확인한 것이 아니다.</p><div style="height:14px"></div>'+cards+
       '<p class="muted" style="font-size:12px;margin-top:6px">이미지: NCT-CRC-HE-100K / CRC-VAL-HE-7K, Kather JN, Halama N, Marx A (2018), CC BY 4.0, doi:10.5281/zenodo.1214456. MedMNIST v2(Yang 등, <i>Scientific Data</i> 2023)로 가공된 PathMNIST 사용. 원본 논문: Kather 등, <i>PLoS Medicine</i> 16(1):e1002730 (2019). 112px로 줄인 썸네일.</p>';
   }
   function rcKey(r){ return r.method+(r.protocol&&r.protocol!=='P2-cos'?'|'+r.protocol:''); }
@@ -754,10 +756,10 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var head='<thead><tr><th>진짜 ↓ / 예측 →</th>'+CL.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead>';
     var cnt='<div class="tablewrap"><table><thead><tr>'+CL.map(function(c){return '<th class="r">'+c+'</th>';}).join('')+'<th class="r">합계</th></tr></thead><tbody><tr>'+CL.map(function(c){return '<td class="r num">'+(nOf[c]||'–')+'</td>';}).join('')+'<td class="r num">'+CL.reduce(function(a,c){return a+(nOf[c]||0);},0)+'</td></tr></tbody></table></div>';
     return '<h2>오분류 방향</h2><p class="muted">희소 클래스를 50장만 준 모델이 그 클래스 사진을 어느 클래스로 틀리는지 보여 준다. 숫자는 그 클래스 사진 중 각 클래스로 예측된 비율(%), 시드 11·22·33 평균이다. <b>평가 자료는 ext_val(공식 test의 절반)이고 탐색용이다.</b> 왜 틀리는지 해석하는 데만 쓰고 방법을 고르는 근거로 쓰지 않는다. 비슷한 모양의 클래스끼리 서로 틀리는 경향이 보여도, 이유(색 단서 등)는 가설이지 확인한 것이 아니다.</p>'+
-      renderExamples(one,nOf,CL)+
       '<h2 style="margin-top:18px">클래스별 평가 장수 (ext_val)</h2>'+cnt+
       '<h2 style="margin-top:22px">방법별 오분류 방향: '+clsSel+'</h2><p class="muted">검은 테두리 칸은 맞힌 비율(recall)이다. 나머지 칸이 어디로 틀렸는지다.</p><div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+rows+'</tbody></table></div></div>'+
-      '<h2 style="margin-top:22px">혼동행렬: '+clsSel.replace('id="rcCls"','id="rcCls2"')+' '+mSel+'</h2><p class="muted">한 방법이 9개 클래스를 어떻게 구분하는지 전체 행렬이다(위에서 고른 클래스를 50장으로 줄인 모델). 행은 진짜 클래스, 열은 예측 클래스이고 행마다 합이 100%다.</p><div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+cmRows+'</tbody></table></div></div>';
+      '<h2 style="margin-top:22px">혼동행렬: '+clsSel.replace('id="rcCls"','id="rcCls2"')+' '+mSel+'</h2><p class="muted">한 방법이 9개 클래스를 어떻게 구분하는지 전체 행렬이다(위에서 고른 클래스를 50장으로 줄인 모델). 행은 진짜 클래스, 열은 예측 클래스이고 행마다 합이 100%다.</p><div class="chartbox"><div class="tablewrap"><table class="rot">'+head+'<tbody>'+cmRows+'</tbody></table></div></div>'+
+      renderExamples(one,nOf,CL);
   }
   function renderRotation(){
     if(!ROT.length) return '<h2>희소 클래스 돌리기</h2><p class="empty">아직 결과가 없다. reports/&lt;작성자&gt;/rare_rotation/ 에 평가 JSON이 있어야 한다.</p>';
