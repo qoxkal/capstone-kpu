@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # v2 run의 last.pt를 val_select(원래 val), val_select_cs(색 변화 val), ext_val(공식 test 절반)에서 다시 잰다. 재학습 없음.
 # master에서는 sbatch 제출만:  PY=/data/$USER/envs/v2/bin/python sbatch -p batch_ce_ugrad code/bomin/ext_val/extval.sbatch
+# 흑백 평가 추가: EXTRA_ARGS=--gray
 # 평가할 run 바꾸기: RUNS='results/bomin/ce/*_s11_r101_*P2-cos*/run.json' (따옴표 필수), 출력 폴더: OUT=...
 #SBATCH --job-name=extval
 #SBATCH --gres=gpu:1
@@ -23,4 +24,4 @@ bash scripts/seraph/prep_data_v2.sh --tar-dir "$TAR_DIR" --dest "$LOCAL" --repo 
 "$PY" code/bomin/ext_val/eval_extval.py \
   --runs "$RUNS" \
   --pool-root "$LOCAL/pathmnist224_TUM_seed11" --cache-root "$LOCAL/pm224_v2_cache" \
-  --artifacts-root "$ARTIFACTS" --out "$OUT"
+  --artifacts-root "$ARTIFACTS" --out "$OUT" ${EXTRA_ARGS:-}
