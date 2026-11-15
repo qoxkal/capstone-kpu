@@ -713,7 +713,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   var RREF = D.rref || [];
   var CLS_KO = {ADI:'지방',BACK:'배경',DEB:'괴사·잔해',LYM:'림프구',MUC:'점액',MUS:'근육',NORM:'정상 점막',STR:'기질',TUM:'종양'};
   var EX_PAIRS = [['STR','MUS'],['MUS','STR'],['TUM','NORM'],['NORM','TUM'],['LYM','DEB'],['DEB','MUS']];
-  var EX_METHODS = ['ce','wce','cb','balanced_softmax','balanced_softmax|P2-cos-sj-strong'];
+  var EX_METHODS = ['ce','wce','cb','ldam_drw','ldam_drw|P2-cos-sj-strong','balanced_softmax','balanced_softmax|P2-cos-sj-strong'];
   /* 헷갈린 사진 카드: 쌍마다 숫자(장수·양쪽 방향 비율)와 방법별 사진 4장. 사진은 ext_val(탐색용)에서 시드 3개가 모두 같은 클래스로 틀린 것 중 고정 시드 무작위 */
   function renderExamples(one,nOf,CL){
     if(!REX.length) return '';
