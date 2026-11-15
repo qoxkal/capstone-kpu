@@ -1,0 +1,35 @@
+{
+ "run_id": "cb_muc_0050_s22_r101_A_P2-cos_97ad15923a",
+ "method": "cb",
+ "protocol_id": "P2-cos",
+ "seed": 22,
+ "cond": "muc_0050",
+ "rare_class": "MUC",
+ "checkpoint": "last",
+ "lock_sha256": "7ce2aab0cfd7427e61e6b278d718592283e71d5250701ec5db29e41703cdca87",
+ "opened_at": "2026-11-13T01:02:09",
+ "ext_test": {
+  "rare_recall": 0.9015444015444015,
+  "rare_f1": 0.9302788844621513,
+  "rare_precision": 0.9609053497942387,
+  "non_rare_macro_f1": 0.9256030568736611,
+  "non_rare_recall": 0.9309058750098407,
+  "tum_recall": 0.9756888168557536,
+  "tum_f1": 0.9686242960579243,
+  "macro_f1": 0.9261225932723822,
+  "balanced_acc": 0.9276434890692364,
+  "acc": 0.9437795713888116
+ },
+ "test_full": {
+  "rare_recall": 0.9130434782608695,
+  "rare_f1": 0.9337944664031621,
+  "rare_precision": 0.9555106167846309,
+  "non_rare_macro_f1": 0.9209668765030681,
+  "non_rare_recall": 0.9252726180878346,
+  "tum_recall": 0.9683698296836983,
+  "tum_f1": 0.9671931956257594,
+  "macro_f1": 0.9223921642697452,
+  "balanced_acc": 0.9239138247737273,
+  "acc": 0.9417827298050139
+ }
+}

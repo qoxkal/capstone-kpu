@@ -1,0 +1,35 @@
+{
+ "run_id": "cb_adi_0050_s11_r101_A_P2-cos_513579d348",
+ "method": "cb",
+ "protocol_id": "P2-cos",
+ "seed": 11,
+ "cond": "adi_0050",
+ "rare_class": "ADI",
+ "checkpoint": "last",
+ "lock_sha256": "7ce2aab0cfd7427e61e6b278d718592283e71d5250701ec5db29e41703cdca87",
+ "opened_at": "2026-11-13T01:01:18",
+ "ext_test": {
+  "rare_recall": 0.9850523168908819,
+  "rare_f1": 0.9924698795180723,
+  "rare_precision": 1.0,
+  "non_rare_macro_f1": 0.9145412068039336,
+  "non_rare_recall": 0.9143844577315177,
+  "tum_recall": 0.9675850891410048,
+  "tum_f1": 0.9621273166800967,
+  "macro_f1": 0.9231999482166157,
+  "balanced_acc": 0.9222364420825583,
+  "acc": 0.9462844419704982
+ },
+ "test_full": {
+  "rare_recall": 0.9805680119581465,
+  "rare_f1": 0.989815164089023,
+  "rare_precision": 0.9992383853769993,
+  "non_rare_macro_f1": 0.9157373924378914,
+  "non_rare_recall": 0.9165475086744309,
+  "tum_recall": 0.9618815896188159,
+  "tum_f1": 0.9634443541835905,
+  "macro_f1": 0.9239682559546838,
+  "balanced_acc": 0.923660897928177,
+  "acc": 0.9462395543175487
+ }
+}
