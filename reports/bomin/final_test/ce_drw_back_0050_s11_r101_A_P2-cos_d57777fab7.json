@@ -1,0 +1,35 @@
+{
+ "run_id": "ce_drw_back_0050_s11_r101_A_P2-cos_d57777fab7",
+ "method": "ce_drw",
+ "protocol_id": "P2-cos",
+ "seed": 11,
+ "cond": "back_0050",
+ "rare_class": "BACK",
+ "checkpoint": "last",
+ "lock_sha256": "7ce2aab0cfd7427e61e6b278d718592283e71d5250701ec5db29e41703cdca87",
+ "opened_at": "2026-11-15T13:00:38",
+ "ext_test": {
+  "rare_recall": 1.0,
+  "rare_f1": 1.0,
+  "rare_precision": 1.0,
+  "non_rare_macro_f1": 0.9041017186712736,
+  "non_rare_recall": 0.9060894435197968,
+  "tum_recall": 0.9789303079416531,
+  "tum_f1": 0.9805194805194806,
+  "macro_f1": 0.9147570832633544,
+  "balanced_acc": 0.9165239497953751,
+  "acc": 0.9412747008071249
+ },
+ "test_full": {
+  "rare_recall": 1.0,
+  "rare_f1": 1.0,
+  "rare_precision": 1.0,
+  "non_rare_macro_f1": 0.9003028898327666,
+  "non_rare_recall": 0.9039132808736394,
+  "tum_recall": 0.9626926196269262,
+  "tum_f1": 0.9729508196721312,
+  "macro_f1": 0.9113803465180149,
+  "balanced_acc": 0.9145895829987906,
+  "acc": 0.9383008356545961
+ }
+}
