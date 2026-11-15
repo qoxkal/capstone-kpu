@@ -1,0 +1,35 @@
+{
+ "run_id": "ldam_drw_tum_0050_s55_r101_A_P2-cos_99abc17670",
+ "method": "ldam_drw",
+ "protocol_id": "P2-cos",
+ "seed": 55,
+ "cond": "tum_0050",
+ "rare_class": "TUM",
+ "checkpoint": "last",
+ "lock_sha256": "7ce2aab0cfd7427e61e6b278d718592283e71d5250701ec5db29e41703cdca87",
+ "opened_at": "2026-11-15T13:02:53",
+ "ext_test": {
+  "rare_recall": 0.9189627228525121,
+  "rare_f1": 0.9481605351170569,
+  "rare_precision": 0.9792746113989638,
+  "non_rare_macro_f1": 0.8864419831840145,
+  "non_rare_recall": 0.8936836119965197,
+  "tum_recall": 0.9189627228525121,
+  "tum_f1": 0.9481605351170569,
+  "macro_f1": 0.8932996000654635,
+  "balanced_acc": 0.8964924020916301,
+  "acc": 0.9151127191761759
+ },
+ "test_full": {
+  "rare_recall": 0.9213300892133008,
+  "rare_f1": 0.9514237855946399,
+  "rare_precision": 0.9835497835497835,
+  "non_rare_macro_f1": 0.8821926325943061,
+  "non_rare_recall": 0.889214393785047,
+  "tum_recall": 0.9213300892133008,
+  "tum_f1": 0.9514237855946399,
+  "macro_f1": 0.8898849829276766,
+  "balanced_acc": 0.8927828043881862,
+  "acc": 0.9136490250696379
+ }
+}
