@@ -850,8 +850,8 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
 
 
   /* ---------- 홈: 흐름 6단계를 타일 하나씩. 숫자는 모두 위에서 읽어 온 데이터에서 계산한다 ---------- */
-  var OPEN_DECISIONS=['선택 규칙 확정 (지금은 초안)','최종 후보 2개 고르기 (규칙 확정 뒤)'];
-  var DONE_DECISIONS=['BS의 τ=1 고정','분류층은 cosine head로 고정','CE 기준 묶음은 현아 것 (보민 27개는 audit 기록)','WCE·CB도 비교표에 넣는다 (시드 3개)','시드 5개는 최종 후보 2개만','WCE·CB·색 증강 결과 확보']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
+  var OPEN_DECISIONS=['보민 몫 최종 test 결과 취합 (CE+DRW·LDAM·LDAM+색·BS 44/55)','최종 표·11/17 교수님 미팅 자료'];
+  var DONE_DECISIONS=['BS의 τ=1 고정','분류층은 cosine head로 고정','CE 기준 묶음은 현아 것 (보민 27개는 audit 기록)','WCE·CB도 비교표에 넣는다 (시드 3개)','시드 5개는 최종 후보 2개만','WCE·CB·색 증강 결과 확보','선택 규칙 확정 (11/12)','최종 방법 = Balanced Softmax + 색 증강 (잠금 PR #58)','현아 몫 최종 test 153 run 완료 (PR #62)']; /* docs/experiments/rare_rotation_20261111/README.md "열린 결정"과 맞출 것 */
   function renderHome(){
     var v2n=V2.runs.length, v2st={}; V2.runs.forEach(function(r){ v2st[r.status]=(v2st[r.status]||0)+1; }), v2bad=V2.runs.filter(function(r){return /^invalid|^failed/.test(r.status);}).length;
     var protos=uniq(V2.runs.map(function(r){return r.protocol_id;})).filter(Boolean);
