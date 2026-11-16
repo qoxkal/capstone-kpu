@@ -161,7 +161,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   <header>
     <span class="demo" id="demo" hidden>예시 데이터: CSV에서 불러온 결과</span>
     <h1>팀 실험 대시보드</h1>
-    <p class="muted">PathMNIST(224)에서 희소 클래스의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 처음에는 TUM을 줄여 보았고, 지금은 9개 클래스를 하나씩 50장으로 줄여 돌려 보는 &lsquo;희소 클래스 돌리기&rsquo;가 중심이다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 탐색용(ext_val) 결과는 방법을 고르는 근거로 쓰지 않고, 최종 평가용(ext_test)은 선택이 끝날 때까지 열지 않는다.</p>
+    <p class="muted">PathMNIST(224)에서 희소 클래스의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 처음에는 TUM을 줄여 보았고, 지금은 9개 클래스를 하나씩 50장으로 줄여 돌려 보는 &lsquo;희소 클래스 돌리기&rsquo;가 중심이다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 방법은 탐색용(ext_val) 결과로 골랐고, 선택을 잠근 뒤(11/13)에 최종 평가용 test(ext_test·test_full)를 한 번 열었다. 최종 결과는 ⑥에서 본다.</p>
     <div class="stats" id="stats"></div>
   </header>
 
@@ -864,7 +864,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       {n:'③',t:'cosine head',st:LOSS.length?'분석 있음':'준비 중',cls:LOSS.length?'ok':'soon',big:LOSS.length?lossRows('new','cos_ce').length:'–',unit:LOSS.length?'시드':'',sub:LOSS.length?'선형 CE vs cosine CE 짝 비교 (철민 신규 묶음, val)':'선형 vs cosine 짝 비교 화면을 만들 예정',go:LOSS.length?'cos':null},
       {n:'④',t:'염색 변형',st:STAIN.sigma.length?'분석 있음':'없음',cls:STAIN.sigma.length?'ok':'soon',big:(base.length&&strong.length)?sgn(mean(base)):'–',unit:'%p',sub:(base.length&&strong.length)?'σ=0.2에서 TUM recall 하락, WCE·CB 평균 (색 변형 없이 학습) → strong '+sgn(mean(strong))+'%p':'',go:'stain'},
       {n:'⑤',t:'희소 클래스 돌리기',st:missing.length?'진행 중':'완료',cls:missing.length?'run':'ok',big:(bs!==null&&ce!==null)?sgn((bs-ce)*100):'–',unit:'%p',sub:'Balanced Softmax − CE (ext_val, 탐색용)'+(missing.length?' · '+missing.map(rotLabel).join('·')+' 결과 아직 없음':''),go:'rotation'},
-      {n:'⑥',t:'결정',st:OPEN_DECISIONS.length+'개 남음',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:'정할 것: '+OPEN_DECISIONS.join(' · ')+' / 정함: '+DONE_DECISIONS.join(' · '),go:null}
+      {n:'⑥',t:'결정',st:'최종 선택 완료',cls:'ok',big:'BS + 색 증강',unit:'',sub:'최종 test 희소 클래스 recall 90.3% (CE 81.6%) · 정함: '+DONE_DECISIONS.join(' · ')+' / 남은 일: '+OPEN_DECISIONS.join(' · '),go:'decision'}
     ];
     return '<h2>한눈에 보기</h2><p class="muted">실험이 이어진 순서대로 6단계다. 타일을 누르면 그 단계의 화면으로 간다. 숫자는 이 페이지의 데이터에서 계산한 값이다.</p>'+
       '<div class="home">'+T.map(function(t){ return '<'+(t.go?'button type="button" data-go="'+t.go+'"':'div')+' class="ht '+t.cls+'"><span class="hn">'+t.n+' '+esc(t.t)+'</span><span class="hs">'+esc(t.st)+'</span><span class="hb">'+esc(String(t.big))+'<small>'+esc(t.unit)+'</small></span><span class="hd">'+esc(t.sub)+'</span></'+(t.go?'button':'div')+'>'; }).join('')+'</div>';
@@ -983,6 +983,42 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<p class="muted">test 평가 대기(trained) '+pending.length+'개 · 제외(invalid/failed) '+bad.length+'개. 아래 "test 평가 결과" 표는 evaluated 상태만 담으므로 지금은 비어 있다.</p>'+
       '<div class="tablewrap"><table>'+h+'</table></div>'+valBox+(an||'<p class="muted">아직 통계 분석(results/analysis)이 없다.</p>');
   }
+
+  /* ⑥ 결정: 무엇을 최종으로 골랐고, 근거가 무엇이며, 한계가 무엇인가. 표 숫자는 보민의 최종 test 요약표(reports/bomin/final_test)에서 온다. */
+  function renderDecision(){
+    var F=D.final||{}, split=state.dsplit||'test_full';
+    var NAME={ce:'CE',wce:'WCE',cb:'CB',ce_drw:'CE + DRW',ldam_drw:'LDAM-DRW',balanced_softmax:'Balanced Softmax'};
+    function lab(r){ return (NAME[r.method]||r.method)+(r.protocol==='P2-cos-sj-strong'?' + 색 증강':''); }
+    var rows=(F[split]||[]).slice().sort(function(a,b){return a.rare-b.rare;});
+    var isFinal=function(r){return r.method==='balanced_softmax'&&r.protocol==='P2-cos-sj-strong';};
+    var ce=rows.filter(function(r){return r.method==='ce'&&r.protocol==='P2-cos';})[0], fin=rows.filter(isFinal)[0], bs=rows.filter(function(r){return r.method==='balanced_softmax'&&r.protocol==='P2-cos';})[0];
+    if(!fin||!ce) return '<h2>최종 결정</h2><p class="muted">최종 test 요약표(reports/bomin/final_test)를 찾지 못했다.</p>';
+    var head='<div class="card" style="margin-bottom:14px"><div class="muted" style="font-size:12.5px">최종 선택</div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px">Balanced Softmax + 색 증강</div>'+
+      '<div>희소 클래스를 맞힌 비율 <b>'+pct(fin.rare)+'%</b> <span class="muted">(기준선 CE '+pct(ce.rare)+'% → +'+pct(fin.rare-ce.rare)+'%p)</span> · 나머지 클래스 F1 <b>'+pct(fin.nonrare)+'%</b> <span class="muted">(CE '+pct(ce.nonrare)+'%)</span></div>'+
+      '<div class="note">'+(split==='test_full'?'공식 test 전체':'공식 test 절반(ext_test)')+' · 시드 3개 평균 · 9개 클래스를 한 번씩 희소(50장)로 돌린 값의 평균</div></div>';
+    var steps=[['11/12','선택 규칙 확정','희소 클래스 recall이 가장 높은 방법. 단, 나머지 클래스 F1이 CE보다 1%p 넘게 낮으면 제외. 비슷하면(p≥0.05) 나머지 F1이 높은 쪽.'],
+      ['11/12','후보 2개로 압축','시드 3개: Balanced Softmax(BS), BS + 색 증강'],
+      ['11/13','시드 5개로 재확인','희소 recall 89.0 vs 89.6 (p=0.458, 차이 없음) → 나머지 F1이 높은 BS + 색 증강 (93.0 vs 91.9)'],
+      ['11/13','선택 잠금','선택을 파일로 잠근 뒤에야 test를 연다 (PR #58)'],
+      ['11/15','최종 test 한 번 열기','현아·보민이 나눠서 258 run 평가 (PR #62, #64)']];
+    var tl='<h2 style="margin-top:22px">어떻게 골랐나</h2><div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">'+steps.map(function(x,i){
+      return '<div class="tile"><div class="k">'+(i+1)+'단계 · '+x[0]+'</div><div class="v" style="font-size:16px;letter-spacing:0">'+esc(x[1])+'</div><div class="s">'+esc(x[2])+'</div></div>'; }).join('')+'</div>';
+    var sel='<select id="dSplit" aria-label="평가 범위"><option value="test_full"'+(split==='test_full'?' selected':'')+'>공식 test 전체</option><option value="ext_test"'+(split==='ext_test'?' selected':'')+'>공식 test 절반 (ext_test)</option></select>';
+    var tb='<h2 style="margin-top:22px">최종 test 결과 '+sel+'</h2><div class="tablewrap"><table><thead><tr><th>방법</th><th class="r">희소 클래스 recall %</th><th class="r">나머지 클래스 F1 %</th><th class="r">CE 대비 recall</th></tr></thead><tbody>'+
+      rows.map(function(r){ return '<tr'+(isFinal(r)?' style="font-weight:700"':'')+'><td>'+esc(lab(r))+(isFinal(r)?' ← 최종':'')+'</td><td class="r num">'+pct(r.rare)+'</td><td class="r num">'+pct(r.nonrare)+'</td><td class="r num">'+(r===ce?'–':'+'+pct(r.rare-ce.rare)+'%p')+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+      '<p class="note">희소 클래스 recall = 50장만 준 클래스를 실제로 맞힌 비율. 나머지 클래스 F1 = 1000장씩 준 8개 클래스의 F1 평균(희소 클래스를 늘리다 다른 곳이 무너지지 않았는지 확인).</p>';
+    var CL=['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
+    var trio=[ce,bs,fin].filter(Boolean);
+    var cl='<h2 style="margin-top:22px">클래스별 recall (그 클래스를 50장으로 줄였을 때)</h2><div class="tablewrap"><table><thead><tr><th>클래스</th>'+trio.map(function(r){return '<th class="r">'+esc(lab(r))+'</th>';}).join('')+'</tr></thead><tbody>'+
+      CL.map(function(c){ return '<tr><td>'+c+'</td>'+trio.map(function(r){ var v=r.cls[c]; return '<td class="r num"'+(v<0.7?' style="color:var(--neg);font-weight:600"':'')+'>'+pct(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'+
+      '<p class="note">크게 좋아진 곳은 DEB, ADI 등. STR·MUS는 좋아졌지만 여전히 가장 약하다(붉은 글씨 = 70% 미만). 오분류 방향은 ⑤의 "오분류 방향" 탭 참고.</p>';
+    var lim='<h2 style="margin-top:22px">한계</h2><div class="card"><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">'+
+      '<li>선택 규칙은 시드 3개 결과를 본 뒤에 정했다.</li>'+
+      '<li>BS와 BS + 색 증강의 희소 recall 차이는 통계적으로 유의하지 않다(+1.2%p p=0.08, +0.9%p p=0.22). 색 증강을 고른 이유는 나머지 클래스 F1이 확실히 높기 때문이다(+1.1%p, p&lt;0.001).</li>'+
+      (bs?'<li>TUM recall은 BS + 색 증강이 BS보다 '+pct(bs.cls.TUM-fin.cls.TUM)+'%p 낮다.</li>':'')+
+      '<li>PathMNIST 한 데이터셋에서 확인한 결과다.</li></ul><div class="note">p값은 보민의 통계 계산 결과이며 이 화면에서 다시 계산한 값이 아니다.</div></div>';
+    return '<h2>최종 결정</h2>'+head+tl+tb+cl+lim;
+  }
   /* 탭은 실험이 이어진 순서(흐름)대로 묶는다. 아직 화면이 없는 단계는 "준비 중"으로 보여 준다. */
   var FLOW=[
     {n:'',t:'홈',q:'전체 진행',v:[['home','한눈에 보기']]},
@@ -991,7 +1027,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     {n:'③',t:'cosine head',q:'분류층을 cosine으로 바꾸면?',v:[['cos','선형 vs cosine']]},
     {n:'④',t:'염색 변형',q:'색을 흔들어 학습하면 강해지나?',v:[['stain','stain jitter']]},
     {n:'⑤',t:'희소 클래스 돌리기',q:'9개 클래스 모두 같은 결론인가?',v:[['rotation','9개 클래스 비교'],['rconf','오분류 방향']]},
-    {n:'⑥',t:'결정',q:'무엇을 최종으로?',v:[]}
+    {n:'⑥',t:'결정',q:'무엇을 최종으로?',v:[['decision','최종 결정']]}
   ];
   var VIEWS=[]; FLOW.forEach(function(g){ g.v.forEach(function(x){ VIEWS.push(x); }); });
   function renderViewTabs(){
@@ -1016,12 +1052,13 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   }
   function renderView(){
     var el=document.getElementById('view'); document.querySelector('.wrap').classList.toggle('is-home',state.view==='home');
-    el.innerHTML = ({home:renderHome,loss:renderLoss,cos:renderCos,rotation:renderRotation,rconf:renderRConf,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
+    el.innerHTML = ({home:renderHome,loss:renderLoss,cos:renderCos,rotation:renderRotation,rconf:renderRConf,decision:renderDecision,stain:renderStain,summary:renderSummary,compare:renderCompare,pr:renderPR,'class':renderClass,confusion:renderConfusion,runs:renderRuns,v2:renderV2})[state.view]();
     el.querySelectorAll('select.v2f').forEach(function(x){ x.addEventListener('change',function(){ state.v2f[x.getAttribute('data-k')]=x.value; renderView(); }); });
     el.querySelectorAll('.ht[data-go]').forEach(function(b){ b.addEventListener('click',function(){ state.view=b.getAttribute('data-go'); renderViewTabs(); renderView(); window.scrollTo({top:0}); }); });
     var lm=el.querySelector('#lossMetric'); if(lm) lm.addEventListener('change',function(){ state.lossm=lm.value; renderView(); });
     ['rcCls','rcCls2'].forEach(function(id){ var x=el.querySelector('#'+id); if(x) x.addEventListener('change',function(){ state.rc.cls=x.value; renderView(); }); });
     var rcm=el.querySelector('#rcMethod'); if(rcm) rcm.addEventListener('change',function(){ state.rc.m=rcm.value; renderView(); });
+    var ds=el.querySelector('#dSplit'); if(ds) ds.addEventListener('change',function(){ state.dsplit=ds.value; renderView(); });
     var rs2=el.querySelector('#rotSplit'); if(rs2) rs2.addEventListener('change',function(){ state.rot.split=rs2.value; renderView(); });
     var ms=el.querySelector('#metricSel'); if(ms) ms.addEventListener('change',function(){ state.metric=ms.value; renderView(); });
     var ti=el.querySelector('#tolIn'); if(ti) ti.addEventListener('change',function(){ state.tol=ti.value; renderView(); });

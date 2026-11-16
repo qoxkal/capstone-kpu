@@ -9,6 +9,29 @@ import glob, json, os, re, shutil, sys
 PRIVATE = re.compile(r'"(private_artifact|artifacts|provenance)"\s*:|/local_datasets/|/data/[A-Za-z0-9_]+/|[A-Za-z]:\\\\')
 
 
+def _with_final_test(raw, folder):
+    """⑥ 결정 화면용: 보민이 만든 최종 test 요약표(3시드)를 읽어 D.final 로 넣는다. 파일이 없으면 그대로 둔다."""
+    import csv
+    final = {}
+    for split in ("ext_test", "test_full"):
+        path = os.path.join(folder, f"summary_{split}_3seeds.csv")
+        if not os.path.exists(path):
+            continue
+        rows = []
+        for r in csv.DictReader(open(path, encoding="utf-8")):
+            rows.append({"method": r["method"], "protocol": r["protocol"], "seeds": r["seeds"],
+                         "rare": float(r["mean_rare_recall"]), "nonrare": float(r["mean_non_rare_macro_f1"]),
+                         "cls": {k[len("rare_recall_"):]: float(v) for k, v in r.items() if k.startswith("rare_recall_")}})
+        final[split] = rows
+    if not final:
+        return raw
+    d = json.loads(raw)
+    if not isinstance(d, dict):
+        return raw
+    d["final"] = final
+    return json.dumps(d, ensure_ascii=False)
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     runs_path, out_path = sys.argv[1], sys.argv[2]
@@ -17,6 +40,7 @@ def main():
     hit = PRIVATE.search(raw)
     if hit:
         sys.exit(f"공개 대시보드에 넣으면 안 되는 내용이 있음: {hit.group(0)!r} (tools/collect.py 출력 확인)")
+    raw = _with_final_test(raw, os.path.join(here, "..", "reports", "bomin", "final_test"))
     data = raw.replace("</", "<\\/")  # </script> 방지
     cut = tpl.index("</style>") + len("</style>")
     head, body = tpl[:cut], tpl[cut:]
