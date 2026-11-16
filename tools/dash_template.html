@@ -161,7 +161,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   <header>
     <span class="demo" id="demo" hidden>예시 데이터: CSV에서 불러온 결과</span>
     <h1>팀 실험 대시보드</h1>
-    <p class="muted">PathMNIST(224)에서 희소 클래스의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 처음에는 TUM을 줄여 보았고, 지금은 9개 클래스를 하나씩 50장으로 줄여 돌려 보는 &lsquo;희소 클래스 돌리기&rsquo;가 중심이다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 탐색용(ext_val) 결과는 방법을 고르는 근거로 쓰지 않고, 최종 평가용(ext_test)은 선택이 끝날 때까지 열지 않는다.</p>
+    <p class="muted">PathMNIST(224)에서 희소 클래스의 성능을 올리는 손실·보정 방법을 팀이 나눠 실험한 결과를 모은다. 처음에는 TUM을 줄여 보았고, 지금은 9개 클래스를 하나씩 50장으로 줄여 돌려 보는 &lsquo;희소 클래스 돌리기&rsquo;가 중심이다. 설정이 다른 run은 칩으로 표시하고 같은 설정끼리만 비교한다. 방법은 탐색용(ext_val) 결과로 골랐고, 선택을 잠근 뒤(11/13)에 최종 평가용 test(ext_test·test_full)를 한 번 열었다. 최종 결과는 ⑥에서 본다.</p>
     <div class="stats" id="stats"></div>
   </header>
 
@@ -864,7 +864,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       {n:'③',t:'cosine head',st:LOSS.length?'분석 있음':'준비 중',cls:LOSS.length?'ok':'soon',big:LOSS.length?lossRows('new','cos_ce').length:'–',unit:LOSS.length?'시드':'',sub:LOSS.length?'선형 CE vs cosine CE 짝 비교 (철민 신규 묶음, val)':'선형 vs cosine 짝 비교 화면을 만들 예정',go:LOSS.length?'cos':null},
       {n:'④',t:'염색 변형',st:STAIN.sigma.length?'분석 있음':'없음',cls:STAIN.sigma.length?'ok':'soon',big:(base.length&&strong.length)?sgn(mean(base)):'–',unit:'%p',sub:(base.length&&strong.length)?'σ=0.2에서 TUM recall 하락, WCE·CB 평균 (색 변형 없이 학습) → strong '+sgn(mean(strong))+'%p':'',go:'stain'},
       {n:'⑤',t:'희소 클래스 돌리기',st:missing.length?'진행 중':'완료',cls:missing.length?'run':'ok',big:(bs!==null&&ce!==null)?sgn((bs-ce)*100):'–',unit:'%p',sub:'Balanced Softmax − CE (ext_val, 탐색용)'+(missing.length?' · '+missing.map(rotLabel).join('·')+' 결과 아직 없음':''),go:'rotation'},
-      {n:'⑥',t:'결정',st:OPEN_DECISIONS.length+'개 남음',cls:'run',big:OPEN_DECISIONS.length,unit:'가지',sub:'정할 것: '+OPEN_DECISIONS.join(' · ')+' / 정함: '+DONE_DECISIONS.join(' · '),go:'decision'}
+      {n:'⑥',t:'결정',st:'최종 선택 완료',cls:'ok',big:'BS + 색 증강',unit:'',sub:'최종 test 희소 클래스 recall 90.3% (CE 81.6%) · 정함: '+DONE_DECISIONS.join(' · ')+' / 남은 일: '+OPEN_DECISIONS.join(' · '),go:'decision'}
     ];
     return '<h2>한눈에 보기</h2><p class="muted">실험이 이어진 순서대로 6단계다. 타일을 누르면 그 단계의 화면으로 간다. 숫자는 이 페이지의 데이터에서 계산한 값이다.</p>'+
       '<div class="home">'+T.map(function(t){ return '<'+(t.go?'button type="button" data-go="'+t.go+'"':'div')+' class="ht '+t.cls+'"><span class="hn">'+t.n+' '+esc(t.t)+'</span><span class="hs">'+esc(t.st)+'</span><span class="hb">'+esc(String(t.big))+'<small>'+esc(t.unit)+'</small></span><span class="hd">'+esc(t.sub)+'</span></'+(t.go?'button':'div')+'>'; }).join('')+'</div>';
