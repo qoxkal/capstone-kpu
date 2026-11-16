@@ -44,6 +44,10 @@ def _with_strmus(raw, folder):
     keep = ("method", "protocol", "cond", "seed", "rare_class", "xy", "y", "p", "confusion")
     d["strmus"] = dict(color=json.load(open(cpath, encoding="utf-8")),
                        tsne=[{k: v[k] for k in keep} for v in (json.load(open(f, encoding="utf-8")) for f in files)])
+    spath = os.path.join(folder, "shift_summary.json")  # 색 변화 평가(있으면)
+    if os.path.exists(spath):
+        sh = json.load(open(spath, encoding="utf-8"))
+        d["strmus"]["shift"] = dict(split=sh.get("split"), sigmas=sh.get("sigmas"), rows=sh.get("rows"))
     return json.dumps(d, ensure_ascii=False)
 
 

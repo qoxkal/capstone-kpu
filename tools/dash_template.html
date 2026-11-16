@@ -774,11 +774,32 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var ct='<div class="tablewrap"><table><thead><tr><th>클래스</th><th>평균 색</th>'+K.map(function(k){return '<th class="r">'+esc(k)+'</th>';}).join('')+'<th class="r">장수</th></tr></thead><tbody>'+
       cls.map(function(n){ var q=C.per_class[n], hi=(n==='STR'||n==='MUS'); return '<tr'+(hi?' style="font-weight:700"':'')+'><td>'+n+'</td><td><span style="display:inline-block;width:34px;height:14px;border-radius:4px;border:1px solid var(--line);background:'+rgb(q.mean)+'"></span></td>'+
         q.mean.map(function(v,i){return '<td class="r num">'+v.toFixed(3)+' <span class="muted" style="font-weight:400">±'+q.std[i].toFixed(2)+'</span></td>';}).join('')+'<td class="r num">'+q.n+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    var SH=S.shift, shiftHtml='';
+    if(SH&&SH.rows&&SH.rows.length){
+      var pct=function(v){return (v*100).toFixed(1);}, sig=SH.sigmas;
+      var lab=function(r){ return (r.method==='ce'?'CE':'Balanced Softmax + 색 증강'); };
+      var combos=[['ce','STR'],['balanced_softmax','STR'],['ce','MUS'],['balanced_softmax','MUS']];
+      var trs=combos.map(function(c){
+        var rs=SH.rows.filter(function(r){return r.method===c[0]&&r.rare_class===c[1];}).sort(function(a,b){return a.sigma-b.sigma;});
+        if(!rs.length) return '';
+        var key=(c[1]==='STR'?'str_to_mus':'mus_to_str'), cells=rs.map(function(r){ return '<td class="r num">'+pct(r[key])+'</td>'; }).join('');
+        var oc=rs.map(function(r){ return '<td class="r num">'+pct(r.other_recall)+'</td>'; }).join('');
+        return '<tr><th scope="row">'+lab(rs[0])+' · '+c[1]+' 50장 <span class="muted" style="font-weight:400">(시드 '+rs[0].n_runs+'개)</span></th><td>'+(c[1]==='STR'?'STR→MUS':'MUS→STR')+' 오류</td>'+cells+'</tr>'+
+          '<tr><th scope="row"></th><td class="muted">나머지 7개 클래스 recall</td>'+oc.replace(/<td class="r num">/g,'<td class="r num muted">')+'</tr>';
+      }).join('');
+      shiftHtml='<h2 style="margin-top:22px;font-size:16px">③ 색을 흔들면 더 틀리나</h2>'+
+        '<p class="muted">학습이 끝난 모델은 그대로 두고, 평가 사진에만 염색 색 변화(HED, σ)를 입혀 다시 쟀다. 숫자는 %이고 σ가 클수록 색 변화가 세다(0 = 변화 없음).</p>'+
+        '<div class="tablewrap"><table><thead><tr><th>모델</th><th>지표</th>'+sig.map(function(x){return '<th class="r">σ '+x+'</th>';}).join('')+'</tr></thead><tbody>'+trs+'</tbody></table></div>'+
+        '<ul style="margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px">'+
+        '<li>색 증강 없이 학습한 CE는 가장 센 σ=0.20에서 STR→MUS 오류가 +3.7%p, MUS→STR 오류가 +2.7%p 늘었다. 그런데 나머지 7개 클래스 recall도 2.2~2.8%p 떨어져서, STR·MUS만 유독 색에 약하다고 보기는 어렵다.</li>'+
+        '<li>색 증강으로 학습한 Balanced Softmax는 거의 변하지 않았다(σ=0.20에서 오류가 +0.6~1.0%p). 그런데도 STR→MUS 오류는 약 21%가 남아서, 남은 혼동이 색 때문만은 아니다.</li></ul>'+
+        '<p class="note">선택용 평가 사진(ext_val), 같은 모델 시드 수는 위 표에 적었다. 색 변화는 모델 평가에만 입혔고 학습에는 쓰지 않았다. 원인을 확정하는 시험이 아니라 단서를 보는 시험이다.</p>';
+    }
     var P=C.pair;
     return '<details id="strDet" style="margin-top:30px"'+(state.strOpen?' open':'')+'><summary style="cursor:pointer;font-size:20px;font-weight:700;letter-spacing:-.01em;padding:6px 0">STR·MUS는 왜 약한가 <span class="muted" style="font-weight:400;font-size:13px">(눌러서 펼치기·접기)</span></summary>'+
       '<p class="muted" style="margin-top:8px">두 클래스는 서로 가까워서 STR 사진이 MUS로(또는 그 반대로) 틀리는 일이 많다. 공식 test 절반(ext_val)의 사진으로 두 가지를 확인했다.</p>'+
       '<h2 style="margin-top:14px;font-size:16px">① 특징 공간(t-SNE)에서 어디에 있나</h2>'+
-      '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+T.map(panel).join('')+'</div>'+
+      '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+T.map(function(t){ return panel(t); }).join('')+'</div>'+
       '<p class="note">빨강 STR, 파랑 MUS, 회색 나머지 7개 클래스, × 표시는 잘못 맞힌 STR·MUS 사진이다. 시드 11 하나로 그린 그림이고 t-SNE는 run마다 좌표가 달라서 <b>그림끼리 위치를 비교하면 안 된다</b>(한 그림 안에서 점이 섞였는지만 본다). 점의 모양을 숫자로 읽지 않는다.</p>'+
       '<ul style="margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><li>STR과 MUS는 한가운데에 붙어 있고, 나머지 클래스는 멀리 따로 모여 있다. 그래서 오분류가 두 클래스 사이에 몰린다.</li><li>같은 클래스끼리는 대체로 뭉쳐 있어서(가까운 점 10개 중 87~95%가 같은 클래스) 두 클래스가 완전히 섞여 있지는 않다. 틀리는 것은 주로 경계 근처다.</li><li>Balanced Softmax + 색 증강 그림이 CE보다 두 영역 사이가 더 벌어져 보인다(눈으로 본 인상이며 숫자로 잰 값은 아니다).</li></ul>'+
       '<h2 style="margin-top:22px;font-size:16px">①-2 전체 클래스 개관</h2><p class="muted">위 STR 50장 모델 2개의 <b>같은 그림</b>을 9개 클래스 색으로 다시 칠했다. 좌표가 위 그림과 같아서 위치가 그대로 대응한다.</p>'+
@@ -789,7 +810,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<h2 style="margin-top:22px;font-size:16px">② 색만으로 구별되나</h2>'+ct+
       '<p class="note">색 값은 0~1, ±는 클래스 안의 표준편차다. 사진마다 평균 R·G·B, 채도, 밝기 5개만 쓴다.</p>'+
       '<div class="card" style="margin-top:10px">STR과 MUS를 색 숫자 5개만으로 가르면 균형정확도 <b>'+(P.color_only_balanced_acc*100).toFixed(1)+'%</b> (우연 50%, 5겹 교차검증 ±'+(P.fold_std*100).toFixed(1)+'%p). 색만으로도 꽤 갈리지만 클래스 안의 흩어짐이 차이와 비슷해서 겹치는 사진도 많다. '+
-      '<span class="muted">이 숫자는 "색이 단서가 될 수 있다"는 뜻이지, 모델이 색을 쓴다는 증거는 아니다(모델이 색에 기대는지는 흑백 평가로 따로 봤다).</span></div></details>';
+      '<span class="muted">이 숫자는 "색이 단서가 될 수 있다"는 뜻이지, 모델이 색을 쓴다는 증거는 아니다(모델이 색에 기대는지는 흑백 평가로 따로 봤다).</span></div>'+shiftHtml+'</details>';
   }
   function renderRConf(){
     if(!RCONF.length) return '<h2>오분류 방향</h2><p class="empty">아직 혼동행렬이 없다. reports/&lt;작성자&gt;/confusion/confusion_ext_val.csv 가 있어야 한다.</p>';
