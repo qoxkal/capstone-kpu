@@ -32,6 +32,21 @@ def _with_final_test(raw, folder):
     return json.dumps(d, ensure_ascii=False)
 
 
+def _with_strmus(raw, folder):
+    """⑤ 오분류 방향 아래 "STR·MUS 분석"용: reports/hyeona/str_mus 의 색 통계와 t-SNE 좌표를 D.strmus 로 넣는다. 없으면 그대로 둔다."""
+    cpath = os.path.join(folder, "color_stats.json")
+    files = sorted(glob.glob(os.path.join(folder, "tsne_*.json")))
+    if not os.path.exists(cpath) or not files:
+        return raw
+    d = json.loads(raw)
+    if not isinstance(d, dict):
+        return raw
+    keep = ("method", "protocol", "cond", "seed", "rare_class", "xy", "y", "p", "confusion")
+    d["strmus"] = dict(color=json.load(open(cpath, encoding="utf-8")),
+                       tsne=[{k: v[k] for k in keep} for v in (json.load(open(f, encoding="utf-8")) for f in files)])
+    return json.dumps(d, ensure_ascii=False)
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     runs_path, out_path = sys.argv[1], sys.argv[2]
@@ -41,6 +56,7 @@ def main():
     if hit:
         sys.exit(f"공개 대시보드에 넣으면 안 되는 내용이 있음: {hit.group(0)!r} (tools/collect.py 출력 확인)")
     raw = _with_final_test(raw, os.path.join(here, "..", "reports", "bomin", "final_test"))
+    raw = _with_strmus(raw, os.path.join(here, "..", "reports", "hyeona", "str_mus"))
     data = raw.replace("</", "<\\/")  # </script> 방지
     cut = tpl.index("</style>") + len("</style>")
     head, body = tpl[:cut], tpl[cut:]
