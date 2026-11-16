@@ -22,6 +22,20 @@ sys.path.insert(0, os.path.join(REPO, "code"))
 import numpy as np  # noqa: E402
 
 COLOR_KEYS = ["R", "G", "B", "채도", "밝기"]
+# eval_extval.py·save_run.py를 가져다 쓰지 않고 여기에 둔다: 서버 저장소가 오래돼도(gray.py 없음 등) 돌아가게 하려는 것
+PROTOCOL_FILES = {"P2": "configs/protocol_p2.json", "P2-cos": "configs/protocol_p2_cos.json",
+                  "P2-cos-sj-light": "configs/protocol_p2_cos_sj_light.json",
+                  "P2-cos-sj-strong": "configs/protocol_p2_cos_sj_strong.json",
+                  "P2-sj-strong": "configs/protocol_p2_sj_strong.json"}
+
+
+def tsne_2d(features, seed=0, perplexity=30):
+    """code/save_run.py의 tsne_2d와 같다 (특징 N x 512 → PCA 50차원 → t-SNE 2차원)."""
+    from sklearn.decomposition import PCA
+    from sklearn.manifold import TSNE
+    x = np.asarray(features, dtype=np.float32)
+    x = PCA(n_components=min(50, x.shape[1]), random_state=seed).fit_transform(x)
+    return TSNE(n_components=2, perplexity=perplexity, init="pca", random_state=seed).fit_transform(x)
 
 
 def color_features(batch_u8):
@@ -73,7 +87,6 @@ def get_args():
 def main():
     a = get_args()
     import torch
-    from save_run import tsne_2d
     from v2.config import load_protocol
     from v2.data import EvalImages, ImageStore, build_cache
     from v2.ids import CLASS_NAMES, rare_class, read_json, sha256_file, sha256_json
@@ -81,8 +94,6 @@ def main():
     from v2.metrics import compute_metrics
     from v2.model import build_model
     from v2.train import predict
-    sys.path.insert(0, os.path.join(REPO, "code", "bomin", "ext_val"))
-    from eval_extval import PROTOCOL_FILES  # noqa: E402
 
     m = V2Manifests(a.manifests)
     sp = read_json(a.split)
