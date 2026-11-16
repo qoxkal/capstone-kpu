@@ -746,22 +746,25 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var NM=['ADI','BACK','DEB','LYM','MUC','MUS','NORM','STR','TUM'];
     var order=function(t){ return (t.rare_class==='STR'?0:10)+(t.method==='ce'?0:1); };
     var T=S.tsne.slice().sort(function(a,b){return order(a)-order(b);});
-    function panel(t){
+    var CLCOL=['var(--s6)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s1)','var(--s7)','var(--s8)','var(--s9)']; /* 순서 = NM. MUS는 위 그림과 같은 파랑(s1), STR은 같은 빨강(s8) */
+    function panel(t,all){
       var xs=t.xy.map(function(a){return a[0];}), ys=t.xy.map(function(a){return a[1];});
       var x0=Math.min.apply(null,xs), x1=Math.max.apply(null,xs), y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys), W=300, M=10;
       var sx=function(v){return (M+(v-x0)/(x1-x0||1)*(W-2*M)).toFixed(1);}, sy=function(v){return (M+(1-(v-y0)/(y1-y0||1))*(W-2*M)).toFixed(1);};
-      var g='',r='',b='',w='';
+      var g='',r='',b='',w='',cp=NM.map(function(){return '';});
       t.xy.forEach(function(a,i){ var d='M'+sx(a[0])+' '+sy(a[1])+'h0';
+        if(all){ cp[t.y[i]]+=d; return; }
         if(t.y[i]===7) r+=d; else if(t.y[i]===5) b+=d; else g+=d;
         if((t.y[i]===7||t.y[i]===5) && t.p[i]!==t.y[i]) w+='M'+(+sx(a[0])-2.5).toFixed(1)+' '+(+sy(a[1])-2.5).toFixed(1)+'l5 5m-5 0l5-5'; });
       var c=t.confusion, rc=NM.indexOf(t.rare_class), tot=c[rc].reduce(function(p,q){return p+q;},0);
       var meth=(t.method==='ce'?'CE':'Balanced Softmax'+(t.protocol==='P2-cos-sj-strong'?' + 색 증강':''));
       return '<div class="card" style="padding:12px"><div style="font-weight:600;font-size:13px;min-height:2.6em">'+esc(meth)+' · '+t.rare_class+' 50장</div>'+
         '<svg viewBox="0 0 '+W+' '+W+'" style="width:100%;height:auto;display:block;background:var(--soft);border-radius:10px" role="img" aria-label="'+esc(meth)+' '+t.rare_class+' 50장 t-SNE">'+
+        (all? NM.map(function(n,k){ return '<path d="'+cp[k]+'" stroke="'+CLCOL[k]+'" stroke-width="2.8" stroke-linecap="round" fill="none"/>'; }).join('')+'</svg>' :
         '<path d="'+g+'" stroke="var(--s9)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" fill="none"/>'+
         '<path d="'+b+'" stroke="var(--s1)" stroke-width="3.2" stroke-linecap="round" fill="none"/>'+
         '<path d="'+r+'" stroke="var(--s8)" stroke-width="3.2" stroke-linecap="round" fill="none"/>'+
-        '<path d="'+w+'" stroke="var(--fg)" stroke-width="1" fill="none"/></svg>'+
+        '<path d="'+w+'" stroke="var(--fg)" stroke-width="1" fill="none"/></svg>')+
         '<div class="note">'+t.rare_class+' recall '+(c[rc][rc]/tot*100).toFixed(1)+'% · 시드 '+t.seed+'</div></div>';
     }
     var C=S.color, cls=Object.keys(C.per_class), K=C.keys;
@@ -776,6 +779,10 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+T.map(panel).join('')+'</div>'+
       '<p class="note">빨강 STR, 파랑 MUS, 회색 나머지 7개 클래스, × 표시는 잘못 맞힌 STR·MUS 사진이다. 시드 11 하나로 그린 그림이고 t-SNE는 run마다 좌표가 달라서 <b>그림끼리 위치를 비교하면 안 된다</b>(한 그림 안에서 점이 섞였는지만 본다). 점의 모양을 숫자로 읽지 않는다.</p>'+
       '<ul style="margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><li>STR과 MUS는 한가운데에 붙어 있고, 나머지 클래스는 멀리 따로 모여 있다. 그래서 오분류가 두 클래스 사이에 몰린다.</li><li>같은 클래스끼리는 대체로 뭉쳐 있어서(가까운 점 10개 중 87~95%가 같은 클래스) 두 클래스가 완전히 섞여 있지는 않다. 틀리는 것은 주로 경계 근처다.</li><li>Balanced Softmax + 색 증강 그림이 CE보다 두 영역 사이가 더 벌어져 보인다(눈으로 본 인상이며 숫자로 잰 값은 아니다).</li></ul>'+
+      '<h2 style="margin-top:22px;font-size:16px">①-2 전체 클래스 개관</h2><p class="muted">위 STR 50장 모델 2개의 <b>같은 그림</b>을 9개 클래스 색으로 다시 칠했다. 좌표가 위 그림과 같아서 위치가 그대로 대응한다.</p>'+
+      '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">'+T.filter(function(t){return t.rare_class==='STR';}).map(function(t){return panel(t,true);}).join('')+'</div>'+
+      '<div class="cfgrow" style="margin-top:6px">'+NM.map(function(n,k){ return '<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+CLCOL[k]+'"></i>'+n+'</span>'; }).join('')+'</div>'+
+      '<p class="note">개관용 그림이다. 색이 9개라 가까운 클래스는 점이 겹쳐 보이고, 위치를 숫자로 읽지 않는다. STR·MUS 외에 어떤 클래스끼리 가까운지(예: TUM과 NORM)를 대강 볼 수 있다.</p>'+
       '<h2 style="margin-top:22px;font-size:16px">② 색만으로 구별되나</h2>'+ct+
       '<p class="note">색 값은 0~1, ±는 클래스 안의 표준편차다. 사진마다 평균 R·G·B, 채도, 밝기 5개만 쓴다.</p>'+
       '<div class="card" style="margin-top:10px">STR과 MUS를 색 숫자 5개만으로 가르면 균형정확도 <b>'+(P.color_only_balanced_acc*100).toFixed(1)+'%</b> (우연 50%, 5겹 교차검증 ±'+(P.fold_std*100).toFixed(1)+'%p). 색만으로도 꽤 갈리지만 클래스 안의 흩어짐이 차이와 비슷해서 겹치는 사진도 많다. '+
