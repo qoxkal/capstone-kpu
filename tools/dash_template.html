@@ -1069,6 +1069,14 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var head='<div class="card" style="margin-bottom:14px"><div class="muted" style="font-size:12.5px">최종 선택</div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px">Balanced Softmax + 색 증강</div>'+
       '<div>희소 클래스를 맞힌 비율 <b>'+pct(fin.rare)+'%</b> <span class="muted">(기준선 CE '+pct(ce.rare)+'% → +'+pct(fin.rare-ce.rare)+'%p)</span> · 나머지 클래스 F1 <b>'+pct(fin.nonrare)+'%</b> <span class="muted">(CE '+pct(ce.nonrare)+'%)</span></div>'+
       '<div class="note">'+(split==='test_full'?'공식 test 전체':'공식 test 절반(ext_test)')+' · 시드 3개 평균 · 9개 클래스를 한 번씩 희소(50장)로 돌린 값의 평균</div></div>';
+    var SU=D.setup, su='';
+    if(SU){ var stn=SU.stain||{}, pc=function(x){return Math.round(x*100);};
+      su='<h2 style="margin-top:22px">최종 설정: 무엇을 어떻게 썼나</h2><div class="tablewrap"><table><thead><tr><th></th><th>Balanced Softmax (손실)</th><th>HED stain jitter strong (색 증강)</th></tr></thead><tbody>'+
+        '<tr><td>하는 일</td><td>점수(logit)에 log(클래스 장수)를 더한 뒤 교차엔트로피를 계산한다. 장수가 적은 클래스는 더해지는 값이 작아, 학습 때 그 클래스 점수를 키우도록 압력이 걸린다.</td><td>사진을 염색 성분 H(헤마톡실린)·E(에오신)·D로 나눠 성분마다 \u03b1배 한 뒤 RGB로 되돌린다 (Tellez et al. 2019).</td></tr>'+
+        '<tr><td>값</td><td>\u03c4 = '+SU.bs.tau+' · 장수는 중복 없는 원본 기준(학습 데이터만)</td><td>\u03c3 = '+stn.sigma+' (\u03b1는 성분마다 '+(1-stn.sigma).toFixed(2)+'~'+(1+stn.sigma).toFixed(2)+' 균등) · bias '+stn.bias+' · 적용 확률 '+pc(stn.p)+'%'+(stn.light_sigma?' (light는 \u03c3 '+stn.light_sigma+')':'')+'</td></tr>'+
+        '<tr><td>적용 시점</td><td>학습 때만 보정한다. 평가는 보정 없는 원래 점수로 한다.</td><td>학습 때만 적용하고 평가에는 쓰지 않는다. 뒤집기·회전과 별도 난수라 기준 run과의 차이가 색 증강 하나뿐이다.</td></tr>'+
+        '<tr><td>함께 고정</td><td>코사인 분류층(logit scale '+SU.logit_scale+')</td><td>프로토콜 '+esc(SU.protocol_id)+'</td></tr></tbody></table></div>'+
+        '<p class="note">공통: '+esc(SU.arch)+'(ImageNet 사전학습 '+esc(SU.pretrained)+'), '+esc(SU.opt)+' lr '+SU.lr+' · wd '+SU.wd+', 배치 '+SU.batch_size+', '+SU.total_updates+' 업데이트('+esc(SU.sched)+', warmup '+SU.warmup+'), 뒤집기 '+SU.hflip+'/'+SU.vflip+' · 90도 회전. 값은 configs/ 의 프로토콜 파일에서 읽는다.</p>'; }
     var steps=[['11/12','선택 규칙 확정','희소 클래스 recall이 가장 높은 방법. 단, 나머지 클래스 F1이 CE보다 1%p 넘게 낮으면 제외. 비슷하면(p≥0.05) 나머지 F1이 높은 쪽.'],
       ['11/12','후보 2개로 압축','시드 3개: Balanced Softmax(BS), BS + 색 증강'],
       ['11/13','시드 5개로 재확인','희소 recall 89.0 vs 89.6 (p=0.458, 차이 없음) → 나머지 F1이 높은 BS + 색 증강 (93.0 vs 91.9)'],
@@ -1090,7 +1098,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<li>BS와 BS + 색 증강의 희소 recall 차이는 통계적으로 유의하지 않다(+1.2%p p=0.08, +0.9%p p=0.22). 색 증강을 고른 이유는 나머지 클래스 F1이 확실히 높기 때문이다(+1.1%p, p&lt;0.001).</li>'+
       (bs?'<li>TUM recall은 BS + 색 증강이 BS보다 '+pct(bs.cls.TUM-fin.cls.TUM)+'%p 낮다.</li>':'')+
       '<li>PathMNIST 한 데이터셋에서 확인한 결과다.</li></ul><div class="note">p값은 보민의 통계 계산 결과이며 이 화면에서 다시 계산한 값이 아니다.</div></div>';
-    return '<h2>최종 결정</h2>'+head+tl+tb+cl+lim;
+    return '<h2>최종 결정</h2>'+head+su+tl+tb+cl+lim;
   }
   /* 탭은 실험이 이어진 순서(흐름)대로 묶는다. 아직 화면이 없는 단계는 "준비 중"으로 보여 준다. */
   var FLOW=[

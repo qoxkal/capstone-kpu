@@ -32,6 +32,31 @@ def _with_final_test(raw, folder):
     return json.dumps(d, ensure_ascii=False)
 
 
+def _with_setup(raw, cfgdir):
+    """⑥ 결정 화면 위쪽 "최종 설정"용: 최종 후보(BS + 색 증강)의 프로토콜 값을 configs/ 에서 읽어 D.setup 으로 넣는다. 없으면 그대로 둔다."""
+    def load(name):
+        path = os.path.join(cfgdir, name)
+        return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else None
+    strong, light = load("protocol_p2_cos_sj_strong.json"), load("protocol_p2_cos_sj_light.json")
+    if not strong:
+        return raw
+    d = json.loads(raw)
+    if not isinstance(d, dict):
+        return raw
+    st, a = strong["augment"]["stain"], strong["augment"]
+    d["setup"] = dict(
+        protocol_id=strong["protocol_id"], arch=strong["model"]["arch"], pretrained=strong["model"]["pretrained"],
+        head=strong["model"]["head"], logit_scale=strong["model"]["logit_scale"],
+        opt=strong["optimizer"]["name"], lr=strong["optimizer"]["lr"], wd=strong["optimizer"]["weight_decay"],
+        batch_size=strong["batch_size"], total_updates=strong["budget"]["total_updates"],
+        sched=strong["schedule"]["name"], warmup=strong["schedule"].get("warmup_updates"),
+        hflip=a["hflip"], vflip=a["vflip"], rot90=a["rot90"],
+        stain=dict(sigma=st["sigma"], bias=st["bias"], p=st["p"], method=st["method"],
+                   light_sigma=(light["augment"]["stain"]["sigma"] if light else None)),
+        bs=dict(tau=1.0))  # tau=1.0은 code/v2/losses.py 의 balanced_softmax 고정값
+    return json.dumps(d, ensure_ascii=False)
+
+
 def _with_strmus(raw, folder):
     """⑤ 오분류 방향 아래 "STR·MUS 분석"용: reports/hyeona/str_mus 의 색 통계와 t-SNE 좌표를 D.strmus 로 넣는다. 없으면 그대로 둔다."""
     cpath = os.path.join(folder, "color_stats.json")
@@ -60,6 +85,7 @@ def main():
     if hit:
         sys.exit(f"공개 대시보드에 넣으면 안 되는 내용이 있음: {hit.group(0)!r} (tools/collect.py 출력 확인)")
     raw = _with_final_test(raw, os.path.join(here, "..", "reports", "bomin", "final_test"))
+    raw = _with_setup(raw, os.path.join(here, "..", "configs"))
     raw = _with_strmus(raw, os.path.join(here, "..", "reports", "hyeona", "str_mus"))
     data = raw.replace("</", "<\\/")  # </script> 방지
     cut = tpl.index("</style>") + len("</style>")
