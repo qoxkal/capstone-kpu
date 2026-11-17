@@ -22,7 +22,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 CLASS_NAMES = ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"]
-RUN_RE = re.compile(r"^(?P<method>.+?)_(?P<cond>[a-z]+_0050)_s(?P<seed>\d+)_r101_A_(?P<protocol>.+)_[0-9a-f]{10}$")
+# 라벨: A(기본), CM_x1·CMO_x1처럼 <이름>_x<k> 꼴. 라벨 뒤 첫 "_" 다음이 프로토콜(P2...)이다.
+RUN_RE = re.compile(r"^(?P<method>.+?)_(?P<cond>[a-z]+_0050)_s(?P<seed>\d+)_r101_(?P<label>A|[A-Za-z0-9]+_x\d+)_(?P<protocol>P2.+)_[0-9a-f]{10}$")
 
 
 def select_examples(labels, preds_by_seed, true_c, pred_c, n, rng, min_seeds=None):
@@ -37,12 +38,12 @@ def select_examples(labels, preds_by_seed, true_c, pred_c, n, rng, min_seeds=Non
     return sorted(int(i) for i in pick), int(len(cand)), [int(wrong[:, i].sum()) for i in sorted(int(i) for i in pick)]
 
 
-def load_logits(root, method, protocol, cond):
-    """방법·프로토콜·조건의 시드별 ext_val 점수와 라벨을 읽는다."""
+def load_logits(root, method, protocol, cond, label="A"):
+    """방법·프로토콜·조건(·run 라벨)의 시드별 ext_val 점수와 라벨을 읽는다. label 기본 A(일반), CutMix는 CM_x1·CMO_x1."""
     out, labels = {}, None
-    for p in sorted(glob.glob(os.path.join(root, f"{method}_{protocol}", "logits", f"{method}_{cond}_s*_r101_A_{protocol}_*.npz"))):
+    for p in sorted(glob.glob(os.path.join(root, f"{method}_{protocol}", "logits", f"{method}_{cond}_s*_r101_{label}_{protocol}_*.npz"))):
         m = RUN_RE.match(os.path.basename(p)[:-4])
-        if not m or m["method"] != method or m["protocol"] != protocol or m["cond"] != cond:
+        if not m or m["method"] != method or m["protocol"] != protocol or m["cond"] != cond or m["label"] != label:
             continue
         d = np.load(p)
         z, y = d["ext_val"], d["ext_val__labels"]
@@ -64,7 +65,7 @@ def get_args():
     p.add_argument("--logits-root", default=None, help="예: /data/$USER/rare_rotation_extval (--refs-only면 불필요)")
     p.add_argument("--refs", type=int, default=3, help="클래스마다 기준 사진 장수(0이면 안 만듦)")
     p.add_argument("--refs-only", action="store_true", help="기준 사진만 만든다")
-    p.add_argument("--methods", nargs="+", default=["ce:P2-cos", "balanced_softmax:P2-cos"], help="방법:프로토콜")
+    p.add_argument("--methods", nargs="+", default=["ce:P2-cos", "balanced_softmax:P2-cos"], help="방법:프로토콜[:run 라벨] (라벨 생략 시 A, 예: balanced_softmax:P2-cos-sj-strong:CMO_x1)")
     p.add_argument("--pairs", nargs="+", default=["STR:MUS", "MUS:STR", "TUM:NORM", "NORM:TUM", "LYM:DEB", "DEB:MUS"], help="진짜:예측")
     p.add_argument("--n", type=int, default=4)
     p.add_argument("--size", type=int, default=112, help="썸네일 한 변(px)")
@@ -123,28 +124,30 @@ def main():
         print(f"기준 사진 {len(ref_rows)}장 저장", flush=True)
     rows = []
     for mp in ([] if a.refs_only else a.methods):
-        method, protocol = mp.split(":")
+        method, protocol, *lab = mp.split(":")
+        label = lab[0] if lab else "A"
+        tag = f"{method}_{protocol}" + ("" if label == "A" else f"_{label}")   # 라벨이 다르면 출력 폴더도 따로
         for pair in a.pairs:
             t, p_ = pair.split(":")
             tc, pc = CLASS_NAMES.index(t), CLASS_NAMES.index(p_)
-            preds, labels = load_logits(a.logits_root, method, protocol, f"{t.lower()}_0050")
+            preds, labels = load_logits(a.logits_root, method, protocol, f"{t.lower()}_0050", label)
             if len(preds) < 3:
-                print(f"[skip] {method} {protocol} {pair}: 시드 {sorted(preds)}만 있음", flush=True)
+                print(f"[skip] {method} {protocol} {label} {pair}: 시드 {sorted(preds)}만 있음", flush=True)
                 continue
             if not np.array_equal(labels, ev.labels):
                 raise SystemExit("logits의 라벨 순서가 manifest의 ext_val 순서와 다릅니다")
             rng = np.random.default_rng([a.seed, tc, pc])
             idx, n_cand, wrong = select_examples(labels, preds, tc, pc, a.n, rng)
-            d = os.path.join(a.out, f"{method}_{protocol}")
+            d = os.path.join(a.out, tag)
             os.makedirs(d, exist_ok=True)
             for k, (i, w) in enumerate(zip(idx, wrong), 1):
                 save_thumb(i, os.path.join(d, f"{t}_as_{p_}_{k}.jpg"))
-                rows.append(dict(method=method, protocol=protocol, true=t, pred=p_, k=k, source_index=m.by_id[ev.ids[i]]["source_index"],
+                rows.append(dict(method=method, protocol=protocol, label=label, true=t, pred=p_, k=k, source_index=m.by_id[ev.ids[i]]["source_index"],
                                  seeds_wrong=w, n_seeds=len(preds), n_candidates=n_cand))
-            print(f"{method} {protocol} {t}->{p_}: 후보 {n_cand}장 중 {len(idx)}장 저장", flush=True)
+            print(f"{method} {protocol} {label} {t}->{p_}: 후보 {n_cand}장 중 {len(idx)}장 저장", flush=True)
     if not a.refs_only:
         with open(os.path.join(a.out, "examples.csv"), "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=["method", "protocol", "true", "pred", "k", "source_index", "seeds_wrong", "n_seeds", "n_candidates"])
+            w = csv.DictWriter(f, fieldnames=["method", "protocol", "label", "true", "pred", "k", "source_index", "seeds_wrong", "n_seeds", "n_candidates"])
             w.writeheader()
             w.writerows(rows)
     print(f"저장: {a.out} ({len(rows)}장)")
