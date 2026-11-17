@@ -67,7 +67,9 @@ def main():
                 j = json.load(f)
             if "run_id" not in j or a.split not in j:
                 continue  # members_*.json 등 다른 파일
-            rows.append((path, dict(run_id=j["run_id"], method=j["method"], protocol=j["protocol_id"], seed=j["seed"],
+            # 학습 처리(CutMix 등)가 A가 아니면 프로토콜 이름에 붙여 기준 run과 다른 그룹으로 센다 (예: P2-cos-sj-strong+CM_x1)
+            prot = j["protocol_id"] + ("" if j.get("treatment", "A") == "A" else "+" + j["treatment"])
+            rows.append((path, dict(run_id=j["run_id"], method=j["method"], protocol=prot, seed=j["seed"],
                                     cond=j.get("cond"), rare_class=j.get("rare_class"), split=a.split, **j[a.split])))
     cell = {}  # (method, protocol, rare_class, seed) -> row
     for path, r in rows:

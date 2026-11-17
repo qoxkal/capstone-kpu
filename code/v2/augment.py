@@ -109,6 +109,25 @@ def sample_cutmix(gen, batch, alpha, size=224):
     return lam, perm, (y1, y2, x1, x2)
 
 
+def sample_cutmix_rare(gen, batch, n_rare, stain=None):
+    """희소 클래스 붙이기(CMO 방식, Park et al. 2022)용 추가 추출: 조각 원본 번호(희소 클래스 원본 n_rare장 중)와
+    그 조각 원본에 줄 뒤집기·회전, 색 증강 파라미터. sample_cutmix 다음에 같은 스트림에서 항상 같은 개수를 뽑는다."""
+    if n_rare < 1:
+        raise ValueError("rare-class paste needs at least one rare-class image")
+    src = gen.integers(0, n_rare, size=batch).astype(np.int64)
+    fr = sample_fliprot(gen, batch)
+    st = sample_stain(gen, batch, float(stain["sigma"]), float(stain["bias"]), float(stain["p"])) if stain else None
+    return src, fr, st
+
+
+def paste_box(x, onehot, lam, box, src_x, src_onehot):
+    """x의 사각형 안을 src_x의 같은 자리로 바꾸고 정답을 lam : 1-lam 으로 섞는다 (src_x는 x와 같은 정규화·증강을 거친 것)."""
+    y1, y2, x1, x2 = box
+    out = x.clone()
+    out[:, :, y1:y2, x1:x2] = src_x[:, :, y1:y2, x1:x2]
+    return out, lam * onehot + (1.0 - lam) * src_onehot
+
+
 def apply_cutmix(x, onehot, lam, perm, box):
     """x: (B,3,H,W). 사각형 안을 순열로 짝지은 사진의 같은 자리로 바꾸고, 정답은 lam : 1-lam 으로 섞는다."""
     import torch

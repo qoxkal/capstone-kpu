@@ -16,6 +16,10 @@
 # 평가 결과: $OUT/<method>_<protocol>/<run_id>.json (run마다 하나). 같은 폴더의 per_run.csv는 마지막 job 것만 남으니
 # 요약은 summarize.py --json-dir 로 run별 JSON을 읽는다.
 #   일부만: CONDS="adi_0050 back_0050" SEEDS="11" ...   평가 건너뛰기: SKIP_EVAL=1
+# CutMix(학습 처리 옵션): TRAIN_ARGS로 넘기고 LABEL에 run_id의 처리 이름을 적는다 (기본 A).
+#   일반 CutMix:          TRAIN_ARGS="--cutmix" LABEL=CM_x1
+#   희소 클래스 붙이기:   TRAIN_ARGS="--cutmix --cutmix-source rare" LABEL=CMO_x1
+#   평가 결과는 $OUT/<method>_<protocol>_<LABEL>/ 에 따로 쌓인다 (A는 기존과 같은 $OUT/<method>_<protocol>/).
 # 기본 CONDS에 tum_0050도 넣었다: 이미 학습한 TUM run은 건너뛰고 같은 평가 스크립트로만 다시 잰다 (9개 클래스가 한 표에 모임).
 # 1 run 약 25분(4,200 update) 기준 새로 학습할 8조건 × 3시드 = 24 run ≈ 10시간. 시간 한도가 짧으면 CONDS를 나눠 여러 번 제출한다.
 set -euo pipefail
@@ -31,6 +35,8 @@ ARTIFACTS="${ARTIFACTS:-/data/$USER/pm224_v2_artifacts}"
 WEIGHTS="${WEIGHTS:-/data/$USER/torch_home/resnet18-f37072fd.pth}"
 OUT="${OUT:-/data/$USER/rare_rotation_extval}"
 PY="${PY:-python}"
+LABEL="${LABEL:-A}"
+read -ra TRAIN_EXTRA <<< "${TRAIN_ARGS:-}"
 
 cd "$REPO"
 bash scripts/seraph/prep_data_v2.sh --tar-dir "$TAR_DIR" --dest "$LOCAL" --repo "$REPO" --python "$PY"
@@ -40,7 +46,7 @@ PID="$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["protocol_i
 
 done_run() {  # 같은 방법·조건·시드·프로토콜의 학습 완료 run.json이 있으면 0
   local f
-  for f in results/"$OWNER"/"$METHOD"/"${METHOD}_${1}_s${2}_${SUBSET}_A_${PID}_"*/run.json; do
+  for f in results/"$OWNER"/"$METHOD"/"${METHOD}_${1}_s${2}_${SUBSET}_${LABEL}_${PID}_"*/run.json; do
     [ -f "$f" ] || continue
     if "$PY" -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["status"] in ("trained","evaluated") else 1)' "$f"; then
       return 0
@@ -59,7 +65,8 @@ for COND in $CONDS; do
     "$PY" code/v2/train.py --protocol "$PROTOCOL" --manifests data_manifests/pm224_v2_p11 \
       --pool-root "$LOCAL/pathmnist224_TUM_seed11" --cache-root "$LOCAL/pm224_v2_cache" \
       --artifacts-root "$ARTIFACTS" --weights "$WEIGHTS" \
-      --owner "$OWNER" --method "$METHOD" --cond "$COND" --subset "$SUBSET" --seed "$SEED" --resume
+      --owner "$OWNER" --method "$METHOD" --cond "$COND" --subset "$SUBSET" --seed "$SEED" --resume \
+      ${TRAIN_EXTRA[@]+"${TRAIN_EXTRA[@]}"}
   done
 done
 
@@ -67,10 +74,10 @@ if [ "${SKIP_EVAL:-0}" != 1 ]; then
   RUNS=()
   for COND in $CONDS; do
     for SEED in $SEEDS; do
-      RUNS+=("results/$OWNER/$METHOD/${METHOD}_${COND}_s${SEED}_${SUBSET}_A_${PID}_*/run.json")
+      RUNS+=("results/$OWNER/$METHOD/${METHOD}_${COND}_s${SEED}_${SUBSET}_${LABEL}_${PID}_*/run.json")
     done
   done
   "$PY" code/bomin/ext_val/eval_extval.py --runs "${RUNS[@]}" \
     --pool-root "$LOCAL/pathmnist224_TUM_seed11" --cache-root "$LOCAL/pm224_v2_cache" \
-    --artifacts-root "$ARTIFACTS" --out "$OUT/${METHOD}_${PID}"
+    --artifacts-root "$ARTIFACTS" --out "$OUT/${METHOD}_${PID}$([ "$LABEL" = A ] || echo "_$LABEL")"
 fi

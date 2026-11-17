@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 from v2.ids import CLASS_NAMES, NUM_CLASSES, rare_class  # noqa: E402
 
 RUN_RE = re.compile(r"^(?P<method>.+?)_(?P<cond>[a-z]+_\d{4})_s(?P<seed>\d+)_(?P<subset>r\d{3}|pool1000)_"
-                    r"(?P<label>[A-Za-z0-9]+)_(?P<protocol>P2[^_]*)_(?P<uid>[0-9a-f]{10})$")
+                    r"(?P<label>[A-Za-z0-9]+(?:_x\d+)?)_(?P<protocol>P2[^_]*)_(?P<uid>[0-9a-f]{10})$")
 
 
 def parse_run_id(run_id):
@@ -78,7 +78,8 @@ def main():
             labels_ref = y
         elif not np.array_equal(labels_ref, y):
             raise SystemExit(f"{rid}: 평가 이미지 순서가 다른 run과 다릅니다")
-        key = (info["method"], info["protocol"], info["cond"])
+        prot = info["protocol"] + ("" if info["label"] == "A" else "+" + info["label"])  # CutMix 등은 따로 묶는다
+        key = (info["method"], prot, info["cond"])
         if info["seed"] in groups[key]:
             raise SystemExit(f"같은 칸에 run이 둘: {key} s{info['seed']}")
         groups[key][info["seed"]] = confusion(d[a.split], y)
