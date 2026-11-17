@@ -82,6 +82,18 @@ class ExposureTrace:
             other = original_ids[int(perm[i])]
             self.contrib[other] = self.contrib.get(other, 0.0) + (1.0 - lam)
 
+    def add_paste(self, original_ids, lam, box, src_original_ids, on=True):
+        """희소 클래스 붙이기 배치: add(lam 없이)로 센 뒤 호출한다. 붙인 면적만큼 기여량을 조각 원본으로 옮기고
+        (적용 여부·사각형·lam·조각 원본)을 mix digest 사슬에 더한다."""
+        head = np.asarray([int(on), *box], dtype=np.int64).tobytes() + np.asarray([lam], dtype=np.float64).tobytes()
+        self.mix = chain(self.mix, head + "|".join(src_original_ids).encode())
+        if not on:
+            return
+        for oid in original_ids:
+            self.contrib[oid] = self.contrib.get(oid, 0.0) - (1.0 - lam)
+        for oid in src_original_ids:
+            self.contrib[oid] = self.contrib.get(oid, 0.0) + (1.0 - lam)
+
     def state_dict(self):
         return dict(items=self.items, aug=self.aug, mix=self.mix, count=dict(self.count), contrib=dict(self.contrib))
 
