@@ -59,7 +59,7 @@ class Training(unittest.TestCase):
         self.assertEqual(rec["treatment"]["label"], "CMOadj_x1")
         lp = rec["treatment"]["loss_params"]
         self.assertEqual(lp["count_basis"], "cmo_effective")
-        want = cmo_effective_counts(lp["unique_counts"], 7, 0.5, expected_cutmix_paste(1.0, 224))
+        want = cmo_effective_counts(lp["unique_counts"], 7, 0.5, expected_cutmix_paste(1.0, F.SIZE))
         np.testing.assert_allclose(lp["class_counts"], want)
         self.assertEqual(rec["treatment"]["mixup"]["bs_counts"], "effective")
         self.assertEqual(rec["exposure"]["cutmix"]["bs_counts"], "effective")
