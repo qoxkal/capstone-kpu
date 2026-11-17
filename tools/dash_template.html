@@ -1098,7 +1098,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
       '<li>BS와 BS + 색 증강의 희소 recall 차이는 통계적으로 유의하지 않다(+1.2%p p=0.08, +0.9%p p=0.22). 색 증강을 고른 이유는 나머지 클래스 F1이 확실히 높기 때문이다(+1.1%p, p&lt;0.001).</li>'+
       (bs?'<li>TUM recall은 BS + 색 증강이 BS보다 '+pct(bs.cls.TUM-fin.cls.TUM)+'%p 낮다.</li>':'')+
       '<li>PathMNIST 한 데이터셋에서 확인한 결과다.</li></ul><div class="note">p값은 보민의 통계 계산 결과이며 이 화면에서 다시 계산한 값이 아니다.</div></div>';
-    return '<h2>최종 결정</h2>'+head+su+tl+tb+cl+lim;
+    return '<h2>최종 결정</h2>'+head+tl+tb+su+cl+lim;
   }
   /* 탭은 실험이 이어진 순서(흐름)대로 묶는다. 아직 화면이 없는 단계는 "준비 중"으로 보여 준다. */
   var FLOW=[
