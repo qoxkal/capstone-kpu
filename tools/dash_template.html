@@ -659,7 +659,10 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
   /* CE 기준 묶음은 현아 것으로 정했다(2026-11-12). 보민 계정의 CE는 같은 설정을 다시 돌린 audit 기록이라 평균에서 뺀다. */
   /* 표의 기본 비교는 모든 방법에 있는 시드 11·22·33만 쓴다(선택 규칙 1단계). 후보의 추가 시드(44·55)는 아래 ROT_EXTRA에 따로 둔다 */
   var ROT_BASE_SEEDS = [11,22,33];
-  var ROT = ROT_ALL.filter(function(r){ return !(r.method==='ce' && r.owner!=='hyeona') && ROT_BASE_SEEDS.indexOf(r.seed)>=0; });
+  /* 같은 방법·프로토콜이라도 부분집합(50장을 뽑은 묶음)이 r101이 아닌 run은 다른 뽑기라 평균에 섞지 않는다(보민 계정의 r102 27+27개). 섞으면 BS + 색 증강 ext_val이 89.6이 아니라 88.1로 나온다(2026-11-17 확인). */
+  function rotSubset(r){ var m=/_(r\d{3})_/.exec(r.run_id||''); return m?m[1]:'r101'; }
+  var ROT_OTHER_SUBSET = ROT_ALL.filter(function(r){ return rotSubset(r)!=='r101' && !(r.method==='ce' && r.owner!=='hyeona') && ROT_BASE_SEEDS.indexOf(r.seed)>=0; }).length;
+  var ROT = ROT_ALL.filter(function(r){ return !(r.method==='ce' && r.owner!=='hyeona') && rotSubset(r)==='r101' && ROT_BASE_SEEDS.indexOf(r.seed)>=0; });
   var ROT_EXTRA = ROT_ALL.filter(function(r){ return ROT_BASE_SEEDS.indexOf(r.seed)<0; });
   var ROT_CE_AUDIT = ROT_ALL.filter(function(r){return r.method==='ce' && r.owner!=='hyeona' && ROT_BASE_SEEDS.indexOf(r.seed)>=0;}).length;
   ROT.forEach(function(r){ r.key=r.method+(r.protocol&&r.protocol!=='P2-cos'?'|'+r.protocol:''); });  /* 같은 손실이라도 프로토콜(색 증강)이 다르면 다른 줄 */
@@ -873,7 +876,7 @@ table.rot td.hc.best{outline:2px solid var(--fg);outline-offset:-2px}
     var cmp='<h2 style="margin-top:30px">평가 자료 3종 비교</h2><p class="muted">같은 모델을 세 자료로 평가한 희소 클래스 평균 recall(%)이다. 자료마다 순위가 같은지 본다. ext_val은 탐색용이다.</p>'+
       '<div class="tablewrap"><table><thead><tr><th>방법</th>'+Object.keys(ROT_SPLIT).map(function(k){return '<th class="r">'+k+(k==='val_select_cs'?' <span class="muted">(참고용)</span>':'')+'</th>';}).join('')+'</tr></thead><tbody>'+
       ms.map(function(m){ return '<tr><td>'+esc(rotLabel(m))+'</td>'+Object.keys(ROT_SPLIT).map(function(k){ var a=ROT_CLS.map(function(c){return rotCell(m,c,k);}).filter(Boolean).map(function(x){return x.m;}); return '<td class="r num">'+(a.length===9?pct(mean(a),1):'–')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
-    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 시드 11·22·33, 마지막 체크포인트(4200 update).'+(ROT_CE_AUDIT?' CE는 현아 기준 묶음이고, 보민 계정의 CE '+ROT_CE_AUDIT+'개는 같은 설정을 다시 돌린 audit 기록이라 평균에서 뺐다.':'')+'</p>'+tiles+ctl+heat+excBox+diff+cmp;
+    return '<h2>희소 클래스 돌리기</h2><p class="muted">클래스 하나만 50장으로 줄이고 나머지는 1,000장으로 학습했을 때, 줄인 그 클래스의 recall이다(숫자는 시드 평균, %). 칸이 진할수록 높고, 테두리는 그 클래스에서 가장 높은 방법이다. 모두 시드 11·22·33, 마지막 체크포인트(4200 update).'+(ROT_CE_AUDIT?' CE는 현아 기준 묶음이고, 보민 계정의 CE '+ROT_CE_AUDIT+'개는 같은 설정을 다시 돌린 audit 기록이라 평균에서 뺐다.':'')+(ROT_OTHER_SUBSET?' 보민 계정의 다른 부분집합(r102) 실행 '+ROT_OTHER_SUBSET+'개는 50장을 다르게 뽑은 별개 실험이라 평균에 섞지 않았다.':'')+'</p>'+tiles+ctl+heat+excBox+diff+cmp;
   }
 
 
