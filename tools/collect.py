@@ -52,6 +52,8 @@ def exposure_suffix(cfg, tum_count):
         parts.append(f"DiffuseMix m={round(extra / tum_count)}")
     if cfg.get("mixup_m"):  # 철민 실험2의 C 조건(Mixup)
         parts.append(f"Mixup m={int(cfg['mixup_m'])}, ×{int(cfg.get('mixup_x', 1))}")
+    if cfg.get("color_aug"):  # 철민 실험3의 색 증강 조건
+        parts.append(f"색 증강 {cfg['color_aug']}")
     if cfg.get("count_mode") == "pool":
         parts.append("n_c=pool")
     return (" + " + ", ".join(parts)) if parts else ""
