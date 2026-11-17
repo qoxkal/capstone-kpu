@@ -28,8 +28,9 @@ elif _CODE not in sys.path:
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from v2.augment import (apply_cutmix, apply_fliprot, apply_mixup, apply_stain, paste_box, sample_cutmix,  # noqa: E402
-                        sample_cutmix_rare, sample_fliprot, sample_mixup, sample_stain)
+from v2.augment import (apply_cutmix, apply_fliprot, apply_mixup, apply_stain, cmo_effective_counts,  # noqa: E402
+                        expected_cutmix_paste, paste_box, sample_cutmix, sample_cutmix_rare, sample_fliprot,
+                        sample_mixup, sample_stain)
 from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap,  # noqa: E402
                        derive_seed, is_fixture, load_protocol, lr_factor, stain_config, validation_points,
                        verified_weight_sha256)
@@ -73,6 +74,8 @@ def get_args(argv=None):
                    help="batch: 같은 배치의 다른 사진에서 조각(CM) / rare: 그 run의 희소 클래스 원본에서 조각(CMO, 희소 클래스 붙이기)")
     p.add_argument("--cutmix-prob", type=float, default=1.0,
                    help="배치마다 CutMix를 적용할 확률 (기본 1.0 = 매 배치). 1 미만이면 적용 여부를 같은 스트림에서 뽑는다")
+    p.add_argument("--cutmix-bs-counts", choices=["unique", "effective"], default="unique",
+                   help="CMO + balanced_softmax의 보정 장수. unique: 원래 장수(CMO_x1) / effective: 붙인 정답 양을 반영한 기댓값(CMOadj_x1)")
     p.add_argument("--weight-basis", choices=["unique", "items"], default=None,
                    help="가중 손실을 exposure>1과 함께 쓸 때 필수")
     p.add_argument("--gen-root", default=None)
@@ -150,8 +153,10 @@ def main(argv=None):
         raise SystemExit("--cutmix-alpha must be positive")
     if not 0 < a.cutmix_prob <= 1:
         raise SystemExit("--cutmix-prob must be in (0, 1]")
-    if not a.cutmix and (a.cutmix_source != "batch" or a.cutmix_prob != 1.0):
-        raise SystemExit("--cutmix-source/--cutmix-prob need --cutmix")
+    if not a.cutmix and (a.cutmix_source != "batch" or a.cutmix_prob != 1.0 or a.cutmix_bs_counts != "unique"):
+        raise SystemExit("--cutmix-source/--cutmix-prob/--cutmix-bs-counts need --cutmix")
+    if a.cutmix_bs_counts == "effective" and (a.cutmix_source != "rare" or a.method != "balanced_softmax"):
+        raise SystemExit("--cutmix-bs-counts effective is for --cutmix-source rare with balanced_softmax")
     if a.method == "balanced_softmax" and (k != 1 or a.sample_source != "orig" or a.mixup
                                            or a.weight_basis is not None):
         raise SystemExit("balanced_softmax uses unique counts: exposure 1, orig, no mixup or weight-basis override")
@@ -178,6 +183,13 @@ def main(argv=None):
     meta, rows = build_plan(m, a.subset, a.cond, k)
     basis = (a.weight_basis or "unique") if a.method in WEIGHTED else None
     counts = class_counts(rows, basis or "unique")
+    loss_counts, loss_basis, loss_extra = counts, "unique", None
+    if a.cutmix_bs_counts == "effective":  # BS 보정 장수 = 붙인 정답 양을 반영한 기댓값 (학습 내내 고정)
+        paste = expected_cutmix_paste(float(a.cutmix_alpha), int(protocol["input"]["size"]))
+        loss_counts = cmo_effective_counts(counts, rare_class(a.cond), float(a.cutmix_prob), paste).tolist()
+        loss_basis = "cmo_effective"
+        loss_extra = dict(unique_counts=[float(c) for c in counts], cmo_prob=float(a.cutmix_prob),
+                          cmo_expected_paste=round(paste, 6), cmo_paste_estimate="mc_200000_seed0")
 
     gen_rows, gen_map, gen_info = None, None, dict(gen_version=None, gen_manifest_hash=None, gen_binding_hash=None)
     if a.sample_source == "gen":
@@ -209,13 +221,15 @@ def main(argv=None):
                        **({} if a.cutmix_source == "batch" else dict(source="rare_class_originals",
                                                                        source_aug="fliprot+stain_own_draws")),
                        **({} if a.cutmix_prob == 1.0 else dict(prob=float(a.cutmix_prob))),
+                       **({} if a.cutmix_bs_counts == "unique" else dict(bs_counts=a.cutmix_bs_counts)),
                        pairing="full_permutation", box="one_per_batch_uniform_center")
     gi = git_info(a.no_git)
     if a.max_amp_skips is None:
         skip_cap, skip_src = amp_skip_cap(), os.path.relpath(AMP_SKIP_POLICY, _REPO).replace(os.sep, "/")
     else:
         skip_cap, skip_src = check_amp_skip_cap(a.max_amp_skips), "cli"
-    loss_preview = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], mixing, "cpu")
+    loss_preview = LossAdapter(a.method, protocol, loss_counts, protocol["model"]["head"], mixing, "cpu",
+                               loss_basis, loss_extra)
     rec = dict(
         schema=2, record_kind="run", status="trained", run_uid=None, run_id=None, experiment_key=None,
         owner=a.owner, method=a.method, cond=a.cond, scientific_condition=scientific_condition(a.cond), seed=int(a.seed),
@@ -223,7 +237,8 @@ def main(argv=None):
                   condition_manifest_hash=meta["condition_manifest_hash"], val_roles_hash=m.val_roles_hash,
                   eval_manifest_hashes={r: m.eval_hash("val", r) for r in ("val_select", "val_cal", "val_feedback")}
                   | {"test": m.eval_hash("test")}),
-        treatment=dict(label=treatment_label(a.sample_source, k, a.mixup, a.cutmix, a.cutmix_source), sample_source=a.sample_source, exposure=k,
+        treatment=dict(label=treatment_label(a.sample_source, k, a.mixup, a.cutmix, a.cutmix_source,
+                                                       a.cutmix_bs_counts), sample_source=a.sample_source, exposure=k,
                        plan_hash=meta["plan_hash"], mixup=mix_cfg, loss_params=loss_preview.params,
                        weight_basis=basis, **gen_info),
         protocol=dict(protocol_id=protocol["protocol_id"], protocol_hash=phash, budget_type="updates",
@@ -265,7 +280,7 @@ def main(argv=None):
     arr_v, _ = build_cache(store, val_sel.ids, a.cache_root, shape)
     val_sel.attach(arr_v)
     feedback = None
-    loss = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], mixing, device)
+    loss = LossAdapter(a.method, protocol, loss_counts, protocol["model"]["head"], mixing, device, loss_basis, loss_extra)
     if loss.needs_feedback():
         feedback = EvalImages(m, m.eval_ids("val", "val_feedback"))
         arr_f, _ = build_cache(store, feedback.ids, a.cache_root, shape)
@@ -446,6 +461,8 @@ def main(argv=None):
     if a.cutmix:  # CutMix를 실제로 적용한 배치 수 (해시 밖 기록)
         rec["exposure"]["cutmix"] = dict(source=a.cutmix_source, prob=float(a.cutmix_prob),
                                          applied_batches=cm_applied, attempted_batches=st["attempted"])
+        if a.cutmix_bs_counts != "unique":  # 기존 CM/CMO 기록 모양은 그대로 둔다
+            rec["exposure"]["cutmix"]["bs_counts"] = a.cutmix_bs_counts
     rec["validation"] = dict(role="val_select", metric="macro_f1", every_updates=every, history=st["history"],
                              best_update=st["best_update"], lr_checks=st["lrs"])
     if failure:

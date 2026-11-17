@@ -120,6 +120,27 @@ def sample_cutmix_rare(gen, batch, n_rare, stain=None):
     return src, fr, st
 
 
+def expected_cutmix_paste(alpha, size=224, draws=200000, seed=0):
+    """sample_cutmix 한 번에 붙는 면적 비율(1-lam)의 기댓값. 학습 난수와 따로, 고정 시드로 뽑아 run마다 같은 값이 나온다.
+    (alpha=1, size=224이면 약 0.319: 경계에서 잘리는 만큼 0.5보다 작다)"""
+    g = np.random.default_rng(seed)
+    return float(np.mean([1.0 - sample_cutmix(g, 1, alpha, size)[0] for _ in range(int(draws))]))
+
+
+def cmo_effective_counts(counts, rare, prob, paste):
+    """희소 클래스 붙이기(CMO)에서 학습 정답에 실제로 들어가는 클래스별 양(기댓값).
+    붙인 배치는 모든 사진의 정답이 paste만큼 희소 클래스로 넘어가므로
+    n_eff[c] = n[c] * (1 - prob*paste),  n_eff[rare] += N * prob * paste  (N = 전체 장수, 합은 N 그대로).
+    Balanced Softmax가 원래 장수(희소 50장)로 보정하면 희소 클래스를 이중으로 밀어 준다 → 이 값으로 보정한다."""
+    n = np.asarray(counts, dtype=np.float64)
+    if not (0 < prob <= 1 and 0 <= paste < 1):
+        raise ValueError("prob must be in (0, 1] and paste in [0, 1)")
+    moved = prob * paste
+    out = n * (1.0 - moved)
+    out[int(rare)] += n.sum() * moved
+    return out
+
+
 def paste_box(x, onehot, lam, box, src_x, src_onehot):
     """x의 사각형 안을 src_x의 같은 자리로 바꾸고 정답을 lam : 1-lam 으로 섞는다 (src_x는 x와 같은 정규화·증강을 거친 것)."""
     y1, y2, x1, x2 = box

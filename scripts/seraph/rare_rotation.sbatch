@@ -19,6 +19,7 @@
 # CutMix(학습 처리 옵션): TRAIN_ARGS로 넘기고 LABEL에 run_id의 처리 이름을 적는다 (기본 A).
 #   일반 CutMix:          TRAIN_ARGS="--cutmix" LABEL=CM_x1
 #   희소 클래스 붙이기:   TRAIN_ARGS="--cutmix --cutmix-source rare" LABEL=CMO_x1
+#   + BS 보정 장수 조정: TRAIN_ARGS="--cutmix --cutmix-source rare --cutmix-prob 0.5 --cutmix-bs-counts effective" LABEL=CMOadj_x1
 #   평가 결과는 $OUT/<method>_<protocol>_<LABEL>/ 에 따로 쌓인다 (A는 기존과 같은 $OUT/<method>_<protocol>/).
 # 기본 CONDS에 tum_0050도 넣었다: 이미 학습한 TUM run은 건너뛰고 같은 평가 스크립트로만 다시 잰다 (9개 클래스가 한 표에 모임).
 # 1 run 약 25분(4,200 update) 기준 새로 학습할 8조건 × 3시드 = 24 run ≈ 10시간. 시간 한도가 짧으면 CONDS를 나눠 여러 번 제출한다.
