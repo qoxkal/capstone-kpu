@@ -28,7 +28,8 @@ elif _CODE not in sys.path:
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from v2.augment import apply_fliprot, apply_mixup, apply_stain, sample_fliprot, sample_mixup, sample_stain  # noqa: E402
+from v2.augment import (apply_cutmix, apply_fliprot, apply_mixup, apply_stain, sample_cutmix, sample_fliprot,  # noqa: E402
+                        sample_mixup, sample_stain)
 from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap,  # noqa: E402
                        derive_seed, is_fixture, load_protocol, lr_factor, stain_config, validation_points,
                        verified_weight_sha256)
@@ -66,6 +67,8 @@ def get_args(argv=None):
     p.add_argument("--exposure", type=int, default=1)
     p.add_argument("--sample-source", choices=["orig", "gen"], default="orig")
     p.add_argument("--mixup", action="store_true", help="D: B와 같은 plan + 배치 scalar-lambda Mixup (ce만)")
+    p.add_argument("--cutmix", action="store_true", help="CM: exposure 1 원본 plan + 배치 CutMix (ce, balanced_softmax). --mixup과 같이 쓰지 않는다")
+    p.add_argument("--cutmix-alpha", type=float, default=1.0, help="CutMix lambda~Beta(alpha, alpha). 기록에 남는다 (기본 1.0, 원 논문 값)")
     p.add_argument("--weight-basis", choices=["unique", "items"], default=None,
                    help="가중 손실을 exposure>1과 함께 쓸 때 필수")
     p.add_argument("--gen-root", default=None)
@@ -136,6 +139,11 @@ def main(argv=None):
     if fixture and os.path.realpath(a.results_root) == os.path.realpath(os.path.join(_REPO, "results")):
         raise SystemExit("FIXTURE runs must not write into the repository results/ folder")
     k = int(a.exposure)
+    if a.cutmix and (a.mixup or k != 1 or a.sample_source != "orig" or a.method not in ("ce", "balanced_softmax")
+                     or a.cond == "balanced_1000" or a.weight_basis is not None):
+        raise SystemExit("cutmix: ce or balanced_softmax only, exposure 1, orig, no mixup, not balanced_1000, no weight-basis")
+    if not a.cutmix_alpha > 0:
+        raise SystemExit("--cutmix-alpha must be positive")
     if a.method == "balanced_softmax" and (k != 1 or a.sample_source != "orig" or a.mixup
                                            or a.weight_basis is not None):
         raise SystemExit("balanced_softmax uses unique counts: exposure 1, orig, no mixup or weight-basis override")
@@ -184,15 +192,19 @@ def main(argv=None):
     torch.backends.cudnn.benchmark = False
 
     subset_rec = "pool1000" if a.cond == "balanced_1000" else a.subset
-    mix_cfg = dict(enabled=bool(a.mixup))
+    mixing = bool(a.mixup or a.cutmix)  # 소프트 정답을 쓰는 섞기(Mixup 또는 CutMix)
+    mix_cfg = dict(enabled=mixing)
     if a.mixup:
         mix_cfg.update(alpha=float(protocol["mixup"]["alpha"]), lam="batch_scalar_beta", pairing="full_permutation")
+    if a.cutmix:
+        mix_cfg.update(kind="cutmix", alpha=float(a.cutmix_alpha), lam="batch_scalar_beta_area_corrected",
+                       pairing="full_permutation", box="one_per_batch_uniform_center")
     gi = git_info(a.no_git)
     if a.max_amp_skips is None:
         skip_cap, skip_src = amp_skip_cap(), os.path.relpath(AMP_SKIP_POLICY, _REPO).replace(os.sep, "/")
     else:
         skip_cap, skip_src = check_amp_skip_cap(a.max_amp_skips), "cli"
-    loss_preview = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], a.mixup, "cpu")
+    loss_preview = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], mixing, "cpu")
     rec = dict(
         schema=2, record_kind="run", status="trained", run_uid=None, run_id=None, experiment_key=None,
         owner=a.owner, method=a.method, cond=a.cond, scientific_condition=scientific_condition(a.cond), seed=int(a.seed),
@@ -200,7 +212,7 @@ def main(argv=None):
                   condition_manifest_hash=meta["condition_manifest_hash"], val_roles_hash=m.val_roles_hash,
                   eval_manifest_hashes={r: m.eval_hash("val", r) for r in ("val_select", "val_cal", "val_feedback")}
                   | {"test": m.eval_hash("test")}),
-        treatment=dict(label=treatment_label(a.sample_source, k, a.mixup), sample_source=a.sample_source, exposure=k,
+        treatment=dict(label=treatment_label(a.sample_source, k, a.mixup, a.cutmix), sample_source=a.sample_source, exposure=k,
                        plan_hash=meta["plan_hash"], mixup=mix_cfg, loss_params=loss_preview.params,
                        weight_basis=basis, **gen_info),
         protocol=dict(protocol_id=protocol["protocol_id"], protocol_hash=phash, budget_type="updates",
@@ -242,7 +254,7 @@ def main(argv=None):
     arr_v, _ = build_cache(store, val_sel.ids, a.cache_root, shape)
     val_sel.attach(arr_v)
     feedback = None
-    loss = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], a.mixup, device)
+    loss = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], mixing, device)
     if loss.needs_feedback():
         feedback = EvalImages(m, m.eval_ids("val", "val_feedback"))
         arr_f, _ = build_cache(store, feedback.ids, a.cache_root, shape)
@@ -312,6 +324,10 @@ def main(argv=None):
             lam, perm = sample_mixup(mix_gen, len(items), float(protocol["mixup"]["alpha"]))
             onehot = torch.nn.functional.one_hot(yt, NUM_CLASSES).float()
             x, soft = apply_mixup(x, onehot, lam, perm)
+        elif a.cutmix:
+            lam, perm, box = sample_cutmix(mix_gen, len(items), float(a.cutmix_alpha), int(protocol["input"]["size"]))
+            onehot = torch.nn.functional.one_hot(yt, NUM_CLASSES).float()
+            x, soft = apply_cutmix(x, onehot, lam, perm, box)
         trace.add(items, [plan_imgs.original[i] for i in items], params, lam, perm)
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=amp):
             raw = model(x)

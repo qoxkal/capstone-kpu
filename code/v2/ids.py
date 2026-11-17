@@ -102,8 +102,10 @@ def check_subset_id(s):
     return s
 
 
-def treatment_label(sample_source, k, mixup):
-    """A/B/C/D 표시 이름. method(loss)를 덮어쓰지 않는다."""
+def treatment_label(sample_source, k, mixup, cutmix=False):
+    """A/B/C/D(+CM) 표시 이름. method(loss)를 덮어쓰지 않는다. CM은 CutMix(원본, exposure 1)."""
+    if cutmix:
+        return f"CM_x{int(k)}"
     if sample_source == "gen":
         return f"C_x{int(k)}" + ("+mixup" if mixup else "")
     if mixup:

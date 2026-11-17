@@ -93,3 +93,28 @@ def apply_mixup(x, onehot, lam, perm):
     import torch
     p = torch.as_tensor(perm, device=x.device, dtype=torch.long)
     return lam * x + (1.0 - lam) * x[p], lam * onehot + (1.0 - lam) * onehot[p]
+
+
+def sample_cutmix(gen, batch, alpha, size=224):
+    """CutMix (Yun et al. 2019). 배치당 lambda~Beta(alpha, alpha)와 사각형 하나, 배치 내 완전 순열(Mixup과 같은 방식).
+    사각형 한 변은 size*sqrt(1-lambda), 중심은 균등 추출 뒤 경계로 자른다. 반환 lam은 잘린 뒤 실제 남은 면적 비율이다.
+    중심 좌표는 항상 뽑아 스트림 위치가 lambda에 따라 달라지지 않게 한다. Mixup 난수 스트림("mixup")을 같이 쓴다."""
+    lam0 = float(gen.beta(alpha, alpha))
+    perm = gen.permutation(batch)
+    cy, cx = int(gen.integers(0, size)), int(gen.integers(0, size))
+    cut = int(size * np.sqrt(1.0 - lam0))
+    y1, y2 = max(cy - cut // 2, 0), min(cy + cut // 2 + cut % 2, size)
+    x1, x2 = max(cx - cut // 2, 0), min(cx + cut // 2 + cut % 2, size)
+    lam = 1.0 - (y2 - y1) * (x2 - x1) / float(size * size)
+    return lam, perm, (y1, y2, x1, x2)
+
+
+def apply_cutmix(x, onehot, lam, perm, box):
+    """x: (B,3,H,W). 사각형 안을 순열로 짝지은 사진의 같은 자리로 바꾸고, 정답은 lam : 1-lam 으로 섞는다."""
+    import torch
+    p = torch.as_tensor(perm, device=x.device, dtype=torch.long)
+    y1, y2, x1, x2 = box
+    out = x.clone()
+    out[:, :, y1:y2, x1:x2] = x[p][:, :, y1:y2, x1:x2]
+    return out, lam * onehot + (1.0 - lam) * onehot[p]
+

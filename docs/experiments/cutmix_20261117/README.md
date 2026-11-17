@@ -19,7 +19,7 @@
 | 평가 | 추가 val(`ext_val`) |
 | 주 지표 | 희소 클래스 recall, 보조 지표 희소 외 클래스 F1 |
 
-CutMix 세부 값(섞는 비율 분포, 사각형 크기 규칙 등)은 구현 때 정하고 **새 protocol_id를 만들어** 적는다. 기존 `protocol_p2*.json`은 동결 대상이라 고치지 않는다.
+CutMix는 Mixup처럼 **학습 처리(treatment) 옵션**으로 구현했다(`--cutmix`, 표시 이름 `CM_x1`). 프로토콜 파일은 그대로 두고(동결 대상), 값은 `treatment.mixup`에 기록한다: `kind=cutmix`, `alpha`(`--cutmix-alpha`, 기본 1.0 = 원 논문 값), 배치당 λ 하나와 사각형 하나, 배치 내 완전 순열. 난수는 Mixup과 같은 `mixup` 스트림을 쓴다. 이름(`CM_x1`)과 α 기본값은 팀 확인 전 제안이다.
 
 ## 3. 단계
 
