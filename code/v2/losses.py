@@ -55,7 +55,7 @@ def weighted_ce(logits, target, w):
 
 
 class LossAdapter:
-    def __init__(self, method, protocol, counts, head, mixup=False, device="cpu"):
+    def __init__(self, method, protocol, counts, head, mixup=False, device="cpu", count_basis="unique", extra_params=None):
         if method not in METHODS:
             raise ValueError(f"unsupported method {method}")
         if mixup and method not in ("ce", "balanced_softmax"):
@@ -75,8 +75,8 @@ class LossAdapter:
             if n.shape != (NUM_CLASSES,) or not np.all(np.isfinite(n)) or np.any(n <= 0):
                 raise ValueError("balanced_softmax needs positive finite counts for every class")
             self.log_counts = torch.tensor(n, dtype=torch.float32, device=device).log()
-            self.params = dict(tau=1.0, count_basis="unique", class_counts=n.tolist(),
-                               adjustment="log_counts_train_only")
+            self.params = dict(tau=1.0, count_basis=count_basis, class_counts=n.tolist(),
+                               adjustment="log_counts_train_only", **(extra_params or {}))
         elif method == "wce":
             self.params = dict(p=float(L["wce"]["p"]))
             self.w = torch.tensor(wce_weights(counts, self.params["p"]), dtype=torch.float32, device=device)
