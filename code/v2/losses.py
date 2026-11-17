@@ -58,8 +58,8 @@ class LossAdapter:
     def __init__(self, method, protocol, counts, head, mixup=False, device="cpu"):
         if method not in METHODS:
             raise ValueError(f"unsupported method {method}")
-        if mixup and method != "ce":
-            raise ValueError(f"Mixup with {method} is unsupported in v2 (soft-target weighting is undefined)")
+        if mixup and method not in ("ce", "balanced_softmax"):
+            raise ValueError(f"Mixup/CutMix with {method} is unsupported in v2 (soft-target weighting is undefined)")
         if method == "ldam_drw" and head != "cosine":
             raise ValueError("ldam_drw requires the P2-cos (cosine head) protocol")
         self.method, self.mixup, self.head = method, mixup, head
@@ -112,6 +112,8 @@ class LossAdapter:
             raise ValueError("soft targets given but Mixup is off")
         if self.mixup:
             z = raw.float() * self.s
+            if self.method == "balanced_softmax":
+                z = z + self.log_counts  # 학습 때만 log(n) 보정, 소프트 정답이면 각 정답 비율만큼 가중
             return -(soft_target * F.log_softmax(z, dim=1)).sum(dim=1).mean()
         if self.method == "ldam_drw":
             if self.drw_on(u) and not self.impl.drw_on:

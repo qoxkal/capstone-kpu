@@ -124,8 +124,7 @@ class LossesAndModel(unittest.TestCase):
         for counts in ([0] + [1000] * 8, [float("nan")] * 9, [1000] * 8):
             with self.assertRaises(ValueError):
                 LossAdapter("balanced_softmax", p, counts, "cosine")
-        with self.assertRaises(ValueError):
-            LossAdapter("balanced_softmax", p, [1000] * 9, "cosine", mixup=True)
+        LossAdapter("balanced_softmax", p, [1000] * 9, "cosine", mixup=True)  # 소프트 정답 BS는 CutMix용으로 허용 (tests/test_cutmix_v2.py)
 
     def test_balanced_softmax_does_not_change_inference(self):
         from v2.losses import LossAdapter

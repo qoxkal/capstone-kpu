@@ -139,7 +139,8 @@ def main():
         mean = torch.tensor(protocol["input"]["mean"], device=device).view(1, 3, 1, 1)
         std = torch.tensor(protocol["input"]["std"], device=device).view(1, 3, 1, 1)
         rc = rare_class(rec["cond"])
-        out = dict(run_id=rec["run_id"], method=rec["method"], protocol_id=pid, seed=rec["seed"],
+        out = dict(run_id=rec["run_id"], method=rec["method"], protocol_id=pid, treatment=rec["treatment"]["label"],
+                   seed=rec["seed"],
                    cond=rec["cond"], rare_class=CLASS_NAMES[rc],
                    checkpoint="last", checkpoint_update=ck.get("update"), ext_val_hash=sp["ext_val_hash"],
                    color_shift_val=cs_info)

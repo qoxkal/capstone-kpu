@@ -28,7 +28,8 @@ elif _CODE not in sys.path:
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from v2.augment import apply_fliprot, apply_mixup, apply_stain, sample_fliprot, sample_mixup, sample_stain  # noqa: E402
+from v2.augment import (apply_cutmix, apply_fliprot, apply_mixup, apply_stain, paste_box, sample_cutmix,  # noqa: E402
+                        sample_cutmix_rare, sample_fliprot, sample_mixup, sample_stain)
 from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap,  # noqa: E402
                        derive_seed, is_fixture, load_protocol, lr_factor, stain_config, validation_points,
                        verified_weight_sha256)
@@ -66,6 +67,12 @@ def get_args(argv=None):
     p.add_argument("--exposure", type=int, default=1)
     p.add_argument("--sample-source", choices=["orig", "gen"], default="orig")
     p.add_argument("--mixup", action="store_true", help="D: B와 같은 plan + 배치 scalar-lambda Mixup (ce만)")
+    p.add_argument("--cutmix", action="store_true", help="CM: exposure 1 원본 plan + 배치 CutMix (ce, balanced_softmax). --mixup과 같이 쓰지 않는다")
+    p.add_argument("--cutmix-alpha", type=float, default=1.0, help="CutMix lambda~Beta(alpha, alpha). 기록에 남는다 (기본 1.0, 원 논문 값)")
+    p.add_argument("--cutmix-source", choices=["batch", "rare"], default="batch",
+                   help="batch: 같은 배치의 다른 사진에서 조각(CM) / rare: 그 run의 희소 클래스 원본에서 조각(CMO, 희소 클래스 붙이기)")
+    p.add_argument("--cutmix-prob", type=float, default=1.0,
+                   help="배치마다 CutMix를 적용할 확률 (기본 1.0 = 매 배치). 1 미만이면 적용 여부를 같은 스트림에서 뽑는다")
     p.add_argument("--weight-basis", choices=["unique", "items"], default=None,
                    help="가중 손실을 exposure>1과 함께 쓸 때 필수")
     p.add_argument("--gen-root", default=None)
@@ -136,6 +143,15 @@ def main(argv=None):
     if fixture and os.path.realpath(a.results_root) == os.path.realpath(os.path.join(_REPO, "results")):
         raise SystemExit("FIXTURE runs must not write into the repository results/ folder")
     k = int(a.exposure)
+    if a.cutmix and (a.mixup or k != 1 or a.sample_source != "orig" or a.method not in ("ce", "balanced_softmax")
+                     or a.cond == "balanced_1000" or a.weight_basis is not None):
+        raise SystemExit("cutmix: ce or balanced_softmax only, exposure 1, orig, no mixup, not balanced_1000, no weight-basis")
+    if not a.cutmix_alpha > 0:
+        raise SystemExit("--cutmix-alpha must be positive")
+    if not 0 < a.cutmix_prob <= 1:
+        raise SystemExit("--cutmix-prob must be in (0, 1]")
+    if not a.cutmix and (a.cutmix_source != "batch" or a.cutmix_prob != 1.0):
+        raise SystemExit("--cutmix-source/--cutmix-prob need --cutmix")
     if a.method == "balanced_softmax" and (k != 1 or a.sample_source != "orig" or a.mixup
                                            or a.weight_basis is not None):
         raise SystemExit("balanced_softmax uses unique counts: exposure 1, orig, no mixup or weight-basis override")
@@ -184,15 +200,22 @@ def main(argv=None):
     torch.backends.cudnn.benchmark = False
 
     subset_rec = "pool1000" if a.cond == "balanced_1000" else a.subset
-    mix_cfg = dict(enabled=bool(a.mixup))
+    mixing = bool(a.mixup or a.cutmix)  # 소프트 정답을 쓰는 섞기(Mixup 또는 CutMix)
+    mix_cfg = dict(enabled=mixing)
     if a.mixup:
         mix_cfg.update(alpha=float(protocol["mixup"]["alpha"]), lam="batch_scalar_beta", pairing="full_permutation")
+    if a.cutmix:
+        mix_cfg.update(kind="cutmix", alpha=float(a.cutmix_alpha), lam="batch_scalar_beta_area_corrected",
+                       **({} if a.cutmix_source == "batch" else dict(source="rare_class_originals",
+                                                                       source_aug="fliprot+stain_own_draws")),
+                       **({} if a.cutmix_prob == 1.0 else dict(prob=float(a.cutmix_prob))),
+                       pairing="full_permutation", box="one_per_batch_uniform_center")
     gi = git_info(a.no_git)
     if a.max_amp_skips is None:
         skip_cap, skip_src = amp_skip_cap(), os.path.relpath(AMP_SKIP_POLICY, _REPO).replace(os.sep, "/")
     else:
         skip_cap, skip_src = check_amp_skip_cap(a.max_amp_skips), "cli"
-    loss_preview = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], a.mixup, "cpu")
+    loss_preview = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], mixing, "cpu")
     rec = dict(
         schema=2, record_kind="run", status="trained", run_uid=None, run_id=None, experiment_key=None,
         owner=a.owner, method=a.method, cond=a.cond, scientific_condition=scientific_condition(a.cond), seed=int(a.seed),
@@ -200,7 +223,7 @@ def main(argv=None):
                   condition_manifest_hash=meta["condition_manifest_hash"], val_roles_hash=m.val_roles_hash,
                   eval_manifest_hashes={r: m.eval_hash("val", r) for r in ("val_select", "val_cal", "val_feedback")}
                   | {"test": m.eval_hash("test")}),
-        treatment=dict(label=treatment_label(a.sample_source, k, a.mixup), sample_source=a.sample_source, exposure=k,
+        treatment=dict(label=treatment_label(a.sample_source, k, a.mixup, a.cutmix, a.cutmix_source), sample_source=a.sample_source, exposure=k,
                        plan_hash=meta["plan_hash"], mixup=mix_cfg, loss_params=loss_preview.params,
                        weight_basis=basis, **gen_info),
         protocol=dict(protocol_id=protocol["protocol_id"], protocol_hash=phash, budget_type="updates",
@@ -242,7 +265,7 @@ def main(argv=None):
     arr_v, _ = build_cache(store, val_sel.ids, a.cache_root, shape)
     val_sel.attach(arr_v)
     feedback = None
-    loss = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], a.mixup, device)
+    loss = LossAdapter(a.method, protocol, counts, protocol["model"]["head"], mixing, device)
     if loss.needs_feedback():
         feedback = EvalImages(m, m.eval_ids("val", "val_feedback"))
         arr_f, _ = build_cache(store, feedback.ids, a.cache_root, shape)
@@ -267,6 +290,10 @@ def main(argv=None):
     aug_gen, mix_gen = numpy_stream(a.seed, "augment"), numpy_stream(a.seed, "mixup")
     stain = stain_config(protocol)
     stain_gen = numpy_stream(a.seed, "stain") if stain is not None else None
+    rare_items = None
+    if a.cutmix and a.cutmix_source == "rare":  # 조각 원본 = 이 run의 희소 클래스 원본 (예: str_0050이면 STR 50장)
+        rare_items = np.flatnonzero(plan_imgs.labels == rare_class(a.cond)).astype(np.int64)
+    cm_applied = 0
     trace = ExposureTrace()
     st = dict(u=0, attempted=0, skipped=0, skip_updates=[], best_update=None, best_f1=-1.0, history=[],
               feedback_log=[], lrs=[])
@@ -284,6 +311,7 @@ def main(argv=None):
         set_generator_state(mix_gen, ck["mix_gen"])
         if stain_gen is not None:
             set_generator_state(stain_gen, ck["stain_gen"])
+        cm_applied = int(ck.get("cm_applied", 0))
         trace.load_state_dict(ck["trace"])
         loss.load_state_dict(ck["loss"])
         st = ck["st"]
@@ -312,7 +340,35 @@ def main(argv=None):
             lam, perm = sample_mixup(mix_gen, len(items), float(protocol["mixup"]["alpha"]))
             onehot = torch.nn.functional.one_hot(yt, NUM_CLASSES).float()
             x, soft = apply_mixup(x, onehot, lam, perm)
-        trace.add(items, [plan_imgs.original[i] for i in items], params, lam, perm)
+        elif a.cutmix:
+            lam, perm, box = sample_cutmix(mix_gen, len(items), float(a.cutmix_alpha), int(protocol["input"]["size"]))
+            onehot = torch.nn.functional.one_hot(yt, NUM_CLASSES).float()
+            rare_draw = (sample_cutmix_rare(mix_gen, len(items), len(rare_items), stain)
+                         if a.cutmix_source == "rare" else None)  # 적용 여부와 상관없이 같은 개수를 뽑는다
+            # 1.0이면 추가 추출 없이 매 배치 적용 (CM 기본 동작과 같은 난수 순서)
+            cm_on = True if a.cutmix_prob >= 1.0 else bool(mix_gen.random() < a.cutmix_prob)
+            if not cm_on:
+                soft = onehot  # 적용 안 한 배치: 정답 하나짜리 소프트 정답 = 원래 손실과 같은 값
+            elif rare_draw is None:
+                x, soft = apply_cutmix(x, onehot, lam, perm, box)
+            else:
+                src, src_fr, src_st = rare_draw
+                sx_u8, sy = plan_imgs.batch(rare_items[src])
+                src_x = apply_fliprot(to_input(sx_u8, mean, std, device, src_st), src_fr)
+                src_oh = torch.nn.functional.one_hot(torch.from_numpy(sy).to(device), NUM_CLASSES).float()
+                x, soft = paste_box(x, onehot, lam, box, src_x, src_oh)
+            cm_applied += int(cm_on)
+            if rare_draw is not None or not cm_on:  # batch 짝 기여량은 적용된 CM 배치에서만 perm으로 센다
+                lam_t, perm_t = None, None
+            else:
+                lam_t, perm_t = lam, perm
+        if a.cutmix:
+            trace.add(items, [plan_imgs.original[i] for i in items], params, lam_t, perm_t)
+            if rare_draw is not None:
+                trace.add_paste([plan_imgs.original[i] for i in items], lam, box,
+                                [plan_imgs.original[i] for i in rare_items[rare_draw[0]]], on=cm_on)
+        else:
+            trace.add(items, [plan_imgs.original[i] for i in items], params, lam, perm)
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=amp):
             raw = model(x)
         lval = loss(raw.float(), yt, u, soft)
@@ -365,7 +421,8 @@ def main(argv=None):
                             scaler=scaler.state_dict(), sampler=sampler.state_dict(),
                             aug_gen=generator_state(aug_gen), mix_gen=generator_state(mix_gen),
                             stain_gen=generator_state(stain_gen) if stain_gen is not None else None,
-                            trace=trace.state_dict(), loss=loss.state_dict(), st=st, best_state=best_state),
+                            trace=trace.state_dict(), loss=loss.state_dict(), st=st, best_state=best_state,
+                            cm_applied=cm_applied),
                        state_path + ".tmp")
             os.replace(state_path + ".tmp", state_path)
     log.close()
@@ -386,6 +443,9 @@ def main(argv=None):
         rare_ids = sorted({r["original_id"] for r in rows if r["class_id"] == rc})
         rec["exposure"]["rare_class"] = CLASS_NAMES[rc]
         rec["exposure"]["rare_exposure"] = trace.summary(rare_ids)["tum_exposure"]
+    if a.cutmix:  # CutMix를 실제로 적용한 배치 수 (해시 밖 기록)
+        rec["exposure"]["cutmix"] = dict(source=a.cutmix_source, prob=float(a.cutmix_prob),
+                                         applied_batches=cm_applied, attempted_batches=st["attempted"])
     rec["validation"] = dict(role="val_select", metric="macro_f1", every_updates=every, history=st["history"],
                              best_update=st["best_update"], lr_checks=st["lrs"])
     if failure:
