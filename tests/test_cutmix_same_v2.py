@@ -55,16 +55,20 @@ class Training(unittest.TestCase):
         res = tempfile.mkdtemp(dir=tmp)
         proto = stain_protocol(tmp)
         kw = dict(owner="bomin", method="balanced_softmax", cond="str_0050", subset="r101", seed=11)
-        base = train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=12,
-                                       artifacts_root=os.path.join(res, "b"), **kw))
-        rec = train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=12, cutmix=True, cutmix_source="same",
-                                      cutmix_prob=0.5, artifacts_root=os.path.join(res, "s"), **kw))
+        rec = train.main(F.train_args(tmp, man, deliv, proto, res, cutmix=True, cutmix_source="same",
+                                      cutmix_prob=0.5, **kw))  # 전체 학습: 기록 검사
+        self.assertEqual(rec["status"], "trained")
         self.assertEqual(validate_run(rec), [])
         self.assertEqual(rec["treatment"]["label"], "CMS_x1")
         self.assertEqual(rec["treatment"]["mixup"]["source"], "same_class_plan_items")
         self.assertEqual(rec["treatment"]["loss_params"]["count_basis"], "unique")  # 정답이 안 섞이므로 보정 장수 그대로
-        self.assertEqual(base["trace"]["items"], rec["trace"]["items"])  # 배치 구성은 기준과 같다
-        self.assertNotEqual(base["model_hash"], rec["model_hash"])
+        # smoke(기록 없이 trace만 돌려줌): 배치 구성은 기준과 같고 모델은 달라진다
+        base = train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=12,
+                                       artifacts_root=os.path.join(res, "b"), **kw))
+        sm = train.main(F.train_args(tmp, man, deliv, proto, res, smoke_updates=12, cutmix=True, cutmix_source="same",
+                                     cutmix_prob=0.5, artifacts_root=os.path.join(res, "s"), **kw))
+        self.assertEqual(base["trace"]["items"], sm["trace"]["items"])
+        self.assertNotEqual(base["model_hash"], sm["model_hash"])
         with self.assertRaises(SystemExit):  # 보정 장수 조정은 rare 전용
             train.main(F.train_args(tmp, man, deliv, proto, res, cutmix=True, cutmix_source="same",
                                     cutmix_bs_counts="effective", **kw))
