@@ -2,8 +2,9 @@
   "hyeona": {
     "name": "현아",
     "role": "손실 함수 (CE, Weighted CE, CB, Balanced Softmax) · v2 데이터 환경",
-    "updated": "2026-11-17",
+    "updated": "2026-11-18",
     "done": [
+      "[CutMix 추가 탐색] CMOadj_x1(희소 클래스 붙이기 + BS 보정 장수 조정, 확률 0.5) 27 run 완료(PR #84). 같은 색 증강 BS 대비 희소 recall 9개 평균 89.6 → 74.4로 낮음. 원인 진단(재학습 없음): 붙인 조각은 대부분 조직으로 채워져 빈 조각 문제는 아님(MUS 2.3%, STR 0%), 희소 클래스 점수 보정만으로는 회복되지 않음. 붙임 확률 0.1은 시드 11 하나로 MUS·STR·TUM만 탐색(PR #86, 추가 탐색이며 설정 선택 근거로 쓰지 않음). 진단 스크립트는 code/hyeona/posthoc_bias.py, paste_examples.py",
       "[희소 클래스 돌리기 최종] 선택 규칙 확정(11/12) → 후보 2개(BS, BS+색 증강) 5시드 비교(ext_val, 희소 recall 89.0 vs 89.6, 차이 없음) → 동률 규칙으로 희소 외 F1이 높은 Balanced Softmax + 색 증강을 최종 방법으로 잠금(PR #58). 최종 test는 한 번만 열었고 현아 계정 153 run 완료(PR #62), 보민 계정 105 run과 합친 요약표는 reports/bomin/final_test 참고(PR #64)",
       "[대시보드] 오분류 방향 탭의 헷갈린 사진 카드에 CE·WCE·CB·LDAM-DRW·LDAM+색 증강·BS·BS+색 증강 7개 방법을 추가 (ext_val 탐색용, PR #51~#53·#65·#66)",
       "[희소 클래스 돌리기] 9개 클래스 × 시드 3개로 CE·WCE·CB·Balanced Softmax·BS+색 증강(sj_strong) 학습·평가 완료(각 27 run), BS+색 증강은 시드 44·55도 완료. 추가 val(탐색용, 최종 test 아님) 희소 recall 9개 평균: CE 80.8, CB 83.9, CE+DRW 84.2, WCE 85.4, LDAM-DRW 86.4, BS 89.1, BS+색 증강 89.6. 혼동행렬·클래스별 평가 장수도 정리. reports/hyeona/rare_rotation, reports/hyeona/confusion 참고",
@@ -18,7 +19,7 @@
     ],
     "running": [],
     "next": [
-      "[11/17 미팅 후] 교수님 제안 CutMix: CE + CutMix(코드 확인) → BS + CutMix(소프트 레이블 BS 손실 추가)로 BS + 색 증강과 비교. 계획은 docs/experiments/cutmix_20261117/README.md. 공통 코드를 바꾸므로 브랜치·PR로 진행",
+      "[CutMix 이어서] 일반 CutMix(CM_x1, 보민) 27 run 결과가 올라오면 BS+색 증강·CM·CMO·CMOadj 네 방법을 같은 확률·update·시드로 한 표에 모으기. rare_rotation.sbatch의 붙임 확률 구분 수정은 PR #87 팀원 확인 대기",
       "11/17 미팅 자료 정리: 9클래스 최종 표(ext_test·test_full), 최종 방법 선택 과정과 한계(STR·MUS가 약함, 규칙을 3시드 결과를 본 뒤 정함), r102 재확인",
       "철민 결과(CE 재현, ConvNeXt, 보조 실험)가 올라오면 같은 기준인지 확인하고 최종 표에 합치기",
       "공통 환경 재현용 결과·설정 전달 및 보고서 정리"
