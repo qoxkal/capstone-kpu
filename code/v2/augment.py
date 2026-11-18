@@ -120,6 +120,19 @@ def sample_cutmix_rare(gen, batch, n_rare, stain=None):
     return src, fr, st
 
 
+def sample_cutmix_same(gen, labels, class_sizes, stain=None):
+    """같은 클래스 붙이기(CMS)용 추가 추출: 사진마다 같은 클래스 학습 사진 중 하나(클래스 안 순번)와 그 조각 원본의
+    뒤집기·회전, 색 증강 파라미터. 값과 상관없이 배치 크기만큼 같은 개수를 뽑아 스트림 위치가 흔들리지 않는다."""
+    labels = np.asarray(labels, dtype=np.int64)
+    sizes = np.asarray(class_sizes, dtype=np.int64)[labels]
+    if np.any(sizes < 1):
+        raise ValueError("same-class paste needs at least one image of each class in the batch")
+    pos = np.minimum((gen.random(len(labels)) * sizes).astype(np.int64), sizes - 1)
+    fr = sample_fliprot(gen, len(labels))
+    st = sample_stain(gen, len(labels), float(stain["sigma"]), float(stain["bias"]), float(stain["p"])) if stain else None
+    return pos, fr, st
+
+
 def expected_cutmix_paste(alpha, size=224, draws=200000, seed=0):
     """sample_cutmix 한 번에 붙는 면적 비율(1-lam)의 기댓값. 학습 난수와 따로, 고정 시드로 뽑아 run마다 같은 값이 나온다.
     (alpha=1, size=224이면 약 0.319: 경계에서 잘리는 만큼 0.5보다 작다)"""

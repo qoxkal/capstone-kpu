@@ -29,7 +29,7 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from v2.augment import (apply_cutmix, apply_fliprot, apply_mixup, apply_stain, cmo_effective_counts,  # noqa: E402
-                        expected_cutmix_paste, paste_box, sample_cutmix, sample_cutmix_rare, sample_fliprot,
+                        expected_cutmix_paste, paste_box, sample_cutmix, sample_cutmix_rare, sample_cutmix_same, sample_fliprot,
                         sample_mixup, sample_stain)
 from v2.config import (AMP_SKIP_POLICY, amp_skip_allowed, amp_skip_cap, check_amp_skip_cap,  # noqa: E402
                        derive_seed, is_fixture, load_protocol, lr_factor, stain_config, validation_points,
@@ -70,8 +70,9 @@ def get_args(argv=None):
     p.add_argument("--mixup", action="store_true", help="D: B와 같은 plan + 배치 scalar-lambda Mixup (ce만)")
     p.add_argument("--cutmix", action="store_true", help="CM: exposure 1 원본 plan + 배치 CutMix (ce, balanced_softmax). --mixup과 같이 쓰지 않는다")
     p.add_argument("--cutmix-alpha", type=float, default=1.0, help="CutMix lambda~Beta(alpha, alpha). 기록에 남는다 (기본 1.0, 원 논문 값)")
-    p.add_argument("--cutmix-source", choices=["batch", "rare"], default="batch",
-                   help="batch: 같은 배치의 다른 사진에서 조각(CM) / rare: 그 run의 희소 클래스 원본에서 조각(CMO, 희소 클래스 붙이기)")
+    p.add_argument("--cutmix-source", choices=["batch", "rare", "same"], default="batch",
+                   help="batch: 같은 배치의 다른 사진에서 조각(CM) / rare: 그 run의 희소 클래스 원본에서 조각(CMO, 희소 클래스 붙이기)"
+                        " / same: 사진마다 같은 클래스의 다른 학습 사진에서 조각, 정답은 그대로(CMS)")
     p.add_argument("--cutmix-prob", type=float, default=1.0,
                    help="배치마다 CutMix를 적용할 확률 (기본 1.0 = 매 배치). 1 미만이면 적용 여부를 같은 스트림에서 뽑는다")
     p.add_argument("--cutmix-bs-counts", choices=["unique", "effective"], default="unique",
@@ -218,8 +219,9 @@ def main(argv=None):
         mix_cfg.update(alpha=float(protocol["mixup"]["alpha"]), lam="batch_scalar_beta", pairing="full_permutation")
     if a.cutmix:
         mix_cfg.update(kind="cutmix", alpha=float(a.cutmix_alpha), lam="batch_scalar_beta_area_corrected",
-                       **({} if a.cutmix_source == "batch" else dict(source="rare_class_originals",
-                                                                       source_aug="fliprot+stain_own_draws")),
+                       **({} if a.cutmix_source == "batch" else dict(
+                           source="rare_class_originals" if a.cutmix_source == "rare" else "same_class_plan_items",
+                           source_aug="fliprot+stain_own_draws")),
                        **({} if a.cutmix_prob == 1.0 else dict(prob=float(a.cutmix_prob))),
                        **({} if a.cutmix_bs_counts == "unique" else dict(bs_counts=a.cutmix_bs_counts)),
                        pairing="full_permutation", box="one_per_batch_uniform_center")
@@ -305,9 +307,11 @@ def main(argv=None):
     aug_gen, mix_gen = numpy_stream(a.seed, "augment"), numpy_stream(a.seed, "mixup")
     stain = stain_config(protocol)
     stain_gen = numpy_stream(a.seed, "stain") if stain is not None else None
-    rare_items = None
+    rare_items, class_items = None, None
     if a.cutmix and a.cutmix_source == "rare":  # 조각 원본 = 이 run의 희소 클래스 원본 (예: str_0050이면 STR 50장)
         rare_items = np.flatnonzero(plan_imgs.labels == rare_class(a.cond)).astype(np.int64)
+    if a.cutmix and a.cutmix_source == "same":  # 조각 원본 = 각 사진과 같은 클래스의 학습 사진 (희소 클래스는 50장 안에서)
+        class_items = [np.flatnonzero(plan_imgs.labels == c).astype(np.int64) for c in range(NUM_CLASSES)]
     cm_applied = 0
     trace = ExposureTrace()
     st = dict(u=0, attempted=0, skipped=0, skip_updates=[], best_update=None, best_f1=-1.0, history=[],
@@ -358,30 +362,35 @@ def main(argv=None):
         elif a.cutmix:
             lam, perm, box = sample_cutmix(mix_gen, len(items), float(a.cutmix_alpha), int(protocol["input"]["size"]))
             onehot = torch.nn.functional.one_hot(yt, NUM_CLASSES).float()
-            rare_draw = (sample_cutmix_rare(mix_gen, len(items), len(rare_items), stain)
-                         if a.cutmix_source == "rare" else None)  # 적용 여부와 상관없이 같은 개수를 뽑는다
+            paste_draw = None  # (조각 원본 plan 번호, 뒤집기·회전, 색 증강). 적용 여부와 상관없이 같은 개수를 뽑는다
+            if a.cutmix_source == "rare":
+                src, src_fr, src_st = sample_cutmix_rare(mix_gen, len(items), len(rare_items), stain)
+                paste_draw = (rare_items[src], src_fr, src_st)
+            elif a.cutmix_source == "same":
+                pos, src_fr, src_st = sample_cutmix_same(mix_gen, y, [len(c) for c in class_items], stain)
+                paste_draw = (np.array([class_items[c][q] for c, q in zip(y, pos)], dtype=np.int64), src_fr, src_st)
             # 1.0이면 추가 추출 없이 매 배치 적용 (CM 기본 동작과 같은 난수 순서)
             cm_on = True if a.cutmix_prob >= 1.0 else bool(mix_gen.random() < a.cutmix_prob)
             if not cm_on:
                 soft = onehot  # 적용 안 한 배치: 정답 하나짜리 소프트 정답 = 원래 손실과 같은 값
-            elif rare_draw is None:
+            elif paste_draw is None:
                 x, soft = apply_cutmix(x, onehot, lam, perm, box)
             else:
-                src, src_fr, src_st = rare_draw
-                sx_u8, sy = plan_imgs.batch(rare_items[src])
+                src_items, src_fr, src_st = paste_draw
+                sx_u8, sy = plan_imgs.batch(src_items)
                 src_x = apply_fliprot(to_input(sx_u8, mean, std, device, src_st), src_fr)
                 src_oh = torch.nn.functional.one_hot(torch.from_numpy(sy).to(device), NUM_CLASSES).float()
                 x, soft = paste_box(x, onehot, lam, box, src_x, src_oh)
             cm_applied += int(cm_on)
-            if rare_draw is not None or not cm_on:  # batch 짝 기여량은 적용된 CM 배치에서만 perm으로 센다
+            if paste_draw is not None or not cm_on:  # batch 짝 기여량은 적용된 CM 배치에서만 perm으로 센다
                 lam_t, perm_t = None, None
             else:
                 lam_t, perm_t = lam, perm
         if a.cutmix:
             trace.add(items, [plan_imgs.original[i] for i in items], params, lam_t, perm_t)
-            if rare_draw is not None:
+            if paste_draw is not None:
                 trace.add_paste([plan_imgs.original[i] for i in items], lam, box,
-                                [plan_imgs.original[i] for i in rare_items[rare_draw[0]]], on=cm_on)
+                                [plan_imgs.original[i] for i in paste_draw[0]], on=cm_on)
         else:
             trace.add(items, [plan_imgs.original[i] for i in items], params, lam, perm)
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=amp):
