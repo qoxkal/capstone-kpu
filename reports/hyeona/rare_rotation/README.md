@@ -7,6 +7,7 @@
 | `balanced_softmax_P2-cos/` | Balanced Softmax 27개(9클래스 × 시드 11·22·33) 평가 JSON |
 | `ce_P2-cos/` | CE 기준선 27개 평가 JSON |
 | `balanced_softmax_P2-cos-sj-strong/` | Balanced Softmax + 색 증강(sj_strong) 45개 평가 JSON (시드 11·22·33은 job 219106~219108, 시드 44·55는 job 219158~219160). 선택 규칙 2단계(후보 5시드)용 |
+| `balanced_softmax_P2-cos-sj-strong_CMOadj_x1/` | Balanced Softmax + 색 증강(sj_strong) + 희소 클래스 붙이기(CMOadj_x1: `--cutmix --cutmix-source rare --cutmix-prob 0.5 --cutmix-bs-counts effective`) 27개 평가 JSON (9클래스 × 시드 11·22·33). 학습 기록은 `results/hyeona/balanced_softmax/*_CMOadj_x1_*`. 비교 요약은 `summary_cmoadj_{ext_val,val_select}.csv`(기준: 같은 색 증강의 BS, 같은 (클래스, 시드) 27쌍) |
 | `wce_P2-cos/` | Weighted CE 27개 평가 JSON (job 218984~218986) |
 | `cb_P2-cos/` | Class-Balanced 27개 평가 JSON (job 218987~218989) |
 | `summary_{ext_val,val_select,val_select_cs}.csv` | 위 다섯 폴더와 `reports/bomin/rare_rotation/{ldam_drw_P2-cos,ldam_drw_P2-cos-sj-strong,ce_drw_P2-cos}/`를 `summarize.py`로 요약한 표 (평가별, 방법별 9클래스 recall·평균) |
