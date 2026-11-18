@@ -1,0 +1,10 @@
+method,protocol,cond,seeds,rare_class,n_true,recall,to_ADI,to_BACK,to_DEB,to_LYM,to_MUC,to_MUS,to_NORM,to_STR,to_TUM
+balanced_softmax,P2-cos-sj-strong+CM_x1,adi_0050,11 22 33,ADI,669,96.114,,0.0,0.0,0.0,0.598,3.189,0.0,0.0,0.1
+balanced_softmax,P2-cos-sj-strong+CM_x1,back_0050,11 22 33,BACK,423,100.0,0.0,,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+balanced_softmax,P2-cos-sj-strong+CM_x1,deb_0050,11 22 33,DEB,169,98.817,0.0,0.0,,0.0,1.183,0.0,0.0,0.0,0.0
+balanced_softmax,P2-cos-sj-strong+CM_x1,lym_0050,11 22 33,LYM,317,99.895,0.0,0.0,0.105,,0.0,0.0,0.0,0.0,0.0
+balanced_softmax,P2-cos-sj-strong+CM_x1,muc_0050,11 22 33,MUC,517,95.293,0.258,0.0,0.0,0.0,,0.258,3.933,0.064,0.193
+balanced_softmax,P2-cos-sj-strong+CM_x1,mus_0050,11 22 33,MUS,296,67.23,0.0,0.0,0.113,0.0,8.784,,0.0,23.874,0.0
+balanced_softmax,P2-cos-sj-strong+CM_x1,norm_0050,11 22 33,NORM,370,98.468,0.0,0.0,0.0,0.36,0.09,0.0,,0.0,1.081
+balanced_softmax,P2-cos-sj-strong+CM_x1,str_0050,11 22 33,STR,210,64.286,0.0,0.0,2.222,0.794,2.54,17.143,5.556,,7.46
+balanced_softmax,P2-cos-sj-strong+CM_x1,tum_0050,11 22 33,TUM,616,96.591,0.0,0.0,0.487,0.866,0.162,0.054,1.84,0.0,

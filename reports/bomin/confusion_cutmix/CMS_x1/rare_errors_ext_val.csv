@@ -1,0 +1,4 @@
+method,protocol,cond,seeds,rare_class,n_true,recall,to_ADI,to_BACK,to_DEB,to_LYM,to_MUC,to_MUS,to_NORM,to_STR,to_TUM
+balanced_softmax,P2-cos-sj-strong+CMS_x1,mus_0050,11 22 33,MUS,296,75.0,0.0,0.788,0.113,0.0,2.477,,0.0,21.622,0.0
+balanced_softmax,P2-cos-sj-strong+CMS_x1,str_0050,11 22 33,STR,210,63.016,0.0,0.0,2.698,0.159,2.857,20.635,5.079,,5.556
+balanced_softmax,P2-cos-sj-strong+CMS_x1,tum_0050,11 22 33,TUM,616,88.42,0.0,0.0,1.461,4.113,0.271,0.379,5.195,0.162,
