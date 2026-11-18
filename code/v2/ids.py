@@ -105,8 +105,11 @@ def check_subset_id(s):
 def treatment_label(sample_source, k, mixup, cutmix=False, cutmix_source="batch", bs_counts="unique"):
     """A/B/C/D(+CM) 표시 이름. method(loss)를 덮어쓰지 않는다. CM은 CutMix(원본, exposure 1).
     CMO는 조각을 그 run의 희소 클래스 원본에서 가져오는 CutMix(희소 클래스 붙이기, CMO 방식).
-    CMOadj는 CMO + Balanced Softmax 보정 장수를 실제 정답 양(cmo_effective_counts)으로 바꾼 것."""
+    CMOadj는 CMO + Balanced Softmax 보정 장수를 실제 정답 양(cmo_effective_counts)으로 바꾼 것.
+    CMS는 같은 클래스의 다른 학습 사진에서 조각을 가져오는 CutMix(정답은 섞이지 않음)."""
     if cutmix:
+        if cutmix_source == "same":
+            return f"CMS_x{int(k)}"
         if cutmix_source == "rare":
             return f"CMO{'adj' if bs_counts == 'effective' else ''}_x{int(k)}"
         return f"CM_x{int(k)}"
