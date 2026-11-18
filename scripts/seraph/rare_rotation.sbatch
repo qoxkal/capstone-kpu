@@ -45,10 +45,21 @@ bash scripts/seraph/prep_data_v2.sh --tar-dir "$TAR_DIR" --dest "$LOCAL" --repo 
 "$PY" tools/build_rare_orders.py --manifests data_manifests/pm224_v2_p11 --subsets "$SUBSET" --verify-existing
 PID="$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["protocol_id"])' "$PROTOCOL")"
 
-done_run() {  # 같은 방법·조건·시드·프로토콜의 학습 완료 run.json이 있으면 0
+# run_id의 LABEL(CMOadj_x1 등)에는 붙임 확률이 들어 있지 않다. 확률만 다른 run(예: 0.5와 0.1)을 같은 run으로 보지 않도록,
+# 이번에 제출한 --cutmix-prob(없으면 1.0)와 run.json의 exposure.cutmix.prob(CutMix가 아니면 1.0)를 비교한다.
+WANT_PROB="1.0"
+for ((i = 0; i < ${#TRAIN_EXTRA[@]}; i++)); do
+  if [ "${TRAIN_EXTRA[$i]}" = "--cutmix-prob" ]; then WANT_PROB="${TRAIN_EXTRA[$((i + 1))]}"; fi
+done
+prob_ok() {  # $1=run.json이 이번 제출의 붙임 확률과 같으면 0 (읽을 수 없거나 비어 있으면 1)
+  "$PY" -c 'import json,sys; d=json.load(open(sys.argv[1])); c=(d.get("exposure") or {}).get("cutmix"); got=float(c["prob"]) if c else 1.0; sys.exit(0 if abs(got-float(sys.argv[2]))<1e-9 else 1)' "$1" "$WANT_PROB" 2>/dev/null
+}
+
+done_run() {  # 같은 방법·조건·시드·프로토콜·붙임 확률의 학습 완료 run.json이 있으면 0
   local f
   for f in results/"$OWNER"/"$METHOD"/"${METHOD}_${1}_s${2}_${SUBSET}_${LABEL}_${PID}_"*/run.json; do
     [ -f "$f" ] || continue
+    prob_ok "$f" || continue
     if "$PY" -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["status"] in ("trained","evaluated") else 1)' "$f"; then
       return 0
     fi
@@ -75,9 +86,13 @@ if [ "${SKIP_EVAL:-0}" != 1 ]; then
   RUNS=()
   for COND in $CONDS; do
     for SEED in $SEEDS; do
-      RUNS+=("results/$OWNER/$METHOD/${METHOD}_${COND}_s${SEED}_${SUBSET}_${LABEL}_${PID}_*/run.json")
+      for f in results/"$OWNER"/"$METHOD"/"${METHOD}_${COND}_s${SEED}_${SUBSET}_${LABEL}_${PID}_"*/run.json; do
+        [ -f "$f" ] || continue
+        if prob_ok "$f"; then RUNS+=("$f"); fi   # 붙임 확률이 다른 run과 비어 있는 run.json은 평가하지 않는다
+      done
     done
   done
+  [ "${#RUNS[@]}" -gt 0 ] || { echo "[rare_rot] 평가할 run이 없습니다 (붙임 확률 $WANT_PROB)"; exit 1; }
   "$PY" code/bomin/ext_val/eval_extval.py --runs "${RUNS[@]}" \
     --pool-root "$LOCAL/pathmnist224_TUM_seed11" --cache-root "$LOCAL/pm224_v2_cache" \
     --artifacts-root "$ARTIFACTS" --out "$OUT/${METHOD}_${PID}$([ "$LABEL" = A ] || echo "_$LABEL")"
